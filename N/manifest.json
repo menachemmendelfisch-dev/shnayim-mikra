@@ -1,0 +1,25 @@
+{
+  "name": "שנים מקרא ואחד תרגום",
+  "short_name": "שנים מקרא",
+  "description": "יישום ללימוד שבועי פרשות בשיטת שניים מקרא ואחד תרגום",
+  "start_url": "./N/shnayim-mikra_2.html",
+  "display": "standalone",
+  "background_color": "#070707",
+  "theme_color": "#070707",
+  "orientation": "portrait",
+  "scope": "./N/",
+  "icons": [
+    {
+      "src": "לוגו שנים מקרא.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "לוגו שנים מקרא.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ],
+  "lang": "he",
+  "dir": "rtl"
+}
