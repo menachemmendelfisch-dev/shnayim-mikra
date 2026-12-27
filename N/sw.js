@@ -1,5 +1,5 @@
 // Service Worker for Shnayim Mikra PWA
-const CACHE_NAME = 'shnayim-mikra-cache-v32';
+const CACHE_NAME = 'shnayim-mikra-cache-v33';
 const CORE_ASSETS = [
   '/',
   '/index.html',
@@ -83,4 +83,22 @@ self.addEventListener('fetch', (event) => {
       return response;
     }))
   );
+});
+
+self.addEventListener('notificationclick', (event) => {
+  event.notification.close();
+  const url = (event.notification.data && event.notification.data.url) || '/';
+  event.waitUntil(clients.matchAll({ type: 'window', includeUncontrolled: true }).then((list) => {
+    for (const c of list) { if ('focus' in c) { c.navigate(url); return c.focus(); } }
+    return clients.openWindow(url);
+  }));
+});
+self.addEventListener('periodicsync', (event) => {
+  if (event.tag === 'weekly-reminder') {
+    // No push server: the page checks progress/reminder settings on open;
+    // this only wakes an open client if one exists.
+    event.waitUntil(clients.matchAll({ type: 'window' }).then((list) => {
+      list.forEach((c) => c.postMessage({ type: 'check-reminder' }));
+    }));
+  }
 });

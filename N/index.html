@@ -72,6 +72,7 @@
           .catch(err => console.log('SW registration failed'));
       });
       setInterval(checkForUpdate, 60 * 60 * 1000);
+      if (navigator.serviceWorker) navigator.serviceWorker.addEventListener('message', e => { if (e.data && e.data.type === 'check-reminder') checkReminder(false); });
       document.addEventListener('visibilitychange', () => {
         if (document.visibilityState === 'visible') checkForUpdate();
       });
@@ -2552,6 +2553,23 @@
         </div>
         <div class="sync-msg" id="syncMsg" role="status" aria-live="polite"></div>
         <div class="stats-card" id="statsCard"></div>
+        <div class="sr" style="margin-top:.6rem">
+          <div>
+            <div class="sl">תזכורת שבועית</div>
+            <div class="ss" id="remindNote">התראה אם הפרשה לא הושלמה. בלי שרת התראות, ההתראה מופיעה כשהאתר או האפליקציה פעילים או נפתחים ביום התזכורת</div>
+          </div>
+          <div class="tg">
+            <button class="to" id="tRemY" onclick="setReminder(true)">פעיל</button>
+            <button class="to on" id="tRemN" onclick="setReminder(false)">כבוי</button>
+          </div>
+        </div>
+        <div class="sr" id="remindDayRow" style="display:none">
+          <div><div class="sl">יום התזכורת</div></div>
+          <div class="tg">
+            <button class="to" id="tRemThu" onclick="setReminderDay(4)">חמישי בערב</button>
+            <button class="to" id="tRemFri" onclick="setReminderDay(5)">שישי בבוקר</button>
+          </div>
+        </div>
       </div>
     </div>
     </div></div></div>
@@ -3141,6 +3159,61 @@
         showShareToast('התמונה הורדה למכשיר');
       }
     }
+
+    // ── WEEKLY REMINDER ──
+    function reminderCfg() { try { return JSON.parse(localStorage.getItem('sm8_reminder') || '{}'); } catch (e) { return {}; } }
+    function syncReminderUI() {
+      const r = reminderCfg();
+      t('tRemY', !!r.on); t('tRemN', !r.on);
+      t('tRemThu', (r.day ?? 4) === 4); t('tRemFri', r.day === 5);
+      const row = document.getElementById('remindDayRow'); if (row) row.style.display = r.on ? '' : 'none';
+      const note = document.getElementById('remindNote');
+      if (note && !('Notification' in window)) note.textContent = 'הדפדפן הזה לא תומך בהתראות';
+      else if (note && r.on && Notification.permission === 'denied') note.textContent = 'ההתראות חסומות בהגדרות הדפדפן — יש לאפשר אותן לאתר';
+    }
+    async function setReminder(on) {
+      const r = reminderCfg();
+      if (on) {
+        if (!('Notification' in window)) { showShareToast('הדפדפן לא תומך בהתראות'); return; }
+        const perm = await Notification.requestPermission();
+        if (perm !== 'granted') { showShareToast('לא ניתנה הרשאת התראות'); syncReminderUI(); return; }
+        r.on = true; if (r.day == null) r.day = 4;
+        try {
+          const reg = await navigator.serviceWorker?.ready;
+          if (reg && 'periodicSync' in reg) await reg.periodicSync.register('weekly-reminder', { minInterval: 12 * 60 * 60 * 1000 });
+        } catch (e) { }
+      } else r.on = false;
+      try { localStorage.setItem('sm8_reminder', JSON.stringify(r)); } catch (e) { }
+      syncReminderUI();
+      if (on) { showShareToast('התזכורת השבועית הופעלה'); checkReminder(true); }
+    }
+    function setReminderDay(d) {
+      const r = reminderCfg(); r.day = d;
+      try { localStorage.setItem('sm8_reminder', JSON.stringify(r)); } catch (e) { }
+      syncReminderUI();
+    }
+    async function checkReminder(force) {
+      const r = reminderCfg();
+      if (!r.on || !('Notification' in window) || Notification.permission !== 'granted') return;
+      const now = new Date(), day = r.day ?? 4;
+      const hour = day === 4 ? 19 : 10;
+      if (!force && (now.getDay() !== day || now.getHours() < hour)) return;
+      if (force && now.getDay() !== day) return;
+      const todayKey = now.toDateString();
+      if (localStorage.getItem('sm8_reminder_last') === todayKey) return;
+      if (wI < 0) { try { await fetchCal(); } catch (e) { } }
+      if (wI < 0) return;
+      const pct = parashaPct(wI);
+      if (pct >= 100) return;
+      try { localStorage.setItem('sm8_reminder_last', todayKey); } catch (e) { }
+      const title = 'שניים מקרא — פרשת ' + P[wI].n;
+      const body = 'השלמת ' + pct + '% מהפרשה. נשאר להשלים לפני שבת.';
+      try {
+        const reg = await navigator.serviceWorker?.ready;
+        if (reg) { await reg.showNotification(title, { body, icon: '/' + encodeURIComponent('לוגו שנים מקרא.png'), tag: 'weekly-reminder', data: { url: parashaPath(wI) } }); return; }
+        throw 0;
+      } catch (e) { try { new Notification(title, { body }); } catch (e2) { } }
+    }
     function sv() {
       try {
         const d = {}; for (const k in done) d[k] = [...done[k]];
@@ -3245,6 +3318,9 @@
       setTimeout(checkOfflineUpdate, 900);
       checkOfflineStatus();
       setTimeout(cleanupStorage, 1500);
+      setTimeout(() => checkReminder(false), 4000);
+      setInterval(() => checkReminder(false), 60 * 60 * 1000);
+      document.addEventListener('visibilitychange', () => { if (!document.hidden) checkReminder(false); });
     }
 
 
@@ -4434,7 +4510,7 @@
       if (el) el.scrollTop = 0;
       if (push) { try { history.pushState({ page: name }, '', location.pathname + location.search + '#' + name); } catch (e) { } }
     }
-    function openSet(push = true) { initSetSecs(); renderInstallUI(); showPage('settings', push); syncUI(); renderStats(); renderSyncArea(); renderDevices(); refreshOfflineInfo(); if (localStorage.getItem('sm8_sync_signed')) loadFirebase().catch(()=>{}); }
+    function openSet(push = true) { initSetSecs(); renderInstallUI(); showPage('settings', push); syncUI(); renderStats(); syncReminderUI(); renderSyncArea(); renderDevices(); refreshOfflineInfo(); if (localStorage.getItem('sm8_sync_signed')) loadFirebase().catch(()=>{}); }
     function closeSet() { if (history.state && history.state.page === 'settings') history.back(); else showPage(null, false); }
     // ── SETTINGS ACCORDION ──
     function setSecState() { try { return JSON.parse(localStorage.getItem('sm8_set_open') || 'null'); } catch (e) { return null; } }
