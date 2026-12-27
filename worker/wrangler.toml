@@ -1,0 +1,16 @@
+name = "shnayim-mikra-mail"
+main = "src/index.js"
+compatibility_date = "2026-12-01"
+workers_dev = true
+
+[vars]
+FIREBASE_PROJECT_ID = "shnayim-mikra"
+SITE_URL = "https://shnayim-mikra.web.app/"
+# Until a custom domain is verified in Resend, mail is sent from Resend's
+# shared onboarding address with our display name. After verifying a domain
+# in Resend, change to e.g. "שניים מקרא <noreply@your-domain>".
+FROM_EMAIL = "שניים מקרא <onboarding@resend.dev>"
+
+# Secrets (do NOT put values here — use `wrangler secret put`):
+#   FIREBASE_SERVICE_ACCOUNT   full JSON of the Firebase service-account key
+#   RESEND_API_KEY             Resend API key
