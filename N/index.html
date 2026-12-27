@@ -2008,7 +2008,9 @@
     .fcard .fprev { font-size:1.25rem; line-height:1.5; color:var(--t); white-space:nowrap; overflow:hidden; }
     body.lgt .fcard { background:rgba(0,0,0,.04); border-color:rgba(0,0,0,.12); }
     body.lgt .fcard.on { background:rgba(212,175,55,.2); }
-    .share-btn { display:flex; align-items:center; justify-content:center; gap:.5rem; width:100%; margin-top:.6rem; padding:.7rem; border-radius:14px; border:1px solid rgba(37,211,102,.45); background:rgba(37,211,102,.12); color:#25d366; font-family:'Heebo',sans-serif; font-size:.9rem; font-weight:800; cursor:pointer; }
+    .share-btn { display:flex; align-items:center; justify-content:center; gap:.5rem; width:100%; margin-top:.6rem; padding:.7rem; border-radius:14px; border:1px solid var(--ac); background:rgba(212,175,55,.12); color:var(--ac); font-family:'Heebo',sans-serif; font-size:.9rem; font-weight:800; cursor:pointer; }
+    .share-toast { position:fixed; bottom:1.4rem; left:50%; transform:translateX(-50%) translateY(1rem); background:var(--s2,#1a1a1a); color:var(--t); border:1px solid var(--ac); border-radius:999px; padding:.55rem 1.1rem; font-family:'Heebo',sans-serif; font-size:.85rem; font-weight:700; opacity:0; pointer-events:none; transition:all .25s; z-index:9999; box-shadow:0 8px 24px rgba(0,0,0,.35); }
+    .share-toast.show { opacity:1; transform:translateX(-50%) translateY(0); }
     .share-btn:active { transform:scale(.99); }
 </style>
   <script>
@@ -2033,6 +2035,7 @@
         <path d="M12 11v5" />
         <circle cx="12" cy="8" r=".85" fill="currentColor" stroke="none" />
       </svg></button>
+    <button class="ibtn" id="hdrShareBtn" onclick="shareSite()" title="שיתוף האתר" aria-label="שיתוף האתר"><svg class="ibtn-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="width:20px;height:20px"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.59 13.51 6.83 3.98M15.41 6.51l-6.82 3.98"/></svg></button>
     <button class="ibtn" id="hdrSetBtn" onclick="openSet()" title="הגדרות" aria-label="הגדרות"><svg class="ibtn-ico"
         viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"
         stroke-linejoin="round" aria-hidden="true">
@@ -2144,7 +2147,7 @@
           </div>
         </div>
         <button class="sbtn" id="mainBtn" onclick="openRead()">התחל קריאה</button>
-        <button class="share-btn" onclick="shareParasha()" aria-label="שיתוף בוואטסאפ"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M17.5 14.4c-.3-.15-1.76-.87-2.03-.97-.27-.1-.47-.15-.67.15-.2.3-.77.97-.94 1.17-.17.2-.35.22-.65.07-.3-.15-1.25-.46-2.39-1.47-.88-.79-1.48-1.76-1.65-2.06-.17-.3-.02-.46.13-.61.13-.13.3-.35.45-.52.15-.17.2-.3.3-.5.1-.2.05-.37-.02-.52-.08-.15-.67-1.62-.92-2.22-.24-.58-.49-.5-.67-.51h-.57c-.2 0-.52.07-.8.37-.27.3-1.04 1.02-1.04 2.5 0 1.47 1.07 2.9 1.22 3.1.15.2 2.11 3.22 5.1 4.51.71.31 1.27.49 1.7.63.72.23 1.37.2 1.88.12.57-.09 1.76-.72 2.01-1.42.25-.7.25-1.29.17-1.42-.07-.13-.27-.2-.57-.35M12.04 21.79h-.01a9.77 9.77 0 0 1-4.98-1.37l-.36-.21-3.7.97.99-3.61-.23-.37a9.75 9.75 0 1 1 8.29 4.59m8.3-18.1A11.72 11.72 0 0 0 12.04.2C5.5.2.18 5.52.18 12.06c0 2.09.55 4.13 1.59 5.93L.08 24l6.15-1.61a11.83 11.83 0 0 0 5.8 1.48h.01c6.54 0 11.86-5.32 11.86-11.87 0-3.17-1.24-6.15-3.56-8.31"/></svg>שתף את הפרשה בוואטסאפ</button>
+        <button class="share-btn" onclick="shareParasha()" aria-label="שיתוף הפרשה"><svg class="ibtn-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="width:20px;height:20px"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.59 13.51 6.83 3.98M15.41 6.51l-6.82 3.98"/></svg><span id="shareParashaLbl">שיתוף הפרשה</span></button>
       </div>
     </div>
 
@@ -2589,14 +2592,42 @@
       set('meta[property="og:url"]', 'content', url);
     }
     function pushPath(path, i) { try { if (location.pathname !== path) history.pushState({ parasha: i }, '', path); } catch (e) { } }
+    function showShareToast(msg) {
+      const t = document.getElementById('shareToast');
+      if (!t) return;
+      t.textContent = msg;
+      t.classList.add('show');
+      clearTimeout(t._h);
+      t._h = setTimeout(() => t.classList.remove('show'), 2600);
+    }
+    async function doShare(title, text, url) {
+      if (navigator.share) {
+        try { await navigator.share({ title, text, url }); return; } catch (e) { if (e && e.name === 'AbortError') return; }
+      }
+      try {
+        await navigator.clipboard.writeText(text + '\n' + url);
+        showShareToast('הקישור הועתק — אפשר להדביק ולשתף');
+      } catch (e) {
+        const ta = document.createElement('textarea');
+        ta.value = text + '\n' + url;
+        document.body.appendChild(ta);
+        ta.select();
+        try { document.execCommand('copy'); showShareToast('הקישור הועתק — אפשר להדביק ולשתף'); }
+        catch (e2) { showShareToast(url); }
+        ta.remove();
+      }
+    }
     async function shareParasha() {
       const i = (rI >= 0 && document.getElementById('vRead').style.display !== 'none') ? rI : hI;
-      const text = 'שניים מקרא פרשת ' + P[i].n + ' – קראו שנים מקרא ואחד תרגום:';
-      const url = parashaUrl(i);
-      if (navigator.share) {
-        try { await navigator.share({ title: 'שניים מקרא פרשת ' + P[i].n, text, url }); return; } catch (e) { if (e && e.name === 'AbortError') return; }
-      }
-      window.open('https://wa.me/?text=' + encodeURIComponent(text + ' ' + url), '_blank');
+      const name = P[i].n;
+      await doShare('שניים מקרא פרשת ' + name,
+        'שניים מקרא ואחד תרגום — פרשת ' + name + '. מוזמנים לקרוא את פרשת ' + name + ' פעמיים ואת תרגום אונקלוס פעם אחת:',
+        parashaUrl(i));
+    }
+    async function shareSite() {
+      await doShare('שניים מקרא ואחד תרגום',
+        'שניים מקרא ואחד תרגום — לימוד שבועי של פרשת השבוע: קריאת הפרשה פעמיים ותרגום אונקלוס פעם אחת, עם ניקוד וטעמי המקרא:',
+        'https://shnayim-mikra.web.app/');
     }
     let hI = 0, wI = -1, rI = -1;
     let cfg = { thm: 'dark', fnt: 'md', readFnt: 'frankreal', align: 'justify', hd: false, taamim: true, nusach: 'chabad' };
@@ -2743,6 +2774,7 @@
     function updHome() {
       const p = P[hI], ds = done[hI] || new Set();
       document.getElementById('hName').textContent = p.n;
+      const spl = document.getElementById('shareParashaLbl'); if (spl) spl.textContent = 'שתף את פרשת ' + p.n;
       const vC = cache[hI]?.mk?.length || getParshaVerseCount(hI) || 0;
       document.getElementById('hCh').textContent = 'פרקים ' + p.ch + ' · ' + vC + ' פסוקים';
       document.getElementById('hBookBtn').textContent = p.b;
@@ -3748,6 +3780,7 @@
     function closeInfo() { document.getElementById('ovlInfo').classList.remove('on'); document.getElementById('pnlInfo').classList.remove('on'); }
     init();
   </script>
+  <div class="share-toast" id="shareToast" role="status" aria-live="polite"></div>
 </body>
 
 </html>
