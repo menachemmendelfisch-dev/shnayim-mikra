@@ -11,6 +11,13 @@
   "orientation": "portrait",
   "lang": "he",
   "dir": "rtl",
+  "related_applications": [
+    {
+      "platform": "webapp",
+      "url": "https://shnayim-mikra.web.app/manifest.json"
+    }
+  ],
+  "prefer_related_applications": false,
   "categories": [
     "books",
     "education"

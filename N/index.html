@@ -19,13 +19,18 @@
     // Capture the PWA install prompt as early as possible; the install
     // buttons in Info / Settings use it when the user taps them.
     window.__deferredInstallPrompt = null;
+    window.__appInstalledThisSession = false;
     window.addEventListener('beforeinstallprompt', (e) => {
       e.preventDefault();
       window.__deferredInstallPrompt = e;
+      // Chrome only offers the prompt when the app is NOT installed, so a
+      // stored flag from a previous install (since uninstalled) is stale.
+      try { localStorage.removeItem('sm8_app_installed'); } catch (err) { }
       if (window.renderInstallUI) window.renderInstallUI();
     });
     window.addEventListener('appinstalled', () => {
       window.__deferredInstallPrompt = null;
+      window.__appInstalledThisSession = true;
       try { localStorage.setItem('sm8_app_installed', '1'); } catch (e) { }
       if (window.renderInstallUI) window.renderInstallUI();
     });
@@ -4464,20 +4469,41 @@
         window.matchMedia('(display-mode: minimal-ui)').matches ||
         window.navigator.standalone === true;
     }
+    // null = not checked yet, true/false = getInstalledRelatedApps result
+    let _relatedAppsInstalled = null;
     function appKnownInstalled() {
       if (isStandaloneApp()) return true;
+      if (window.__appInstalledThisSession) return true;
+      // A captured install prompt means Chrome considers the app installable,
+      // i.e. not currently installed — it overrides any stale stored flag
+      // left over from an install the user has since removed.
+      if (window.__deferredInstallPrompt) {
+        try { localStorage.removeItem('sm8_app_installed'); } catch (e) { }
+        return false;
+      }
+      if (_relatedAppsInstalled === true) return true;
+      if (_relatedAppsInstalled === false) {
+        try { localStorage.removeItem('sm8_app_installed'); } catch (e) { }
+        return false;
+      }
+      // Related-apps check still pending/unavailable: trust the stored flag
+      // for now; renderInstallUI runs again when the check or prompt lands.
       try { if (localStorage.getItem('sm8_app_installed') === '1') return true; } catch (e) { }
       return false;
     }
     async function checkInstalledRelatedApps() {
-      // Chrome/Android: detects the installed PWA even when browsing in a tab
+      // Chrome/Android: detects the installed PWA even when browsing in a tab.
+      // An empty result means not installed (e.g. uninstalled) — clear the
+      // stale flag so the install card comes back.
       try {
         if (navigator.getInstalledRelatedApps) {
           const apps = await navigator.getInstalledRelatedApps();
-          if (apps && apps.length) {
-            try { localStorage.setItem('sm8_app_installed', '1'); } catch (e) { }
-            renderInstallUI();
-          }
+          _relatedAppsInstalled = !!(apps && apps.length);
+          try {
+            if (_relatedAppsInstalled) localStorage.setItem('sm8_app_installed', '1');
+            else localStorage.removeItem('sm8_app_installed');
+          } catch (e) { }
+          renderInstallUI();
         }
       } catch (e) { }
     }
@@ -4514,6 +4540,7 @@
           const choice = await promptEvent.userChoice;
           if (choice && choice.outcome === 'accepted') {
             window.__deferredInstallPrompt = null;
+            window.__appInstalledThisSession = true;
             try { localStorage.setItem('sm8_app_installed', '1'); } catch (e) { }
           }
         } catch (e) { }
