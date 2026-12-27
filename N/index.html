@@ -2078,6 +2078,35 @@
     .share-toast { position:fixed; bottom:1.4rem; left:50%; transform:translateX(-50%) translateY(1rem); background:var(--s2,#1a1a1a); color:var(--t); border:1px solid var(--ac); border-radius:999px; padding:.55rem 1.1rem; font-family:'Heebo',sans-serif; font-size:.85rem; font-weight:700; opacity:0; pointer-events:none; transition:all .25s; z-index:9999; box-shadow:0 8px 24px rgba(0,0,0,.35); }
     .share-toast.show { opacity:1; transform:translateX(-50%) translateY(0); }
     .share-btn:active { transform:scale(.99); }
+
+    /* settings sections */
+    .set-sec{border:1px solid rgba(212,175,55,.28);border-radius:16px;padding:.35rem 1rem .8rem;margin:0 0 .9rem;background:rgba(212,175,55,.04)}
+    body.lgt .set-sec{background:rgba(255,255,255,.55);border-color:rgba(160,125,30,.3)}
+    .set-sec-t{font-size:.78rem;font-weight:900;color:var(--ac);letter-spacing:.04em;padding:.75rem 0 .1rem}
+    .set-sec .sr:last-child{border-bottom:none}
+    .read-preview{border:1px dashed rgba(212,175,55,.45);border-radius:14px;padding:.8rem .9rem;margin:.6rem 0 .2rem;text-align:center;background:rgba(212,175,55,.06)}
+    .read-preview .rp-label{font-size:.68rem;font-weight:800;opacity:.7;margin-bottom:.25rem;font-family:'Heebo',sans-serif}
+    .read-preview .rp-verse{line-height:1.9;color:var(--t)}
+    /* account card + devices */
+    .acct-card{display:flex;align-items:center;gap:.8rem;text-align:right;margin-bottom:.7rem}
+    .acct-avatar{width:52px;height:52px;border-radius:50%;flex:none;object-fit:cover;border:2px solid rgba(212,175,55,.6);background:rgba(212,175,55,.15)}
+    .acct-initial{width:52px;height:52px;border-radius:50%;flex:none;display:flex;align-items:center;justify-content:center;font-size:1.35rem;font-weight:900;color:#161314;background:linear-gradient(135deg,rgba(212,175,55,.95),rgba(212,175,55,.7));border:2px solid rgba(212,175,55,.6)}
+    .acct-meta{min-width:0;flex:1}
+    .acct-name{font-size:1rem;font-weight:900;color:var(--t);line-height:1.35;word-break:break-word}
+    .acct-email{font-size:.82rem;opacity:.85;direction:ltr;text-align:right;word-break:break-all;line-height:1.4}
+    .acct-method{font-size:.72rem;opacity:.75;margin-top:.1rem}
+    .dev-title{font-size:.8rem;font-weight:900;color:var(--ac);margin:1rem 0 .4rem}
+    .dev-row{display:flex;align-items:center;gap:.6rem;padding:.55rem .2rem;border-bottom:1px solid rgba(212,175,55,.18)}
+    .dev-row:last-child{border-bottom:none}
+    .dev-ico{font-size:1.15rem;flex:none;width:1.6rem;text-align:center}
+    .dev-meta{flex:1;min-width:0}
+    .dev-name{font-size:.85rem;font-weight:800;color:var(--t);line-height:1.35}
+    .dev-sub{font-size:.7rem;opacity:.75;line-height:1.45}
+    .dev-this{font-size:.65rem;font-weight:900;color:#161314;background:rgba(212,175,55,.9);border-radius:999px;padding:.1rem .5rem;margin-inline-start:.4rem;vertical-align:middle}
+    .dev-revoke{flex:none;background:transparent;border:1px solid rgba(204,85,85,.5);color:var(--rd,#e57373);border-radius:999px;padding:.35rem .8rem;font-family:'Heebo',sans-serif;font-size:.72rem;font-weight:800;cursor:pointer;min-height:36px}
+    .dev-revoke:active{background:rgba(204,85,85,.15)}
+    .dev-empty{font-size:.78rem;opacity:.75;text-align:center;padding:.4rem 0}
+
 </style>
 </head>
 
@@ -2308,7 +2337,9 @@
     <div class="phnd"></div>
     <div class="pttl">הגדרות</div>
 
-    <div class="sr" style="display:block">
+    <div class="set-sec">
+      <div class="set-sec-t">חשבון וסנכרון</div>
+    <div class="sr" style="display:block;border-bottom:none;padding-top:.3rem">
       <div class="sl">אזור אישי — סנכרון בין מכשירים</div>
       <div class="ss">הסנכרון אופציונלי: האתר עובד מלא גם בלי חשבון ובלי אינטרנט. התחברות שומרת גיבוי בענן של ההתקדמות וההגדרות ומסנכרנת בין מכשירים.</div>
       <div class="sync-box">
@@ -2323,9 +2354,15 @@
           <button class="pb" onclick="syncJoinWithCode()">חבר מכשיר עם קוד</button>
         </div>
         <div id="syncSignedIn" style="display:none">
-          <div class="sync-user">
-            <div class="sync-email" id="syncUserEmail"></div>
-            <div class="sync-status" id="syncStatus">הסנכרון פעיל</div>
+          <div class="acct-card">
+            <img class="acct-avatar" id="syncAvatar" alt="" style="display:none" referrerpolicy="no-referrer">
+            <div class="acct-initial" id="syncInitial">ש</div>
+            <div class="acct-meta">
+              <div class="acct-name" id="syncUserName"></div>
+              <div class="acct-email" id="syncUserEmail"></div>
+              <div class="acct-method" id="syncMethod"></div>
+              <div class="sync-status" id="syncStatus">הסנכרון פעיל</div>
+            </div>
           </div>
           <div class="sync-row">
             <button class="pb pb-p" id="syncNowBtn" onclick="syncNow()">סנכרון עכשיו</button>
@@ -2337,7 +2374,9 @@
             <div class="sync-code-meta" id="pairCodeMeta"></div>
             <button class="pb pb-p sync-copy" id="pairCopyBtn" onclick="syncCopyPairCode()">העתקת הקוד</button>
           </div>
-          <div class="sync-row">
+          <div class="dev-title">מכשירים מחוברים</div>
+          <div id="syncDevices"><div class="dev-empty">טוען מכשירים…</div></div>
+          <div class="sync-row" style="margin-top:.8rem">
             <button class="pb" onclick="syncSignOut()">התנתק</button>
             <button class="pb pb-d sync-danger" onclick="syncDeleteAccount()">מחק חשבון ונתונים בענן</button>
           </div>
@@ -2345,6 +2384,9 @@
         <div class="sync-msg" id="syncMsg" role="status" aria-live="polite"></div>
       </div>
     </div>
+    </div>
+    <div class="set-sec">
+      <div class="set-sec-t">תצוגה</div>
     <div class="sr">
       <div>
         <div class="sl">מצב</div>
@@ -2364,6 +2406,22 @@
         <button class="step-btn" id="fntPlus" onclick="stepFnt(1)" aria-label="הגדלת גופן">+</button>
       </div>
     </div>
+    <div class="sr">
+      <div>
+        <div class="sl">הסתר פסוקים שהושלמו</div>
+      </div>
+      <div class="tg">
+        <button class="to" id="tHY" onclick="sc('hd',true)">הסתר</button>
+        <button class="to on" id="tHN" onclick="sc('hd',false)">הצג</button>
+      </div>
+    </div>
+    </div>
+    <div class="set-sec">
+      <div class="set-sec-t">קריאה</div>
+      <div class="read-preview">
+        <div class="rp-label">תצוגה מקדימה</div>
+        <div class="rp-verse" id="readPreview"></div>
+      </div>
     <div class="sr">
       <div>
         <div class="sl">טעמים</div>
@@ -2411,15 +2469,9 @@
         <button class="to on" id="tAJ" onclick="setAlign('justify')">מיושר</button>
       </div>
     </div>
-    <div class="sr">
-      <div>
-        <div class="sl">הסתר פסוקים שהושלמו</div>
-      </div>
-      <div class="tg">
-        <button class="to" id="tHY" onclick="sc('hd',true)">הסתר</button>
-        <button class="to on" id="tHN" onclick="sc('hd',false)">הצג</button>
-      </div>
     </div>
+    <div class="set-sec">
+      <div class="set-sec-t">אופליין</div>
     <div class="sr">
       <div>
         <div class="sl">הורדה למכשיר (כ-8MB)</div>
@@ -2429,6 +2481,7 @@
         <button class="pb pb-p" id="btnDlOffline" onclick="downloadAllOffline()"
           style="margin:0; padding:.4rem 1rem; font-size:.75rem; width:auto;">הורד הכל</button>
       </div>
+    </div>
     </div>
   </div>
 
@@ -3852,7 +3905,7 @@
     }
 
     // ── SETTINGS ──
-    function openSet() { document.getElementById('ovl').classList.add('on'); document.getElementById('pnl').classList.add('on'); syncUI(); renderSyncArea(); if (localStorage.getItem('sm8_sync_signed')) loadFirebase().catch(()=>{}); }
+    function openSet() { document.getElementById('ovl').classList.add('on'); document.getElementById('pnl').classList.add('on'); syncUI(); renderSyncArea(); renderDevices(); if (localStorage.getItem('sm8_sync_signed')) loadFirebase().catch(()=>{}); }
     function closeSet() { document.getElementById('ovl').classList.remove('on'); document.getElementById('pnl').classList.remove('on'); }
     function syncUI() {
       t('tDK', cfg.thm === 'dark'); t('tDL', cfg.thm === 'light');
@@ -3866,6 +3919,13 @@
       t('tHY', cfg.hd); t('tHN', !cfg.hd);
 
       // Show/hide additional fonts based on taamim setting
+      const rp = document.getElementById('readPreview');
+      if (rp) {
+        rp.textContent = cfg.taamim ? 'בְּרֵאשִׁ֖ית בָּרָ֣א אֱלֹהִ֑ים אֵ֥ת הַשָּׁמַ֖יִם וְאֵ֥ת הָאָֽרֶץ׃' : 'בְּרֵאשִׁית בָּרָא אֱלֹהִים אֵת הַשָּׁמַיִם וְאֵת הָאָרֶץ';
+        rp.style.fontFamily = 'var(--readFont),var(--readFontFallback)';
+        rp.style.fontSize = (cfg.fntSize || 19) + 'px';
+        rp.style.textAlign = cfg.align === 'center' ? 'center' : 'justify';
+      }
       const showExtraFonts = !cfg.taamim;
       document.getElementById('tPFB').style.display = showExtraFonts ? '' : 'none';
       document.getElementById('tPFRL').style.display = showExtraFonts ? '' : 'none';
@@ -3950,7 +4010,7 @@
       <p><strong>שמירה אוטומטית</strong><br>
       ההתקדמות שלך נשמרת אוטומטית בדפדפן, כך שתוכל לחזור ולהמשיך מאותו מקום בכל פעם.</p>
       <p><strong>סנכרון בין מכשירים (אזור אישי)</strong><br>
-      בהגדרות, באזור האישי, אפשר להתחבר עם Google או עם קישור שנשלח למייל (בלי סיסמה). שימו לב: בתוך האפליקציה התחברות Google חסומה, ושם משתמשים בקישור למייל או בקוד צימוד — ואז ההתקדמות וההגדרות נשמרות גם בענן ומסונכרנות בין מכשירים. למכשיר בלי מייל מחובר, כמו האפליקציה, אפשר לייצר במכשיר מחובר קוד צימוד חד־פעמי בן 6 ספרות ולהזין אותו במכשיר השני. הסנכרון אופציונלי לגמרי — האתר עובד מלא גם בלי חשבון ובלי אינטרנט.</p>
+      בהגדרות, באזור האישי, אפשר להתחבר עם Google או עם קישור שנשלח למייל (בלי סיסמה). שימו לב: בתוך האפליקציה התחברות Google חסומה, ושם משתמשים בקישור למייל או בקוד צימוד — ואז ההתקדמות וההגדרות נשמרות גם בענן ומסונכרנות בין מכשירים. למכשיר בלי מייל מחובר, כמו האפליקציה, אפשר לייצר במכשיר מחובר קוד צימוד חד־פעמי בן 6 ספרות ולהזין אותו במכשיר השני. הסנכרון אופציונלי לגמרי — האתר עובד מלא גם בלי חשבון ובלי אינטרנט. באזור האישי אפשר לראות את כל המכשירים המחוברים ולנתק מכשיר שלא בשימוש.</p>
     </div>
     <div id="info1" class="infoc">
       <h3 style="text-align:center;">שולחן ערוך הרב, אורח חיים, סימן רפ"ה</h3>
@@ -3994,6 +4054,84 @@
     const WORKER_URL = '';
     let _fb = null, _fbLoading = null, _syncUser = null, _syncId = localStorage.getItem('sm8_sync_id') || null;
     let _syncUnsub = null, _syncPushTimer = null, _applyingRemote = false, _lastSyncedAt = null, _pairTimer = null, _pairCode = null;
+    let _devices = {};
+    function myDeviceId() {
+      let id = localStorage.getItem('sm8_device_id');
+      if (!id) { id = 'd' + Date.now().toString(36) + Math.random().toString(36).slice(2, 10); localStorage.setItem('sm8_device_id', id); }
+      return id;
+    }
+    function deviceLabel() {
+      const ua = navigator.userAgent || '';
+      const isWebView = /; wv\)/.test(ua) || (/Android/.test(ua) && /Version\/[\d.]+/.test(ua) && /Chrome/.test(ua));
+      let name = 'מכשיר';
+      const model = ua.match(/Android[^;]*;\s*([^;)]+?)(?:\s+Build\/|;|\))/);
+      if (/iPhone/.test(ua)) name = 'iPhone';
+      else if (/iPad/.test(ua)) name = 'iPad';
+      else if (/Android/.test(ua)) name = model && model[1] ? model[1].trim() : 'אנדרואיד';
+      else if (/Windows/.test(ua)) name = 'מחשב Windows';
+      else if (/Macintosh|Mac OS/.test(ua)) name = 'Mac';
+      else if (/Linux/.test(ua)) name = 'מחשב Linux';
+      let kind;
+      if (isWebView) kind = 'אפליקציה';
+      else if (/Edg\//.test(ua)) kind = 'Edge';
+      else if (/SamsungBrowser/.test(ua)) kind = 'Samsung Browser';
+      else if (/Firefox/.test(ua)) kind = 'Firefox';
+      else if (/Chrome|CriOS/.test(ua)) kind = 'Chrome';
+      else if (/Safari/.test(ua)) kind = 'Safari';
+      else kind = 'דפדפן';
+      return { name: name + ' · ' + kind, icon: /iPhone|Android/.test(ua) ? '📱' : (/iPad/.test(ua) ? '📱' : '💻') };
+    }
+    function deviceEntry() {
+      const d = deviceLabel();
+      return { name: d.name, icon: d.icon, uid: _syncUser ? _syncUser.uid : null, lastSeen: Date.now(), revoked: false };
+    }
+    async function registerDevice() {
+      if (!_fb || !_syncUser || !_syncId) return;
+      try {
+        const { F, db } = _fb;
+        await F.setDoc(F.doc(db, 'users', _syncId), { devices: { [myDeviceId()]: deviceEntry() } }, { merge: true });
+      } catch (e) { console.warn('device register failed', e); }
+    }
+    async function syncRevokeDevice(devId) {
+      const dev = _devices[devId];
+      if (!dev || devId === myDeviceId()) return;
+      if (!confirm('לנתק את המכשיר "' + (dev.name || 'מכשיר') + '" מהסנכרון? הוא יפסיק לקבל עדכונים ויצטרך להתחבר מחדש.')) return;
+      try {
+        const fb = await loadFirebase();
+        const upd = { devices: { [devId]: { ...dev, revoked: true, revokedAt: Date.now() } } };
+        if (dev.uid && dev.uid !== _syncId) upd.members = fb.F.arrayRemove(dev.uid);
+        await fb.F.setDoc(fb.F.doc(fb.db, 'users', _syncId), upd, { merge: true });
+        _devices[devId] = { ...dev, revoked: true };
+        renderDevices();
+        showShareToast('המכשיר נותק מהסנכרון');
+      } catch (e) { console.warn('revoke failed', e); syncMsg('ניתוק המכשיר נכשל. בדקו חיבור לאינטרנט.', true); }
+    }
+    function renderDevices() {
+      const box = document.getElementById('syncDevices');
+      if (!box) return;
+      const me = myDeviceId();
+      const entries = Object.entries(_devices || {}).filter(([, d]) => d && !d.revoked)
+        .sort((a, b) => (b[1].lastSeen || 0) - (a[1].lastSeen || 0));
+      if (!entries.length) { box.innerHTML = '<div class="dev-empty">המכשירים המחוברים יופיעו כאן</div>'; return; }
+      box.innerHTML = entries.map(([id, d]) => {
+        const when = d.lastSeen ? new Date(d.lastSeen).toLocaleString('he-IL', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) : '';
+        const name = String(d.name || 'מכשיר').replace(/</g, '&lt;');
+        return '<div class="dev-row"><div class="dev-ico">' + (d.icon || '💻') + '</div>' +
+          '<div class="dev-meta"><div class="dev-name">' + name + (id === me ? '<span class="dev-this">המכשיר הזה</span>' : '') + '</div>' +
+          '<div class="dev-sub">נראה לאחרונה: ' + when + '</div></div>' +
+          (id === me ? '' : '<button class="dev-revoke" onclick="syncRevokeDevice(\'' + id + '\')">נתק</button>') +
+          '</div>';
+      }).join('');
+    }
+    async function checkRevoked(data) {
+      const mine = data && data.devices && data.devices[myDeviceId()];
+      if (mine && mine.revoked) {
+        syncMsg('המכשיר הזה נותק מהסנכרון ממכשיר אחר. אפשר להתחבר מחדש.', true);
+        await syncSignOut();
+        return true;
+      }
+      return false;
+    }
     function syncMsg(m, isErr) { const e = document.getElementById('syncMsg'); if (e) { e.textContent = m || ''; e.style.color = isErr ? 'var(--rd)' : ''; } }
     async function loadFirebase() {
       if (_fb) return _fb;
@@ -4021,6 +4159,7 @@
     }
     function mergeRemote(r) {
       if (!r) return false;
+      if (r.devices) { _devices = r.devices; renderDevices(); }
       let changed = false;
       _applyingRemote = true;
       try {
@@ -4043,7 +4182,7 @@
       const { F, db } = _fb;
       const ref = F.doc(db, 'users', _syncId);
       const snap = await F.getDoc(ref);
-      if (snap.exists()) mergeRemote(snap.data());
+      if (snap.exists()) { if (await checkRevoked(snap.data())) return; mergeRemote(snap.data()); }
       await syncPush(true);
     }
     async function syncPush(force) {
@@ -4052,6 +4191,7 @@
       const data = localSnapshot();
       data.email = _syncUser.email || localStorage.getItem('sm8_sync_owner_email') || null;
       data.members = F.arrayUnion(_syncUser.uid);
+      data.devices = { [myDeviceId()]: deviceEntry() };
       data.updatedAt = F.serverTimestamp();
       data.updatedMs = Date.now();
       try {
@@ -4069,8 +4209,9 @@
       if (!_fb || !_syncId) return;
       if (_syncUnsub) _syncUnsub();
       const { F, db } = _fb;
-      _syncUnsub = F.onSnapshot(F.doc(db, 'users', _syncId), (snap) => {
+      _syncUnsub = F.onSnapshot(F.doc(db, 'users', _syncId), async (snap) => {
         if (!snap.exists() || snap.metadata.hasPendingWrites) return;
+        if (await checkRevoked(snap.data())) return;
         const before = JSON.stringify(localSnapshot().done);
         mergeRemote(snap.data());
         _lastSyncedAt = new Date(); renderSyncArea();
@@ -4082,7 +4223,7 @@
         localStorage.setItem('sm8_sync_signed', '1');
         if (u.email) localStorage.setItem('sm8_sync_email', u.email);
         if (!_syncId) { _syncId = u.uid; localStorage.setItem('sm8_sync_id', _syncId); }
-        try { await syncPullAndMerge(); startSyncListener(); } catch (e) { console.warn(e); }
+        try { await syncPullAndMerge(); if (_syncUser) { await registerDevice(); startSyncListener(); } } catch (e) { console.warn(e); }
       } else {
         if (_syncUnsub) { _syncUnsub(); _syncUnsub = null; }
       }
@@ -4267,10 +4408,23 @@
       out.style.display = signed ? 'none' : '';
       inn.style.display = signed ? '' : 'none';
       if (signed) {
+        const ownerEmail = _syncUser.email || localStorage.getItem('sm8_sync_owner_email') || '';
+        const nm = document.getElementById('syncUserName');
+        if (nm) nm.textContent = _syncUser.displayName || (ownerEmail ? ownerEmail.split('@')[0] : 'חשבון מסונכרן');
         const em = document.getElementById('syncUserEmail');
-        if (em) em.textContent = _syncUser.email || ('מחובר באמצעות קוד צימוד' + (localStorage.getItem('sm8_sync_owner_email') ? ' (' + localStorage.getItem('sm8_sync_owner_email') + ')' : ''));
+        if (em) em.textContent = ownerEmail;
+        const prov = ((_syncUser.providerData || [])[0] || {}).providerId || '';
+        const method = _syncUser.isAnonymous ? 'מחובר באמצעות קוד צימוד' : (prov === 'google.com' ? 'מחובר עם Google' : 'מחובר עם קישור למייל');
+        const mt = document.getElementById('syncMethod');
+        if (mt) mt.textContent = method;
+        const av = document.getElementById('syncAvatar'), ini = document.getElementById('syncInitial');
+        if (av && ini) {
+          if (_syncUser.photoURL) { av.src = _syncUser.photoURL; av.style.display = ''; ini.style.display = 'none'; }
+          else { av.style.display = 'none'; ini.style.display = ''; ini.textContent = (_syncUser.displayName || ownerEmail || 'ש').trim().charAt(0).toUpperCase(); }
+        }
         const st = document.getElementById('syncStatus');
         if (st) st.textContent = _lastSyncedAt ? 'סונכרן לאחרונה: ' + _lastSyncedAt.toLocaleTimeString('he-IL', { hour: '2-digit', minute: '2-digit' }) : 'הסנכרון פעיל';
+        renderDevices();
       }
     }
     function initSync() {
