@@ -2092,6 +2092,22 @@
     </div>
   </div>
 
+
+  <div id="updateModal" class="confirm-modal" role="alertdialog" aria-modal="true" style="z-index: 1000;">
+    <div class="confirm-box" style="max-height:85vh; overflow-y:auto; padding:1.5rem;">
+      <div class="confirm-text" style="font-size:1.4rem; margin-bottom:.5rem; font-weight:900; color:var(--ac);">יש עדכון לאתר!</div>
+      <div class="confirm-text" style="font-weight:normal; font-size:.95rem; margin-bottom:1rem; text-align:justify;">
+        הוספנו תוכן חדש לאתר — <strong>פרשיות מחוברות</strong> (כולל תרומה–תצוה) ו<strong>הפטרות לפי נוסח</strong> (חב״ד, אשכנזי וספרדי).
+        <br><br>
+        מכיוון שכבר הורדתם את הטקסטים למכשיר בעבר, מומלץ להוריד עכשיו את מה שחסר, כדי שגם התוכן החדש יעבוד אצלכם ללא אינטרנט. ההורדה תשלים רק את מה שחסר.
+      </div>
+      <div class="confirm-actions" style="flex-direction:column; gap:.8rem;">
+        <button id="updateDlBtn" class="confirm-btn confirm-ok" style="width:100%" onclick="updateDownload()">הורד עכשיו</button>
+        <button class="confirm-btn confirm-cancel" style="width:100%" onclick="closeUpdate()">אחר כך</button>
+      </div>
+    </div>
+  </div>
+
   <!-- ══════════════ HOME ══════════════ -->
   <div id="vHome">
     <div class="htabs">
@@ -2751,6 +2767,7 @@
       if (_openRead) { openReadAt(0, { push: false }); try { history.replaceState({ parasha: hI }, '', parashaPath(hI)); } catch (e) { } }
       else setMeta(null);
       setTimeout(checkWelcome, 500);
+      setTimeout(checkOfflineUpdate, 900);
       checkOfflineStatus();
     }
 
@@ -3061,7 +3078,7 @@
 
       try {
         try {
-          const core = await caches.open('shnayim-mikra-cache-v9');
+          const core = await caches.open('shnayim-mikra-cache-v10');
           await core.addAll(['/', '/index.html', '/fonts.css?v=5', '/manifest.json', '/robots.txt', '/sitemap.xml']);
         } catch (e) { console.error('core cache failed', e); }
         const cache = await caches.open('sm-api-cache-v1');
@@ -3104,12 +3121,53 @@
 
         if (stat) stat.textContent = 'לשימוש ללא אינטרנט';
         btn.textContent = 'הושלם';
+        try {
+          localStorage.setItem('sm8_offline_version', String(OFFLINE_VERSION));
+          localStorage.removeItem('sm8_offline_update_dismissed');
+        } catch (e) { }
         return true;
       } catch (err) {
         if (stat) stat.textContent = 'שגיאה בהורדה.';
         btn.textContent = 'נסה שוב';
         btn.disabled = false;
         return false;
+      }
+    }
+
+
+    // גרסת תוכן האופליין — להעלות בכל פעם שנוסף תוכן להורדה למכשיר
+    const OFFLINE_VERSION = 2;
+
+    async function checkOfflineUpdate() {
+      try {
+        if (!navigator.onLine) return;
+        if (!localStorage.getItem('sm8_welcomed')) return; // משתמש חדש — מסך הברוכים הבאים מטפל בו
+        if (document.getElementById('welcomeModal').classList.contains('on')) return;
+        let stored = parseInt(localStorage.getItem('sm8_offline_version') || '', 10);
+        if (isNaN(stored)) {
+          // הורידו לפני שהייתה מעקב גרסאות? בודקים אם יש טקסטים במטמון
+          if (!('caches' in window) || !(await caches.has('sm-api-cache-v1'))) return;
+          const c = await caches.open('sm-api-cache-v1');
+          const keys = await c.keys();
+          if (keys.length < 50) return; // לא הורידו את הכול בעבר
+          stored = 1;
+        }
+        if (stored >= OFFLINE_VERSION) return;
+        const dis = JSON.parse(localStorage.getItem('sm8_offline_update_dismissed') || 'null');
+        if (dis && dis.v === OFFLINE_VERSION && (Date.now() - dis.t) < 7 * 24 * 60 * 60 * 1000) return;
+        document.getElementById('updateModal').classList.add('on');
+      } catch (e) { }
+    }
+
+    function closeUpdate() {
+      try { localStorage.setItem('sm8_offline_update_dismissed', JSON.stringify({ v: OFFLINE_VERSION, t: Date.now() })); } catch (e) { }
+      document.getElementById('updateModal').classList.remove('on');
+    }
+
+    async function updateDownload() {
+      const success = await downloadAllOffline('updateDlBtn', null);
+      if (success) {
+        setTimeout(() => document.getElementById('updateModal').classList.remove('on'), 1000);
       }
     }
 
