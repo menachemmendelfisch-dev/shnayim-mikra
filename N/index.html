@@ -2243,6 +2243,7 @@
     .cont-flow .cvnum{font-size:.55em;color:var(--gold,#c9a227);font-weight:700;vertical-align:super;margin:0 .15em}
     .cont-flow .cchap{font-weight:800;color:var(--gold,#c9a227);margin:0 .3em}
     .cont-flow .cseg .vc-check{display:none}
+    .asec{scroll-margin-top:90px} .achip{scroll-margin-top:90px}
 
     /* personal statistics */
     .stats-card{margin-top:1rem;background:var(--s);border:1px solid var(--bd);border-radius:var(--r);padding:.9rem 1rem}
@@ -3418,7 +3419,7 @@
     async function cleanupStorage() {
       if (!('caches' in window)) return;
       try {
-        const keep = ['shnayim-mikra-cache-v29', TEXTS_CACHE];
+        const keep = ['shnayim-mikra-cache-v35', TEXTS_CACHE];
         for (const k of await caches.keys()) if (!keep.includes(k)) await caches.delete(k);
       } catch (e) { }
     }
@@ -3831,7 +3832,7 @@
 
       try {
         try {
-        const core = await caches.open('shnayim-mikra-cache-v29');
+        const core = await caches.open('shnayim-mikra-cache-v35');
           await core.addAll(['/', '/index.html', '/fonts.css?v=5', '/manifest.json', '/robots.txt', '/sitemap.xml']);
         } catch (e) { console.error('core cache failed', e); }
         const cache = await caches.open(TEXTS_CACHE);
@@ -4013,7 +4014,7 @@
       const ds = done[i] || new Set();
       updSpb(ds, mk.length, groups, i);
 
-      if (cfg.cont) { renderContinuous(i, ds); return; }
+      if (cfg.cont) { renderContinuous(i, ds, jgi); return; }
       let html = '';
       let lastChGlobal = null;
       const allDone3 = mk.length > 0 && [...ds].length >= mk.length * 3;
@@ -4117,7 +4118,7 @@
       if (_startAtNext) {
         setTimeout(() => { goNextUnread(); _startAtNext = false; }, 300);
       }
-      if (jgi > 0) setTimeout(() => { const el = document.getElementById('ac' + jgi); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 400);
+      if (jgi > 0) setTimeout(() => scrollToAliya(jgi), 400);
 
       // Auto-collapse aliyot when all verses are hidden
       if (cfg.hd) {
@@ -4133,7 +4134,13 @@
     }
 
 
-    function renderContinuous(i, ds) {
+    function scrollToAliya(gi) {
+      const sec = document.getElementById('as' + gi);
+      if (sec && sec.classList.contains('col')) togCol(gi);
+      const el = document.getElementById('ac' + gi) || sec;
+      if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+    function renderContinuous(i, ds, jgi) {
       const { mk, tg, groups } = cache[i];
       let html = '';
       const allDone3 = mk.length > 0 && [...ds].length >= mk.length * 3;
@@ -4175,6 +4182,7 @@
       });
       document.getElementById('rContent').innerHTML = html;
       if (_startAtNext) setTimeout(() => { goNextUnread(); _startAtNext = false; }, 300);
+      else if (jgi > 0) setTimeout(() => scrollToAliya(jgi), 400);
     }
     function removeTaamim(text) {
       // Remove only cantillation marks (teamim) but keep nikud and other characters
@@ -4364,7 +4372,9 @@
         }
       }
       sv();
+      const _y = window.scrollY;
       renderRead(i, 0);
+      window.scrollTo(0, _y);
     }
 
     // ── CARD TOGGLE ──
