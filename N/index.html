@@ -15,6 +15,7 @@
   <meta name="theme-color" content="#070707">
   <!-- PWA Manifest -->
   <link rel="manifest" href="manifest.json">
+  <link rel="stylesheet" href="fonts.css">
   <!-- Service Worker for PWA -->
   <script>
     if ('serviceWorker' in navigator) {
@@ -2221,6 +2222,7 @@
         <button class="to" id="tPFA" onclick="setReadFnt('notosans')">Noto Sans</button>
         <button class="to" id="tPFB" onclick="setReadFnt('assistant')" style="display:none">Assistant</button>
         <button class="to" id="tPFRL" onclick="setReadFnt('frankruhl')" style="display:none">Frank Ruhl</button>
+        <button class="to" id="tPFFR" onclick="setReadFnt('frankreal')" style="display:none">Frank Real</button>
       </div>
     </div>
     <div class="sr">
@@ -2573,7 +2575,7 @@
     };
 
     let hI = 0, wI = -1, rI = -1;
-    let cfg = { thm: 'dark', fnt: 'md', readFnt: 'noto', align: 'justify', hd: false, taamim: true };
+    let cfg = { thm: 'dark', fnt: 'md', readFnt: 'frankreal', align: 'justify', hd: false, taamim: true };
     let cache = {}, done = {}, colld = {}, bFlt = null;
 
     // Keys: done[parshaIdx] = Set of "vi_1","vi_2","vi_3"
@@ -3550,7 +3552,7 @@
     function syncUI() {
       t('tDK', cfg.thm === 'dark'); t('tDL', cfg.thm === 'light');
       t('tFL', cfg.fnt === 'lg'); t('tFN', cfg.fnt === 'md'); t('tFS', cfg.fnt === 'sm');
-      t('tPFN', cfg.readFnt === 'noto'); t('tPFA', cfg.readFnt === 'notosans'); t('tPFB', cfg.readFnt === 'assistant'); t('tPFRL', cfg.readFnt === 'frankruhl');
+      t('tPFN', cfg.readFnt === 'noto'); t('tPFA', cfg.readFnt === 'notosans'); t('tPFB', cfg.readFnt === 'assistant'); t('tPFRL', cfg.readFnt === 'frankruhl'); t('tPFFR', cfg.readFnt === 'frankreal');
       t('tTY', !cfg.taamim); t('tTN', cfg.taamim);
       t('tAC', cfg.align === 'center'); t('tAJ', cfg.align === 'justify');
       t('tHY', cfg.hd); t('tHN', !cfg.hd);
@@ -3576,7 +3578,7 @@
       document.documentElement.style.setProperty('--f3', c);
     }
     function applyReadFnt() {
-      const map = { noto: ['Noto Serif Hebrew', 'Noto Sans Hebrew'], notosans: ['Noto Sans Hebrew', 'Noto Serif Hebrew'], assistant: ['Assistant', 'Noto Sans Hebrew', 'sans-serif'], frankruhl: ['Frank Ruhl Libre', 'Noto Serif Hebrew', 'serif'] };
+      const map = { noto: ['Noto Serif Hebrew', 'Noto Sans Hebrew'], notosans: ['Noto Sans Hebrew', 'Noto Serif Hebrew'], assistant: ['Assistant', 'Noto Sans Hebrew', 'sans-serif'], frankruhl: ['Frank Ruhl Libre', 'Noto Serif Hebrew', 'serif'], frankreal: ['FBFrankReal', 'Frank Ruhl Libre', 'serif'] };
       document.documentElement.style.setProperty('--readFontWeight', '600');
       const sel = map[cfg.readFnt] || map.noto;
       document.documentElement.style.setProperty('--readFont', sel[0]);
