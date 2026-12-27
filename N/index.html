@@ -15,6 +15,20 @@
   <meta name="theme-color" content="#070707">
   <!-- PWA Manifest -->
   <link rel="manifest" href="/manifest.json">
+  <script>
+    // Capture the PWA install prompt as early as possible; the install
+    // buttons in Info / Settings use it when the user taps them.
+    window.__deferredInstallPrompt = null;
+    window.addEventListener('beforeinstallprompt', (e) => {
+      e.preventDefault();
+      window.__deferredInstallPrompt = e;
+      if (window.renderInstallUI) window.renderInstallUI();
+    });
+    window.addEventListener('appinstalled', () => {
+      window.__deferredInstallPrompt = null;
+      if (window.renderInstallUI) window.renderInstallUI();
+    });
+  </script>
   <link rel="stylesheet" href="/fonts.css?v=5">
   <!-- Service Worker for PWA -->
   <script>
@@ -2163,6 +2177,33 @@
     .dev-revoke:active{background:rgba(204,85,85,.15)}
     .dev-empty{font-size:.78rem;opacity:.75;text-align:center;padding:.4rem 0}
 
+    /* ─── Info page redesign + PWA install ─── */
+    .infotabs{gap:0;background:rgba(212,175,55,.12);border:1px solid rgba(212,175,55,.3);border-radius:999px;padding:.3rem;margin-bottom:1.1rem}
+    body:not(.lgt) .infotabs{background:rgba(212,175,55,.08)}
+    .infotab{border:none;background:transparent;box-shadow:none;padding:.6rem .75rem;font-size:.92rem;font-family:inherit}
+    body:not(.lgt) .infotab{background:transparent;border:none}
+    .infoc{border:none;background:transparent;padding:0;max-height:none;overflow:visible;font-size:.95rem;line-height:1.85;text-align:right}
+    body.lgt .infoc{background:transparent;border:none;color:#2a2a2a}
+    .infoc>h3{font-size:1.15rem;font-weight:900;color:var(--ac);margin:.2rem 0 1rem;text-align:center}
+    .infoc>h3::after{content:"";display:block;width:56px;height:3px;border-radius:2px;margin:.45rem auto 0;background:linear-gradient(90deg,transparent,rgba(212,175,55,.9),transparent)}
+    .info-sec{background:rgba(212,175,55,.05);border:1px solid rgba(212,175,55,.22);border-radius:16px;padding:1rem 1.1rem;margin-bottom:.8rem}
+    body.lgt .info-sec{background:rgba(255,255,255,.65);border-color:rgba(180,150,60,.3);box-shadow:0 2px 8px rgba(120,100,40,.06)}
+    .info-sec h4{display:flex;align-items:center;gap:.55rem;font-size:1rem;font-weight:900;color:var(--t);margin:0 0 .45rem;line-height:1.4}
+    .info-sec h4::before{content:"";flex:none;width:4px;height:1.05em;border-radius:2px;background:linear-gradient(180deg,rgba(212,175,55,.95),rgba(212,175,55,.45))}
+    .info-sec p{margin:0}
+    .info-sec p+p{margin-top:.55rem}
+    .infoc .ltr{direction:ltr;unicode-bidi:isolate;word-break:break-all;font-size:.88em;font-weight:700}
+    .install-card{display:flex;align-items:center;gap:.9rem;background:linear-gradient(135deg,rgba(212,175,55,.18),rgba(212,175,55,.06));border:1px solid rgba(212,175,55,.5);border-radius:16px;padding:1rem 1.1rem;margin-bottom:.8rem}
+    .install-ico{flex:none;width:46px;height:46px;border-radius:12px;object-fit:cover;border:1px solid rgba(212,175,55,.55)}
+    .install-meta{flex:1;min-width:0}
+    .install-ttl{font-weight:900;font-size:.98rem;color:var(--t);line-height:1.35}
+    .install-sub{font-size:.8rem;opacity:.85;line-height:1.5;margin-top:.15rem}
+    .install-btn{flex:none;border:none;border-radius:999px;padding:.65rem 1.15rem;font-family:inherit;font-size:.9rem;font-weight:900;cursor:pointer;color:#161314;background:linear-gradient(135deg,rgba(212,175,55,.95),rgba(212,175,55,.72));box-shadow:0 6px 14px rgba(212,175,55,.25);min-height:44px}
+    .install-btn:active{opacity:.75}
+    .install-steps{font-size:.85rem;line-height:1.8;margin-top:.6rem}
+    .install-done{font-size:.85rem;font-weight:800;color:var(--ac);padding:.2rem 0 .6rem}
+    @media (max-width:380px){.install-card{flex-wrap:wrap}.install-btn{width:100%}}
+
 </style>
 </head>
 
@@ -2546,6 +2587,7 @@
     <div class="set-sec closed" data-set-sec="offline">
       <button type="button" class="set-sec-h" aria-expanded="false" aria-controls="setBody-offline" onclick="toggleSetSec('offline')"><span class="set-sec-t">אופליין</span><span class="set-sec-chev" aria-hidden="true"></span></button>
       <div class="set-sec-body" id="setBody-offline" inert><div class="set-sec-inner">
+    <div class="install-slot" id="installSlotSet"></div>
     <div class="off-row">
       <div>
         <div class="sl">כל הפרשיות (כ-8MB)</div>
@@ -4240,7 +4282,7 @@
       if (el) el.scrollTop = 0;
       if (push) { try { history.pushState({ page: name }, '', location.pathname + location.search + '#' + name); } catch (e) { } }
     }
-    function openSet(push = true) { initSetSecs(); showPage('settings', push); syncUI(); renderSyncArea(); renderDevices(); refreshOfflineInfo(); if (localStorage.getItem('sm8_sync_signed')) loadFirebase().catch(()=>{}); }
+    function openSet(push = true) { initSetSecs(); renderInstallUI(); showPage('settings', push); syncUI(); renderSyncArea(); renderDevices(); refreshOfflineInfo(); if (localStorage.getItem('sm8_sync_signed')) loadFirebase().catch(()=>{}); }
     function closeSet() { if (history.state && history.state.page === 'settings') history.back(); else showPage(null, false); }
     // ── SETTINGS ACCORDION ──
     function setSecState() { try { return JSON.parse(localStorage.getItem('sm8_set_open') || 'null'); } catch (e) { return null; } }
@@ -4335,11 +4377,12 @@
       <button class="infotab" onclick="swInfoTab(1)">שולחן ערוך הרב</button>
     </div>
     <div id="info0" class="infoc on">
-      <h3 style="text-align:center;margin-top:0;">הוראות שימוש</h3>
+      <h3>הוראות שימוש</h3>
+      <div class="install-slot" id="installSlotInfo"></div>
       <p><strong>בחירת פרשה</strong><br>
       בעמוד הראשי תוכל לבחור את הפרשה שברצונך לקרוא מתוך רשימת כל הפרשות של השנה. לחץ על הכרטיס של הפרשה כדי להתחיל לקרוא. הפרשיות המחוברות (כמו חקת–בלק ותרומה–תצוה) מופיעות בתוך הספר שלהן, מיד אחרי הפרשה השנייה של הזוג, במסגרת מקווקוות ובתווית "מחוברות". לחיצה על כפתור התאריך העברי בראש העמוד פותחת לוח שנה — עברי או לועזי — ובחירת תאריך מציגה את פרשת השבוע של אותו תאריך; כפתור "חזרה לפרשת השבוע" מחזיר להיום.</p>
       <p><strong>קישור לכל פרשה ושיתוף</strong><br>
-      לכל פרשה יש קישור משלה (למשל shnayim-mikra.web.app/parasha/vayechi) שנכנס ישר לקריאתה — אפשר לשמור אותו במועדפים או לשתף. כפתור השיתוף בעמוד הראשי משתף את פרשת השבוע עם שמה, וכפתור השיתוף שליד כפתור המידע משתף את האתר עצמו.</p>
+      לכל פרשה יש קישור משלה (למשל <span class="ltr">shnayim-mikra.web.app/parasha/vayechi</span>) שנכנס ישר לקריאתה — אפשר לשמור אותו במועדפים או לשתף. כפתור השיתוף בעמוד הראשי משתף את פרשת השבוע עם שמה, וכפתור השיתוף שליד כפתור המידע משתף את האתר עצמו.</p>
       <p><strong>מסך הקריאה</strong><br>
       לאחר בחירת פרשה, תועבר למסך הקריאה שבו תוצג הפרשה ב-7 עליות והפטרה כעליה 8.</p>
       <p><strong>סימון פסוקים</strong><br>
@@ -4362,14 +4405,14 @@
       - <strong>טעמים ופונט:</strong> קודם בוחרים אם להציג טעמי המקרא, ואז בוחרים פונט קריאה מתוך רשימה עם תצוגה מקדימה. חלק מהפונטים מופיעים רק בלי טעמים; הפונטים טעמי פרנק, עזרא, טעמי דוד וכתר עובדים גם עם טעמים.<br>
       - <strong>נוסח:</strong> חב"ד, אשכנזי או ספרדי — משפיע על ההפטרה המוצגת.</p>
       <p><strong>קריאה בלי אינטרנט ועדכונים</strong><br>
-      במדור אופליין בהגדרות אפשר להוריד את כל הטקסטים למכשיר, כולל הפרשיות המחוברות וההפטרות, או רק את הפרשה הנוכחית, ולראות כמה מקום האתר תופס במכשיר ומתי הורד התוכן. אפשר גם להפעיל עדכון אוטומטי של תוכן האופליין, או למחוק את הנתונים שהורדו. כשמתווסף תוכן חדש לאתר, תופיע הודעה הממליצה להוריד את מה שחסר. וכשיש גרסה חדשה של האתר, יקפוץ חלון עם כפתור "רענן עכשיו" לעדכון.</p>
+      במדור אופליין בהגדרות אפשר להוריד את כל הטקסטים למכשיר, כולל הפרשיות המחוברות וההפטרות, או רק את הפרשה הנוכחית, ולראות כמה מקום האתר תופס במכשיר ומתי הורד התוכן. אפשר גם להפעיל עדכון אוטומטי של תוכן האופליין, או למחוק את הנתונים שהורדו. כשמתווסף תוכן חדש לאתר, תופיע הודעה הממליצה להוריד את מה שחסר. וכשיש גרסה חדשה של האתר, יקפוץ חלון עם כפתור "רענן עכשיו" לעדכון. אפשר גם להתקין את האתר כאפליקציה במסך הבית — כפתור ״התקנת האפליקציה״ בראש דף המידע ובמדור אופליין בהגדרות.</p>
       <p><strong>שמירה אוטומטית</strong><br>
       ההתקדמות שלך נשמרת אוטומטית בדפדפן, כך שתוכל לחזור ולהמשיך מאותו מקום בכל פעם.</p>
       <p><strong>סנכרון בין מכשירים (אזור אישי)</strong><br>
       בהגדרות, באזור האישי, אפשר להתחבר עם Google או עם קישור שנשלח למייל (בלי סיסמה). שימו לב: בתוך האפליקציה התחברות Google חסומה, ושם משתמשים בקישור למייל או בקוד צימוד — ואז ההתקדמות וההגדרות נשמרות גם בענן ומסונכרנות בין מכשירים. למכשיר בלי מייל מחובר, כמו האפליקציה, אפשר לייצר במכשיר מחובר קוד צימוד חד־פעמי בן 6 ספרות ולהזין אותו במכשיר השני. הסנכרון אופציונלי לגמרי — האתר עובד מלא גם בלי חשבון ובלי אינטרנט. באזור האישי אפשר לראות את כל המכשירים המחוברים ולנתק מכשיר שלא בשימוש.</p>
     </div>
     <div id="info1" class="infoc">
-      <h3 style="text-align:center;">שולחן ערוך הרב, אורח חיים, סימן רפ"ה</h3>
+      <h3>שולחן ערוך הרב, אורח חיים, סימן רפ"ה</h3>
       <p><strong>סעיף א</strong><br>
       אף על פי שאדם שומע כל התורה כולה כל שבת בצבור חייב לקרות לעצמו בכל שבוע ושבוע פרשת אותו השבוע שנים מקרא ואחד תרגום. ופסוק שאין בו תרגום קוראהו ג' פעמים (ועטרות ודיבון וגו' שיש בו תרגום ירושלמי מכללתא ומלבשתא וגו' צריך לקרותו).</p>
       <p><strong>סעיף ב</strong><br>
@@ -4393,8 +4436,77 @@
       ההפטרות של כל השבתות אין צריך לקרותן לעצמו מן הדין, אלא שנהגו לקרותן כדי שיהא בקי בה ויודעה כי שמא יקראוהו למפטיר בבית הכנסת. ובד' פרשיות יש לו לקרות הפטרה של ד' פרשיות שמפטירין אותה בבית הכנסת ולא הפטרה של פרשת השבוע וכן בשבת ראש חודש ומחר חדש ושבת חנוכה. ואם אירע חתונה בשבת במקומות שנוהגים אז להפטיר בבית הכנסת שוש אשיש יש לו גם כן לקרותה לעצמו ולא הפטרות השבוע כי שמא יקראוהו למחר. אבל אם אירעו הרבה חתונות בשבתות זו אחר זו, די במה שקרא שוש אשיש בראשונה ויש לו לקרות בשאר השבתות הפטרת השבוע.</p>
     </div>`;
     }
+
+    // ── INFO PAGE POLISH: each <p><strong>title</strong><br>…</p> becomes a card ──
+    function polishInfoSections() {
+      document.querySelectorAll('#pnlInfo .infoc > p').forEach(p => {
+        const strong = p.querySelector(':scope > strong');
+        if (!strong) return;
+        const sec = document.createElement('section');
+        sec.className = 'info-sec';
+        const h = document.createElement('h4');
+        h.innerHTML = strong.innerHTML;
+        sec.appendChild(h);
+        strong.remove();
+        const br = p.querySelector(':scope > br');
+        if (br) br.remove();
+        const body = document.createElement('p');
+        body.innerHTML = p.innerHTML.trim();
+        sec.appendChild(body);
+        p.replaceWith(sec);
+      });
+    }
+
+    // ── PWA INSTALL (Chrome prompt / iOS instructions) ──
+    function isStandaloneApp() {
+      return window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+    }
+    function isIOSDevice() {
+      return /iphone|ipad|ipod/i.test(navigator.userAgent) ||
+        (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+    }
+    function isWebViewApp() { return /; wv\)/.test(navigator.userAgent); }
+    function renderInstallUI() {
+      const slots = document.querySelectorAll('.install-slot');
+      if (!slots.length) return;
+      let html = '';
+      if (isStandaloneApp()) {
+        html = '<div class="install-done">✓ האפליקציה מותקנת במכשיר הזה</div>';
+      } else if (!isWebViewApp()) {
+        const ios = isIOSDevice();
+        html = '<div class="install-card">' +
+          '<img class="install-ico" src="/לוגו שנים מקרא.png" alt="">' +
+          '<div class="install-meta"><div class="install-ttl">התקנת האפליקציה</div>' +
+          '<div class="install-sub">הוסיפו את שניים מקרא למסך הבית — נפתח כמו אפליקציה, בלי לחפש בדפדפן</div>' +
+          '<div class="install-steps" hidden></div></div>' +
+          '<button type="button" class="install-btn" onclick="installApp(this)">התקנה</button></div>';
+      }
+      slots.forEach(el => { el.innerHTML = html; });
+    }
+    async function installApp(btn) {
+      const card = btn.closest('.install-card');
+      const steps = card ? card.querySelector('.install-steps') : null;
+      const showSteps = (txt) => { if (steps) { steps.innerHTML = txt; steps.hidden = false; } };
+      const promptEvent = window.__deferredInstallPrompt;
+      if (promptEvent) {
+        promptEvent.prompt();
+        try {
+          const choice = await promptEvent.userChoice;
+          if (choice && choice.outcome === 'accepted') window.__deferredInstallPrompt = null;
+        } catch (e) { }
+        renderInstallUI();
+        return;
+      }
+      if (isIOSDevice()) {
+        showSteps('ב־Safari: לחצו על כפתור השיתוף <strong>⎋</strong> בתחתית המסך, ואז <strong>״הוסף למסך הבית״</strong>.');
+      } else {
+        showSteps('פתחו את תפריט הדפדפן <strong>⋮</strong> ובחרו <strong>״התקנת האפליקציה״</strong> או <strong>״הוספה למסך הבית״</strong>.');
+      }
+    }
+    window.renderInstallUI = renderInstallUI;
     function openInfo(push = true) {
-      if (!window.infoPanelInit) { initInfoPanel(); window.infoPanelInit = true; }
+      if (!window.infoPanelInit) { initInfoPanel(); polishInfoSections(); window.infoPanelInit = true; }
+      renderInstallUI();
       showPage('info', push);
       swInfoTab(0);
     }
