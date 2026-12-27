@@ -2942,6 +2942,23 @@
 
 
     const SLUGS = ['bereshit', 'noach', 'lech-lecha', 'vayera', 'chayei-sara', 'toldot', 'vayetzei', 'vayishlach', 'vayeshev', 'miketz', 'vayigash', 'vayechi', 'shemot', 'vaera', 'bo', 'beshalach', 'yitro', 'mishpatim', 'terumah', 'tetzaveh', 'ki-tisa', 'vayakhel', 'pekudei', 'vayikra', 'tzav', 'shmini', 'tazria', 'metzora', 'acharei-mot', 'kedoshim', 'emor', 'behar', 'bechukotai', 'bamidbar', 'naso', 'behaalotcha', 'shlach', 'korach', 'chukat', 'balak', 'pinchas', 'matot', 'masei', 'devarim', 'vaetchanan', 'ekev', 'reeh', 'shoftim', 'ki-teitzei', 'ki-tavo', 'nitzavim', 'vayelech', 'haazinu', 'vezot-haberacha', 'vayakhel-pekudei', 'tazria-metzora', 'acharei-mot-kedoshim', 'behar-bechukotai', 'chukat-balak', 'matot-masei', 'nitzavim-vayelech', 'terumah-tetzaveh'];
+    // Navigation order: combined parshiot inline in their book, right after the
+    // second parasha of the pair (same order as the all-parshiot grid).
+    // P indices stay unchanged so saved progress/sync keys are unaffected.
+    const NAV_ORDER = (() => {
+      const out = [];
+      P.forEach((p, i) => {
+        if (p.comb) return;
+        out.push(i);
+        const ci = P.findIndex(c => c.comb && c.b === p.b && c.n.split('–').map(x => x.trim())[1] === p.n);
+        if (ci >= 0) out.push(ci);
+      });
+      return out;
+    })();
+    function navStep(i, d) {
+      const k = NAV_ORDER.indexOf(i);
+      return NAV_ORDER[(k + d + NAV_ORDER.length) % NAV_ORDER.length];
+    }
     function parashaUrl(i) { return 'https://shnayim-mikra.web.app/parasha/' + SLUGS[i]; }
     function parashaPath(i) { return '/parasha/' + SLUGS[i]; }
     function slugFromPath() { const m = location.pathname.match(/^\/parasha\/([a-z-]+?)(?:\.html)?\/?$/); return m ? SLUGS.indexOf(m[1]) : -1; }
@@ -3393,7 +3410,7 @@
       const vC = cache[hI]?.mk?.length || getParshaVerseCount(hI) || 0;
       document.getElementById('hCh').textContent = 'פרקים ' + p.ch + ' · ' + vC + ' פסוקים';
       document.getElementById('hBookBtn').textContent = p.b;
-      const pr = P[(hI - 1 + P.length) % P.length], nx = P[(hI + 1) % P.length];
+      const pr = P[navStep(hI, -1)], nx = P[navStep(hI, 1)];
       document.getElementById('aPrN').textContent = pr.n;
       document.getElementById('aPrB').textContent = pr.b;
       document.getElementById('aNxN').textContent = nx.n;
@@ -3483,7 +3500,7 @@
       document.body.classList.remove('inRead', 'showHdr');
       updHome(); buildGrid(bFlt);
     }
-    function hnav(d) { hI = (hI + d + P.length) % P.length; sv(); updHome(); }
+    function hnav(d) { hI = navStep(hI, d); sv(); updHome(); }
     function swTab(t) {
       document.getElementById('tW').classList.toggle('on', t === 'w');
       document.getElementById('tA').classList.toggle('on', t === 'a');
