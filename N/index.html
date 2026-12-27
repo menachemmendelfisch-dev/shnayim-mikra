@@ -1828,6 +1828,13 @@
       border: 1px solid rgba(204, 85, 85, .28)
     }
 
+
+    .sync-box{border:1px solid rgba(212,175,55,.35);border-radius:var(--r);padding:.8rem .9rem;margin:.4rem 0 .6rem;background:rgba(212,175,55,.05)}
+    .sync-input{width:100%;box-sizing:border-box;padding:.6rem .8rem;border-radius:999px;border:1px solid rgba(212,175,55,.4);background:transparent;color:inherit;font-family:'Heebo',sans-serif;font-size:.85rem;margin:.35rem 0;text-align:center}
+    .sync-code{font-size:1.15rem;font-weight:800;letter-spacing:.15em;text-align:center;color:var(--g,#d4af37)}
+    .sync-msg{font-size:.75rem;line-height:1.6;margin-top:.4rem}
+    .sync-row{display:flex;gap:.5rem;flex-wrap:wrap}
+    .sync-row .pb{flex:1;width:auto}
     footer {
       text-align: center;
       padding: 1.4rem;
@@ -2283,6 +2290,31 @@
     <button class="close-btn" onclick="closeSet()">×</button>
     <div class="phnd"></div>
     <div class="pttl">הגדרות</div>
+
+    <div class="sr" style="display:block">
+      <div class="sl">אזור אישי — סנכרון בין מכשירים</div>
+      <div class="ss">הסנכרון אופציונלי: האתר עובד מלא גם בלי חשבון ובלי אינטרנט. התחברות שומרת גיבוי בענן של ההתקדמות וההגדרות ומסנכרנת בין מכשירים.</div>
+      <div class="sync-box">
+        <div id="syncSignedOut">
+          <input class="sync-input" id="syncEmail" type="email" dir="ltr" placeholder="כתובת מייל" autocomplete="email">
+          <button class="pb pb-p" onclick="syncSendLink()">שלח קישור התחברות למייל</button>
+          <div class="ss" style="margin-top:.6rem">מכשיר בלי מייל מחובר (למשל האפליקציה)? הזינו קוד צימוד שנוצר במכשיר מחובר:</div>
+          <input class="sync-input" id="pairCodeIn" type="text" inputmode="numeric" maxlength="6" dir="ltr" placeholder="קוד צימוד — 6 ספרות">
+          <button class="pb" onclick="syncJoinWithCode()">חבר מכשיר עם קוד</button>
+        </div>
+        <div id="syncSignedIn" style="display:none">
+          <div class="sl" id="syncUserEmail"></div>
+          <div class="ss" id="syncStatus">הסנכרון פעיל</div>
+          <button class="pb pb-p" onclick="syncGeneratePairCode()">ייצר קוד צימוד למכשיר נוסף</button>
+          <div class="sync-code" id="pairCodeOut"></div>
+          <div class="sync-row">
+            <button class="pb" onclick="syncSignOut()">התנתק</button>
+            <button class="pb pb-d" onclick="syncDeleteAccount()">מחק חשבון ונתונים בענן</button>
+          </div>
+        </div>
+        <div class="sync-msg" id="syncMsg" role="status" aria-live="polite"></div>
+      </div>
+    </div>
     <div class="sr">
       <div>
         <div class="sl">מצב</div>
@@ -2732,7 +2764,10 @@
         localStorage.setItem('sm8_c', JSON.stringify(cfg));
         localStorage.setItem('sm8_i', hI);
         localStorage.setItem('sm8_col', JSON.stringify(c));
+        const cfgStr = JSON.stringify(cfg);
+        if (localStorage.getItem('sm8_cfg_str') !== cfgStr) { localStorage.setItem('sm8_cfg_str', cfgStr); if (!_applyingRemote) localStorage.setItem('sm8_cfg_ts', String(Date.now())); }
       } catch (e) { }
+      if (typeof scheduleSyncPush === 'function') scheduleSyncPush();
     }
     function ld() {
       try {
@@ -3787,7 +3822,7 @@
     }
 
     // ── SETTINGS ──
-    function openSet() { document.getElementById('ovl').classList.add('on'); document.getElementById('pnl').classList.add('on'); syncUI(); }
+    function openSet() { document.getElementById('ovl').classList.add('on'); document.getElementById('pnl').classList.add('on'); syncUI(); renderSyncArea(); if (localStorage.getItem('sm8_sync_signed')) loadFirebase().catch(()=>{}); }
     function closeSet() { document.getElementById('ovl').classList.remove('on'); document.getElementById('pnl').classList.remove('on'); }
     function syncUI() {
       t('tDK', cfg.thm === 'dark'); t('tDL', cfg.thm === 'light');
@@ -3884,6 +3919,8 @@
       בהגדרות אפשר להוריד את כל הטקסטים למכשיר, כולל הפרשיות המחוברות וההפטרות, ולקרוא בלי חיבור לאינטרנט. כשמתווסף תוכן חדש לאתר, תופיע הודעה הממליצה להוריד את מה שחסר. וכשיש גרסה חדשה של האתר, יקפוץ חלון עם כפתור "רענן עכשיו" לעדכון.</p>
       <p><strong>שמירה אוטומטית</strong><br>
       ההתקדמות שלך נשמרת אוטומטית בדפדפן, כך שתוכל לחזור ולהמשיך מאותו מקום בכל פעם.</p>
+      <p><strong>סנכרון בין מכשירים (אזור אישי)</strong><br>
+      בהגדרות, באזור האישי, אפשר להתחבר עם קישור שנשלח למייל (בלי סיסמה) — ואז ההתקדמות וההגדרות נשמרות גם בענן ומסונכרנות בין מכשירים. למכשיר בלי מייל מחובר, כמו האפליקציה, אפשר לייצר במכשיר מחובר קוד צימוד חד־פעמי בן 6 ספרות ולהזין אותו במכשיר השני. הסנכרון אופציונלי לגמרי — האתר עובד מלא גם בלי חשבון ובלי אינטרנט.</p>
     </div>
     <div id="info1" class="infoc">
       <h3 style="text-align:center;">שולחן ערוך הרב, אורח חיים, סימן רפ"ה</h3>
@@ -3917,7 +3954,227 @@
       swInfoTab(0);
     }
     function closeInfo() { document.getElementById('ovlInfo').classList.remove('on'); document.getElementById('pnlInfo').classList.remove('on'); }
+
+    // ── SYNC (Firebase email-link + Firestore, optional, local-first) ──
+    const FB_CONFIG = { apiKey: "AIzaSyBWyxQ2KMpVD_KtnaeBa86I_iBjf2yJroU", authDomain: "shnayim-mikra.firebaseapp.com", projectId: "shnayim-mikra", storageBucket: "shnayim-mikra.firebasestorage.app", messagingSenderId: "89633966778", appId: "1:89633966778:web:1138eec4c3696c90731083" };
+    const FB_VER = '10.14.1';
+    let _fb = null, _fbLoading = null, _syncUser = null, _syncId = localStorage.getItem('sm8_sync_id') || null;
+    let _syncUnsub = null, _syncPushTimer = null, _applyingRemote = false, _lastSyncedAt = null, _pairTimer = null;
+    function syncMsg(m, isErr) { const e = document.getElementById('syncMsg'); if (e) { e.textContent = m || ''; e.style.color = isErr ? 'var(--rd)' : ''; } }
+    async function loadFirebase() {
+      if (_fb) return _fb;
+      if (_fbLoading) return _fbLoading;
+      _fbLoading = (async () => {
+        const base = 'https://www.gstatic.com/firebasejs/' + FB_VER + '/';
+        const [appM, authM, fsM] = await Promise.all([
+          import(base + 'firebase-app.js'), import(base + 'firebase-auth.js'), import(base + 'firebase-firestore.js')
+        ]);
+        const app = appM.initializeApp(FB_CONFIG);
+        const auth = authM.getAuth(app);
+        let db;
+        try { db = fsM.initializeFirestore(app, { localCache: fsM.persistentLocalCache({ tabManager: fsM.persistentMultipleTabManager() }) }); }
+        catch (e) { db = fsM.getFirestore(app); }
+        _fb = { app, auth, db, A: authM, F: fsM };
+        authM.onAuthStateChanged(auth, (u) => { _syncUser = u; onSyncAuthChanged(u); });
+        return _fb;
+      })();
+      try { return await _fbLoading; } catch (e) { _fbLoading = null; throw e; }
+    }
+    function localSnapshot() {
+      const d = {}; for (const k in done) d[k] = [...done[k]];
+      const c = {}; for (const k in colld) c[k] = [...colld[k]];
+      return { done: d, colld: c, cfg: { ...cfg }, cfgTs: +(localStorage.getItem('sm8_cfg_ts') || 0), hI: hI };
+    }
+    function mergeRemote(r) {
+      if (!r) return false;
+      let changed = false;
+      _applyingRemote = true;
+      try {
+        for (const k in (r.done || {})) { if (!done[k]) done[k] = new Set(); for (const v of r.done[k]) if (!done[k].has(v)) { done[k].add(v); changed = true; } }
+        for (const k in (r.colld || {})) { if (!colld[k]) colld[k] = new Set(); for (const v of r.colld[k]) if (!colld[k].has(v)) { colld[k].add(v); changed = true; } }
+        const localCfgTs = +(localStorage.getItem('sm8_cfg_ts') || 0);
+        if (r.cfg && (r.cfgTs || 0) > localCfgTs) {
+          cfg = { ...cfg, ...r.cfg };
+          localStorage.setItem('sm8_cfg_ts', String(r.cfgTs || Date.now()));
+          applyThm(); applyFnt(); applyReadFnt(); applyAlign(); syncUI();
+          changed = true;
+        }
+        sv();
+      } finally { _applyingRemote = false; }
+      if (changed) { updHome(); buildGrid(bFlt); if (rI >= 0 && cache[rI] && document.getElementById('vRead').style.display !== 'none') renderRead(rI, 0); }
+      return changed;
+    }
+    async function syncPullAndMerge() {
+      if (!_fb || !_syncUser || !_syncId) return;
+      const { F, db } = _fb;
+      const ref = F.doc(db, 'users', _syncId);
+      const snap = await F.getDoc(ref);
+      if (snap.exists()) mergeRemote(snap.data());
+      await syncPush(true);
+    }
+    async function syncPush(force) {
+      if (!_fb || !_syncUser || !_syncId) return;
+      const { F, db } = _fb;
+      const data = localSnapshot();
+      data.email = _syncUser.email || localStorage.getItem('sm8_sync_owner_email') || null;
+      data.members = F.arrayUnion(_syncUser.uid);
+      data.updatedAt = F.serverTimestamp();
+      data.updatedMs = Date.now();
+      try {
+        await F.setDoc(F.doc(db, 'users', _syncId), data, { merge: true });
+        _lastSyncedAt = new Date();
+        renderSyncArea();
+      } catch (e) { console.warn('sync push failed', e); }
+    }
+    function scheduleSyncPush() {
+      if (_applyingRemote || !_syncUser || !_syncId) return;
+      clearTimeout(_syncPushTimer);
+      _syncPushTimer = setTimeout(() => syncPush(), 1500);
+    }
+    function startSyncListener() {
+      if (!_fb || !_syncId) return;
+      if (_syncUnsub) _syncUnsub();
+      const { F, db } = _fb;
+      _syncUnsub = F.onSnapshot(F.doc(db, 'users', _syncId), (snap) => {
+        if (!snap.exists() || snap.metadata.hasPendingWrites) return;
+        const before = JSON.stringify(localSnapshot().done);
+        mergeRemote(snap.data());
+        _lastSyncedAt = new Date(); renderSyncArea();
+        if (JSON.stringify(localSnapshot().done) !== before) scheduleSyncPush();
+      }, (e) => console.warn('sync listener', e));
+    }
+    async function onSyncAuthChanged(u) {
+      if (u) {
+        localStorage.setItem('sm8_sync_signed', '1');
+        if (u.email) localStorage.setItem('sm8_sync_email', u.email);
+        if (!_syncId) { _syncId = u.uid; localStorage.setItem('sm8_sync_id', _syncId); }
+        try { await syncPullAndMerge(); startSyncListener(); } catch (e) { console.warn(e); }
+      } else {
+        if (_syncUnsub) { _syncUnsub(); _syncUnsub = null; }
+      }
+      renderSyncArea();
+    }
+    async function syncSendLink() {
+      const inp = document.getElementById('syncEmail');
+      const email = (inp && inp.value || '').trim();
+      if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) { syncMsg('נא להזין כתובת מייל תקינה', true); return; }
+      syncMsg('שולח קישור התחברות…');
+      try {
+        const fb = await loadFirebase();
+        await fb.A.sendSignInLinkToEmail(fb.auth, email, { url: 'https://shnayim-mikra.web.app/', handleCodeInApp: true });
+        localStorage.setItem('sm8_sync_email', email);
+        syncMsg('הקישור נשלח ל־' + email + '. פתחו את המייל ולחצו על הקישור כדי להתחבר. אם המייל לא מגיע, בדקו בתיקיית הספאם.');
+      } catch (e) { syncMsg('שליחת הקישור נכשלה. בדקו חיבור לאינטרנט ונסו שוב.', true); }
+    }
+    async function syncCompleteLinkIfNeeded() {
+      if (!location.href.includes('apiKey=') && !location.href.includes('oobCode=')) return false;
+      try {
+        const fb = await loadFirebase();
+        if (!fb.A.isSignInWithEmailLink(fb.auth, location.href)) return false;
+        let email = localStorage.getItem('sm8_sync_email');
+        if (!email) email = prompt('נא להזין את כתובת המייל שאליה נשלח הקישור:');
+        if (!email) return false;
+        const cred = fb.A.EmailAuthProvider.credentialWithLink(email, location.href);
+        if (fb.auth.currentUser && fb.auth.currentUser.isAnonymous) {
+          try { await fb.A.linkWithCredential(fb.auth.currentUser, cred); }
+          catch (e) { await fb.A.signInWithEmailLink(fb.auth, email, location.href); _syncId = null; localStorage.removeItem('sm8_sync_id'); }
+        } else {
+          await fb.A.signInWithEmailLink(fb.auth, email, location.href);
+        }
+        try { history.replaceState({}, '', location.pathname); } catch (e) { }
+        showShareToast('התחברתם בהצלחה — הסנכרון פעיל');
+        return true;
+      } catch (e) { console.warn('email link sign-in failed', e); showShareToast('ההתחברות נכשלה — ייתכן שהקישור פג. בקשו קישור חדש בהגדרות.'); return false; }
+    }
+    async function syncGeneratePairCode() {
+      try {
+        const fb = await loadFirebase();
+        if (!fb.auth.currentUser) { syncMsg('יש להתחבר קודם כדי לייצר קוד צימוד', true); return; }
+        let code = null;
+        for (let i = 0; i < 8 && !code; i++) {
+          const c = String(Math.floor(100000 + Math.random() * 900000));
+          const ref = fb.F.doc(fb.db, 'pairing', c);
+          const ex = await fb.F.getDoc(ref);
+          if (!ex.exists()) {
+            await fb.F.setDoc(ref, { syncId: _syncId, uid: fb.auth.currentUser.uid, email: fb.auth.currentUser.email || null, expiresAt: fb.F.Timestamp.fromMillis(Date.now() + 10 * 60 * 1000), createdAt: fb.F.serverTimestamp() });
+            code = c;
+          }
+        }
+        if (!code) { syncMsg('יצירת הקוד נכשלה, נסו שוב', true); return; }
+        const el = document.getElementById('pairCodeOut');
+        if (el) {
+          let left = 600;
+          const tick = () => { el.textContent = 'קוד צימוד: ' + code + ' (תקף עוד ' + Math.floor(left / 60) + ':' + String(left % 60).padStart(2, '0') + ') — הזינו אותו במכשיר השני, בהגדרות ← אזור אישי.'; if (--left < 0) { clearInterval(_pairTimer); el.textContent = 'הקוד פג. אפשר לייצר קוד חדש.'; } };
+          clearInterval(_pairTimer); tick(); _pairTimer = setInterval(tick, 1000);
+        }
+      } catch (e) { syncMsg('יצירת הקוד נכשלה. בדקו חיבור לאינטרנט.', true); }
+    }
+    async function syncJoinWithCode() {
+      const inp = document.getElementById('pairCodeIn');
+      const code = (inp && inp.value || '').replace(/\D/g, '');
+      if (code.length !== 6) { syncMsg('נא להזין קוד צימוד בן 6 ספרות', true); return; }
+      syncMsg('מחבר את המכשיר…');
+      try {
+        const fb = await loadFirebase();
+        if (!fb.auth.currentUser) await fb.A.signInAnonymously(fb.auth);
+        const ref = fb.F.doc(fb.db, 'pairing', code);
+        const snap = await fb.F.getDoc(ref);
+        if (!snap.exists()) { syncMsg('הקוד לא נמצא. בדקו את הספרות או ייצרו קוד חדש במכשיר המחובר.', true); return; }
+        const p = snap.data();
+        if (!p.expiresAt || p.expiresAt.toMillis() < Date.now()) { syncMsg('הקוד פג. ייצרו קוד חדש במכשיר המחובר.', true); return; }
+        _syncId = p.syncId; localStorage.setItem('sm8_sync_id', _syncId);
+        if (p.email) localStorage.setItem('sm8_sync_owner_email', p.email);
+        await fb.F.updateDoc(fb.F.doc(fb.db, 'users', _syncId), { members: fb.F.arrayUnion(fb.auth.currentUser.uid), joinCode: code });
+        try { await fb.F.deleteDoc(ref); } catch (e) { }
+        localStorage.setItem('sm8_sync_signed', '1');
+        await syncPullAndMerge(); startSyncListener(); renderSyncArea();
+        syncMsg('המכשיר חובר בהצלחה — ההתקדמות וההגדרות מסונכרנות.');
+        showShareToast('המכשיר חובר לסנכרון');
+      } catch (e) {
+        console.warn('pair join failed', e);
+        syncMsg('החיבור נכשל. ייתכן שהקוד פג או שהחיבור לאינטרנט חסר. נסו קוד חדש.', true);
+      }
+    }
+    async function syncSignOut() {
+      try { const fb = await loadFirebase(); await fb.A.signOut(fb.auth); } catch (e) { }
+      localStorage.removeItem('sm8_sync_signed'); localStorage.removeItem('sm8_sync_id'); localStorage.removeItem('sm8_sync_owner_email');
+      _syncId = null; _syncUser = null; renderSyncArea();
+      syncMsg('התנתקתם. הנתונים במכשיר נשארו כפי שהם.');
+    }
+    async function syncDeleteAccount() {
+      if (!confirm('למחוק את החשבון ואת כל הנתונים המסונכרנים בענן? הנתונים במכשיר הזה לא יימחקו.')) return;
+      try {
+        const fb = await loadFirebase();
+        const u = fb.auth.currentUser; if (!u) return;
+        if (_syncId === u.uid) { try { await fb.F.deleteDoc(fb.F.doc(fb.db, 'users', _syncId)); } catch (e) { } }
+        await u.delete();
+        localStorage.removeItem('sm8_sync_signed'); localStorage.removeItem('sm8_sync_id'); _syncId = null;
+        renderSyncArea(); syncMsg('החשבון והנתונים בענן נמחקו.');
+      } catch (e) { syncMsg('המחיקה נכשלה. ייתכן שצריך להתחבר מחדש ואז למחוק.', true); }
+    }
+    function renderSyncArea() {
+      const out = document.getElementById('syncSignedOut'), inn = document.getElementById('syncSignedIn');
+      if (!out || !inn) return;
+      const signed = !!_syncUser;
+      out.style.display = signed ? 'none' : '';
+      inn.style.display = signed ? '' : 'none';
+      if (signed) {
+        const em = document.getElementById('syncUserEmail');
+        if (em) em.textContent = _syncUser.email || ('מחובר באמצעות קוד צימוד' + (localStorage.getItem('sm8_sync_owner_email') ? ' (' + localStorage.getItem('sm8_sync_owner_email') + ')' : ''));
+        const st = document.getElementById('syncStatus');
+        if (st) st.textContent = _lastSyncedAt ? 'סונכרן לאחרונה: ' + _lastSyncedAt.toLocaleTimeString('he-IL', { hour: '2-digit', minute: '2-digit' }) : 'הסנכרון פעיל';
+      }
+    }
+    function initSync() {
+      renderSyncArea();
+      const emailInp = document.getElementById('syncEmail');
+      if (emailInp && localStorage.getItem('sm8_sync_email')) emailInp.value = localStorage.getItem('sm8_sync_email');
+      if (location.href.includes('oobCode=')) { syncCompleteLinkIfNeeded(); return; }
+      if (localStorage.getItem('sm8_sync_signed')) loadFirebase().catch(() => { });
+    }
+
     init();
+    initSync();
   </script>
   <div class="share-toast" id="shareToast" role="status" aria-live="polite"></div>
 </body>
