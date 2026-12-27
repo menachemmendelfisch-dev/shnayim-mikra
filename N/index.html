@@ -3563,6 +3563,9 @@
       const showExtraFonts = !cfg.taamim;
       document.getElementById('tPFB').style.display = showExtraFonts ? '' : 'none';
       document.getElementById('tPFRL').style.display = showExtraFonts ? '' : 'none';
+      document.getElementById('tPFFR').style.display = showExtraFonts ? '' : 'none';
+      document.getElementById('tPFAK').style.display = showExtraFonts ? '' : 'none';
+      document.getElementById('tPFHD').style.display = showExtraFonts ? '' : 'none';
     }
     function t(id, on) { document.getElementById(id)?.classList.toggle('on', on); }
     function sc(k, v) { cfg[k] = v; sv(); syncUI(); if (k === 'hd' && rI >= 0 && cache[rI]) renderRead(rI, 0); }
