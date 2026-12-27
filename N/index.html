@@ -26,6 +26,7 @@
     });
     window.addEventListener('appinstalled', () => {
       window.__deferredInstallPrompt = null;
+      try { localStorage.setItem('sm8_app_installed', '1'); } catch (e) { }
       if (window.renderInstallUI) window.renderInstallUI();
     });
   </script>
@@ -4459,7 +4460,26 @@
 
     // ── PWA INSTALL (Chrome prompt / iOS instructions) ──
     function isStandaloneApp() {
-      return window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+      return window.matchMedia('(display-mode: standalone)').matches ||
+        window.matchMedia('(display-mode: minimal-ui)').matches ||
+        window.navigator.standalone === true;
+    }
+    function appKnownInstalled() {
+      if (isStandaloneApp()) return true;
+      try { if (localStorage.getItem('sm8_app_installed') === '1') return true; } catch (e) { }
+      return false;
+    }
+    async function checkInstalledRelatedApps() {
+      // Chrome/Android: detects the installed PWA even when browsing in a tab
+      try {
+        if (navigator.getInstalledRelatedApps) {
+          const apps = await navigator.getInstalledRelatedApps();
+          if (apps && apps.length) {
+            try { localStorage.setItem('sm8_app_installed', '1'); } catch (e) { }
+            renderInstallUI();
+          }
+        }
+      } catch (e) { }
     }
     function isIOSDevice() {
       return /iphone|ipad|ipod/i.test(navigator.userAgent) ||
@@ -4470,8 +4490,8 @@
       const slots = document.querySelectorAll('.install-slot');
       if (!slots.length) return;
       let html = '';
-      if (isStandaloneApp()) {
-        html = '<div class="install-done">✓ האפליקציה מותקנת במכשיר הזה</div>';
+      if (appKnownInstalled()) {
+        html = ''; // already installed — never show the install button
       } else if (!isWebViewApp()) {
         const ios = isIOSDevice();
         html = '<div class="install-card">' +
@@ -4492,7 +4512,10 @@
         promptEvent.prompt();
         try {
           const choice = await promptEvent.userChoice;
-          if (choice && choice.outcome === 'accepted') window.__deferredInstallPrompt = null;
+          if (choice && choice.outcome === 'accepted') {
+            window.__deferredInstallPrompt = null;
+            try { localStorage.setItem('sm8_app_installed', '1'); } catch (e) { }
+          }
         } catch (e) { }
         renderInstallUI();
         return;
@@ -4504,6 +4527,7 @@
       }
     }
     window.renderInstallUI = renderInstallUI;
+    checkInstalledRelatedApps();
     function openInfo(push = true) {
       if (!window.infoPanelInit) { initInfoPanel(); polishInfoSections(); window.infoPanelInit = true; }
       renderInstallUI();
