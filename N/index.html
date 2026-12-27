@@ -20,13 +20,25 @@
   <script>
     if ('serviceWorker' in navigator) {
       // Auto-update: check for a new service worker on every open, hourly,
-      // and when returning to the app; reload once when it takes control.
+      // and when returning to the app. If the update lands before the user
+      // starts interacting, reload silently; during use, show a popup with
+      // a refresh button instead of reloading mid-reading.
       const hadController = !!navigator.serviceWorker.controller;
-      let reloading = false;
+      const loadTime = Date.now();
+      let interacted = false;
+      ['pointerdown', 'keydown', 'touchstart'].forEach(ev =>
+        window.addEventListener(ev, () => { interacted = true; }, { once: true, passive: true }));
+      let updateHandled = false;
       navigator.serviceWorker.addEventListener('controllerchange', () => {
-        if (!hadController || reloading) return;
-        reloading = true;
-        window.location.reload();
+        if (!hadController || updateHandled) return;
+        updateHandled = true;
+        if (!interacted && Date.now() - loadTime < 8000) {
+          window.location.reload();
+        } else if (window.showSiteUpdatePopup) {
+          window.showSiteUpdatePopup();
+        } else {
+          window.__siteUpdatePending = true;
+        }
       });
       const checkForUpdate = () => {
         navigator.serviceWorker.getRegistration()
@@ -2126,6 +2138,19 @@
     </div>
   </div>
 
+  <div id="siteUpdateModal" class="confirm-modal" role="alertdialog" aria-modal="true" style="z-index: 1001;">
+    <div class="confirm-box" style="max-height:85vh; overflow-y:auto; padding:1.5rem;">
+      <div class="confirm-text" style="font-size:1.4rem; margin-bottom:.5rem; font-weight:900; color:var(--ac);">יש גרסה חדשה לאתר!</div>
+      <div class="confirm-text" style="font-weight:normal; font-size:.95rem; margin-bottom:1rem; text-align:justify;">
+        יצא עדכון לאתר והוא כבר מוכן במכשיר שלכם. רעננו את הדף כדי לעבור לגרסה החדשה — ההתקדמות וההגדרות שלכם שמורות ולא יאבדו.
+      </div>
+      <div class="confirm-actions" style="flex-direction:column; gap:.8rem;">
+        <button class="confirm-btn confirm-ok" style="width:100%" onclick="refreshForUpdate()">רענן עכשיו</button>
+        <button class="confirm-btn confirm-cancel" style="width:100%" onclick="closeSiteUpdate()">אחר כך</button>
+      </div>
+    </div>
+  </div>
+
   <!-- ══════════════ HOME ══════════════ -->
   <div id="vHome">
     <div class="htabs">
@@ -3163,6 +3188,7 @@
         if (!navigator.onLine) return;
         if (!localStorage.getItem('sm8_welcomed')) return; // משתמש חדש — מסך הברוכים הבאים מטפל בו
         if (document.getElementById('welcomeModal').classList.contains('on')) return;
+        if (document.getElementById('siteUpdateModal').classList.contains('on')) return; // פופאפ גרסה חדשה קודם
         let stored = parseInt(localStorage.getItem('sm8_offline_version') || '', 10);
         if (isNaN(stored)) {
           // הורידו לפני שהייתה מעקב גרסאות? בודקים אם יש טקסטים במטמון
@@ -3177,6 +3203,25 @@
         if (dis && dis.v === OFFLINE_VERSION && (Date.now() - dis.t) < 7 * 24 * 60 * 60 * 1000) return;
         document.getElementById('updateModal').classList.add('on');
       } catch (e) { }
+    }
+
+    // פופאפ גרסה חדשה — מופיע כשהעדכון מתגלה תוך כדי שימוש
+    window.showSiteUpdatePopup = function () {
+      try { if (sessionStorage.getItem('sm8_site_update_dismissed')) return; } catch (e) { }
+      const off = document.getElementById('updateModal');
+      if (off) off.classList.remove('on'); // לא מציגים שני פופאפים יחד
+      document.getElementById('siteUpdateModal').classList.add('on');
+    };
+    if (window.__siteUpdatePending) window.showSiteUpdatePopup();
+
+    function refreshForUpdate() {
+      try { if (typeof sv === 'function') sv(); } catch (e) { }
+      window.location.reload();
+    }
+
+    function closeSiteUpdate() {
+      try { sessionStorage.setItem('sm8_site_update_dismissed', '1'); } catch (e) { }
+      document.getElementById('siteUpdateModal').classList.remove('on');
     }
 
     function closeUpdate() {
