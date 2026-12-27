@@ -1,5 +1,5 @@
 // Service Worker for Shnayim Mikra PWA
-const CACHE_NAME = 'shnayim-mikra-cache-v19';
+const CACHE_NAME = 'shnayim-mikra-cache-v20';
 const CORE_ASSETS = [
   '/',
   '/index.html',
@@ -21,7 +21,13 @@ self.addEventListener('install', (event) => {
 
 self.addEventListener('activate', (event) => {
   event.waitUntil(
-    caches.keys().then((keyList) => Promise.all(
+    // purge the stale dateless calendars response cached by older versions;
+    // it froze the weekly parasha on the week it was first fetched
+    caches.open('sm-api-cache-v1')
+      .then((cache) => cache.keys().then((reqs) => Promise.all(
+        reqs.filter((r) => r.url.includes('/api/calendars')).map((r) => cache.delete(r)))))
+      .catch(() => {})
+      .then(() => caches.keys()).then((keyList) => Promise.all(
       keyList.map((key) => {
         // keep the Sefaria API offline cache; drop old app caches
         if (key !== CACHE_NAME && key !== 'sm-api-cache-v1') return caches.delete(key);
@@ -62,7 +68,14 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // Cross-origin (Sefaria API etc.): cache first, then network
+  // Calendars API (weekly parasha): network only, never cache —
+  // a cached response freezes the parasha on an old week
+  if (url.pathname.includes('/api/calendars')) {
+    event.respondWith(fetch(request));
+    return;
+  }
+
+  // Cross-origin (Sefaria texts etc.): cache first, then network
   event.respondWith(
     caches.match(request).then((cached) => cached || fetch(request).then((response) => {
       const clone = response.clone();

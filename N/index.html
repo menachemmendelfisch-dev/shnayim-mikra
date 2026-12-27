@@ -2075,6 +2075,38 @@
     body.lgt .fcard { background:rgba(0,0,0,.04); border-color:rgba(0,0,0,.12); }
     body.lgt .fcard.on { background:rgba(212,175,55,.2); }
     .share-btn { display:flex; align-items:center; justify-content:center; gap:.5rem; width:100%; margin-top:.6rem; padding:.7rem; border-radius:14px; border:1px solid var(--ac); background:rgba(212,175,55,.12); color:var(--ac); font-family:'Heebo',sans-serif; font-size:.9rem; font-weight:800; cursor:pointer; }
+
+    /* date row + calendar picker */
+    .date-row { display:flex; justify-content:center; align-items:stretch; gap:.5rem; margin-bottom:1rem; flex-wrap:nowrap; }
+    .date-pill { background:var(--s); border:1px solid var(--bd); border-radius:999px; padding:.42rem .95rem; box-shadow:0 6px 16px rgba(0,0,0,.06); display:inline-flex; align-items:center; gap:.45rem; cursor:pointer; font-family:'Heebo',sans-serif; white-space:nowrap; min-width:0; }
+    .date-pill svg { width:16px; height:16px; color:var(--ac); flex:none; }
+    .date-pill span { font-size:.9rem; font-weight:700; color:var(--t); white-space:nowrap; }
+    .back-weekly { background:linear-gradient(135deg, rgba(212,175,55,.95), rgba(212,175,55,.8)); color:#161314; border:none; border-radius:999px; padding:.42rem .95rem; font-family:'Heebo',sans-serif; font-size:.85rem; font-weight:800; cursor:pointer; box-shadow:0 8px 16px rgba(212,175,55,.2); transition:all .2s; align-items:center; gap:.3rem; white-space:nowrap; }
+    .back-weekly svg { width:14px; height:14px; flex:none; }
+    @media (max-width:380px) {
+      .date-row { gap:.35rem; }
+      .date-pill { padding:.38rem .6rem; }
+      .date-pill span { font-size:.8rem; }
+      .back-weekly { padding:.38rem .6rem; font-size:.78rem; }
+    }
+    .cal-box { width:min(380px,94vw); max-height:92vh; overflow-y:auto; padding:1.1rem; }
+    .cal-head { display:flex; align-items:center; justify-content:space-between; gap:.5rem; margin-bottom:.35rem; }
+    .cal-title { font-size:1.15rem; font-weight:900; color:var(--ac); text-align:center; flex:1; }
+    .cal-sub { font-size:.78rem; color:var(--mu); text-align:center; margin-bottom:.7rem; font-weight:700; }
+    .cal-nav { background:var(--s2); border:1px solid var(--bd); color:var(--t); border-radius:999px; width:36px; height:36px; font-size:1.1rem; cursor:pointer; flex:none; line-height:1; }
+    .cal-toggle { display:flex; background:var(--s2); border:1px solid var(--bd); border-radius:999px; padding:3px; margin:0 auto .8rem; width:fit-content; }
+    .cal-toggle button { border:none; background:transparent; color:var(--mu); font-family:'Heebo',sans-serif; font-weight:800; font-size:.85rem; padding:.32rem 1.1rem; border-radius:999px; cursor:pointer; }
+    .cal-toggle button.on { background:linear-gradient(135deg, rgba(212,175,55,.95), rgba(212,175,55,.8)); color:#161314; }
+    .cal-grid { display:grid; grid-template-columns:repeat(7,1fr); gap:3px; direction:rtl; }
+    .cal-wd { text-align:center; font-size:.72rem; font-weight:800; color:var(--mu); padding:.2rem 0; }
+    .cal-day { background:var(--s2); border:1px solid transparent; border-radius:10px; padding:.32rem 0 .26rem; cursor:pointer; font-family:'Heebo',sans-serif; color:var(--t); display:flex; flex-direction:column; align-items:center; gap:0; min-height:44px; }
+    .cal-day .cal-big { font-size:.95rem; font-weight:800; line-height:1.15; }
+    .cal-day .cal-small { font-size:.62rem; color:var(--mu); font-weight:700; line-height:1.1; }
+    .cal-day.today { border-color:var(--ac); }
+    .cal-day.sel { background:linear-gradient(135deg, rgba(212,175,55,.95), rgba(212,175,55,.8)); color:#161314; }
+    .cal-day.sel .cal-small { color:#4a3d10; }
+    .cal-blank { min-height:44px; }
+    .cal-foot { display:flex; gap:.6rem; justify-content:center; margin-top:.9rem; }
     .share-toast { position:fixed; bottom:1.4rem; left:50%; transform:translateX(-50%) translateY(1rem); background:var(--s2,#1a1a1a); color:var(--t); border:1px solid var(--ac); border-radius:999px; padding:.55rem 1.1rem; font-family:'Heebo',sans-serif; font-size:.85rem; font-weight:700; opacity:0; pointer-events:none; transition:all .25s; z-index:9999; box-shadow:0 8px 24px rgba(0,0,0,.35); }
     .share-toast.show { opacity:1; transform:translateX(-50%) translateY(0); }
     .share-btn:active { transform:scale(.99); }
@@ -2213,6 +2245,26 @@
     </div>
   </div>
 
+  <div id="calModal" class="confirm-modal" role="dialog" aria-modal="true" aria-label="בחירת תאריך" style="z-index:1002;" onclick="if(event.target===this)closeCal()">
+    <div class="confirm-box cal-box">
+      <div class="cal-toggle" role="tablist" aria-label="סוג לוח שנה">
+        <button id="calModeHe" class="on" onclick="setCalMode('he')">עברי</button>
+        <button id="calModeGr" onclick="setCalMode('gr')">לועזי</button>
+      </div>
+      <div class="cal-head">
+        <button class="cal-nav" onclick="calNav(-1)" aria-label="חודש קודם">›</button>
+        <div class="cal-title" id="calTitle"></div>
+        <button class="cal-nav" onclick="calNav(1)" aria-label="חודש הבא">‹</button>
+      </div>
+      <div class="cal-sub" id="calSub"></div>
+      <div class="cal-grid" id="calGrid"></div>
+      <div class="cal-foot">
+        <button class="confirm-btn confirm-ok" onclick="calToday()">היום</button>
+        <button class="confirm-btn confirm-cancel" onclick="closeCal()">סגור</button>
+      </div>
+    </div>
+  </div>
+
   <!-- ══════════════ HOME ══════════════ -->
   <div id="vHome">
     <div class="htabs">
@@ -2223,12 +2275,12 @@
     <!-- week tab -->
     <div id="hW" class="hcon">
       <!-- Hebrew date shown only on home screen -->
-      <div style="display:flex; justify-content:center; align-items:center; gap:0.6rem; margin-bottom:1rem; flex-wrap:wrap;">
-        <div style="background:var(--s); border:1px solid var(--bd); border-radius:999px; padding:0.4rem 1rem; box-shadow:0 6px 16px rgba(0,0,0,.06); display:flex; align-items:center; gap:0.5rem;">
-          <svg style="width:16px; height:16px; color:var(--ac)" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
-          <span id="heDate" style="font-size:.9rem; font-weight:700; color:var(--t)"></span>
-        </div>
-        <button id="btnBackToWeekly" onclick="goToWeeklyParasha()" style="display:none; background:linear-gradient(135deg, rgba(212, 175, 55, .95), rgba(212, 175, 55, .8)); color:#161314; border:none; border-radius:999px; padding:0.4rem 1rem; font-family:'Heebo', sans-serif; font-size:.85rem; font-weight:800; cursor:pointer; box-shadow:0 8px 16px rgba(212, 175, 55, .2); transition:all 0.2s; align-items:center; gap:0.3rem;"><svg style="width:14px; height:14px; margin-left:0.2rem; display:inline-block; vertical-align:middle;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg><span style="vertical-align:middle;">חזרה לפרשת השבוע</span></button>
+      <div class="date-row">
+        <button class="date-pill" id="datePill" onclick="openCal()" aria-label="בחירת תאריך">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+          <span id="heDate"></span>
+        </button>
+        <button id="btnBackToWeekly" class="back-weekly" onclick="goToWeeklyParasha()" style="display:none"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg><span>חזרה לפרשת השבוע</span></button>
       </div>
 
       <!-- nav row ABOVE hero: prev right, next left -->
@@ -2845,6 +2897,10 @@
         'https://shnayim-mikra.web.app/');
     }
     let hI = 0, wI = -1, rI = -1;
+    const startOfDay = d => { const x = new Date(d); x.setHours(0, 0, 0, 0); return x; };
+    const sameDay = (a, b) => startOfDay(a).getTime() === startOfDay(b).getTime();
+    let viewDate = startOfDay(new Date()); // date whose week is shown on home
+    let calMode = 'he', calCursor = new Date(viewDate);
     let cfg = { thm: 'dark', fnt: 'md', fntSize: null, readFnt: 'frankreal', align: 'justify', hd: false, taamim: true, nusach: 'chabad' };
     let cache = {}, done = {}, colld = {}, bFlt = null;
 
@@ -2881,39 +2937,43 @@
     }
 
     // ── HEBREW DATE ──
-    function mkDate() {
+    const HE_DAY = {
+      1: 'א', 2: 'ב', 3: 'ג', 4: 'ד', 5: 'ה', 6: 'ו', 7: 'ז', 8: 'ח', 9: 'ט', 10: 'י',
+      11: 'י״א', 12: 'י״ב', 13: 'י״ג', 14: 'י״ד', 15: 'ט״ו', 16: 'ט״ז', 17: 'י״ז', 18: 'י״ח', 19: 'י״ט',
+      20: 'כ', 21: 'כ״א', 22: 'כ״ב', 23: 'כ״ג', 24: 'כ״ד', 25: 'כ״ה', 26: 'כ״ו', 27: 'כ״ז', 28: 'כ״ח', 29: 'כ״ט', 30: 'ל'
+    };
+    function heYearStr(y) {
+      let num = parseInt(y, 10);
+      if (isNaN(num)) return String(y);
+      num = num % 1000;
+      let res = '';
+      while (num >= 400) { res += 'ת'; num -= 400; }
+      if (num >= 300) { res += 'ש'; num -= 300; }
+      if (num >= 200) { res += 'ר'; num -= 200; }
+      if (num >= 100) { res += 'ק'; num -= 100; }
+      if (num === 15) { res += 'טו'; num = 0; }
+      else if (num === 16) { res += 'טז'; num = 0; }
+      else {
+        const tens = { 90: 'צ', 80: 'פ', 70: 'ע', 60: 'ס', 50: 'נ', 40: 'מ', 30: 'ל', 20: 'כ', 10: 'י' };
+        for (const t of [90, 80, 70, 60, 50, 40, 30, 20, 10]) {
+          if (num >= t) { res += tens[t]; num -= t; break; }
+        }
+        const units = { 9: 'ט', 8: 'ח', 7: 'ז', 6: 'ו', 5: 'ה', 4: 'ד', 3: 'ג', 2: 'ב', 1: 'א' };
+        if (num > 0) res += units[num];
+      }
+      if (res.length > 1) res = res.slice(0, -1) + '״' + res.slice(-1);
+      return res;
+    }
+    function heParts(date) {
+      const pts = new Intl.DateTimeFormat('he-IL-u-ca-hebrew', { day: 'numeric', month: 'long', year: 'numeric' }).formatToParts(date);
+      const o = { d: 0, m: '', y: '' };
+      pts.forEach(pt => { if (pt.type === 'day') o.d = +pt.value; if (pt.type === 'month') o.m = pt.value; if (pt.type === 'year') o.y = pt.value; });
+      return o;
+    }
+    function mkDate(date) {
       try {
-        const hn = {
-          1: 'א', 2: 'ב', 3: 'ג', 4: 'ד', 5: 'ה', 6: 'ו', 7: 'ז', 8: 'ח', 9: 'ט', 10: 'י',
-          11: 'י״א', 12: 'י״ב', 13: 'י״ג', 14: 'י״ד', 15: 'ט״ו', 16: 'ט״ז', 17: 'י״ז', 18: 'י״ח', 19: 'י״ט',
-          20: 'כ', 21: 'כ״א', 22: 'כ״ב', 23: 'כ״ג', 24: 'כ״ד', 25: 'כ״ה', 26: 'כ״ו', 27: 'כ״ז', 28: 'כ״ח', 29: 'כ״ט', 30: 'ל'
-        };
-        const heYear = (y) => {
-          let num = parseInt(y, 10);
-          if (isNaN(num)) return y;
-          num = num % 1000;
-          let res = '';
-          while (num >= 400) { res += 'ת'; num -= 400; }
-          if (num >= 300) { res += 'ש'; num -= 300; }
-          if (num >= 200) { res += 'ר'; num -= 200; }
-          if (num >= 100) { res += 'ק'; num -= 100; }
-          if (num === 15) { res += 'טו'; num = 0; }
-          else if (num === 16) { res += 'טז'; num = 0; }
-          else {
-             const tens = {90: 'צ', 80: 'פ', 70: 'ע', 60: 'ס', 50: 'נ', 40: 'מ', 30: 'ל', 20: 'כ', 10: 'י'};
-             for (let t of [90, 80, 70, 60, 50, 40, 30, 20, 10]) {
-               if (num >= t) { res += tens[t]; num -= t; break; }
-             }
-             const units = {9: 'ט', 8: 'ח', 7: 'ז', 6: 'ו', 5: 'ה', 4: 'ד', 3: 'ג', 2: 'ב', 1: 'א'};
-             if (num > 0) { res += units[num]; }
-          }
-          if (res.length > 1) res = res.slice(0, -1) + '״' + res.slice(-1);
-          return res;
-        };
-        const pts = new Intl.DateTimeFormat('he-IL-u-ca-hebrew', { day: 'numeric', month: 'long', year: 'numeric' }).formatToParts(new Date());
-        let d = '', m = '', y = '';
-        pts.forEach(p => { if (p.type === 'day') d = p.value; if (p.type === 'month') m = p.value; if (p.type === 'year') y = p.value; });
-        return (hn[+d] || d) + ' ' + m + ' ' + heYear(y);
+        const o = heParts(date || new Date());
+        return (HE_DAY[o.d] || o.d) + ' ' + o.m + ' ' + heYearStr(o.y);
       } catch (e) { return ''; }
     }
 
@@ -2963,32 +3023,148 @@
       } catch (e) { }
     }
 
+    // Sefaria spellings that differ from the site's parasha names
+    const PAR_ALIAS = { 'מצורע': 'מצרע', 'בחוקותי': 'בחקתי', 'בהעלותך': 'בהעלתך', 'חוקת': 'חקת', 'קורח': 'קרח', 'שלח לך': 'שלח', 'אחרי': 'אחרי מות' };
+    function parashaIdxFromName(heRaw) {
+      const clean = (heRaw || '').replace(/פרשת\s*/, '').trim();
+      const norm = x => x.replace(/[\s״"'-]/g, '');
+      let f = P.findIndex(p => norm(p.n) === norm(clean));
+      if (f >= 0) return f;
+      const parts = clean.split(/[–\-]/).map(x => x.trim()).filter(Boolean);
+      // combined week whose full name did not match: try the pair as a combined entry
+      if (parts.length > 1) {
+        const joined = parts.map(x => PAR_ALIAS[x] || x).join('–');
+        f = P.findIndex(p => p.comb && norm(p.n) === norm(joined));
+        if (f >= 0) return f;
+      }
+      for (const part of parts) {
+        const name = PAR_ALIAS[part] || part;
+        f = P.findIndex(p => norm(p.n) === norm(name));
+        if (f >= 0) return f;
+      }
+      return -1;
+    }
+    // Parasha of the week containing `date`. Explicit y/m/d in the URL and
+    // no-store: the old dateless URL was served forever from the SW cache,
+    // freezing the weekly parasha on the week it was first fetched.
+    // Festival weeks (no regular parasha) fall forward to the next regular one.
+    async function fetchParashaIdx(date) {
+      for (let w = 0; w <= 3; w++) {
+        const d = new Date(date); d.setDate(d.getDate() + w * 7);
+        const url = 'https://www.sefaria.org/api/calendars?diaspora=1&year=' + d.getFullYear() + '&month=' + (d.getMonth() + 1) + '&day=' + d.getDate();
+        const r = await fetch(url, { cache: 'no-store' });
+        const j = await r.json();
+        const it = j.calendar_items?.find(i => i.title?.en === 'Parashat Hashavua');
+        const f = it ? parashaIdxFromName(it.displayValue?.he || '') : -1;
+        if (f >= 0) return f;
+      }
+      return -1;
+    }
     async function fetchCal() {
       try {
-        const r = await fetch('https://www.sefaria.org/api/calendars?diaspora=1');
-        const d = await r.json();
-        const it = d.calendar_items?.find(i => i.title?.en === 'Parashat Hashavua');
-        if (it) {
-          const heRaw = (it.displayValue?.he || '').replace(/פרשת\s*/, '').trim();
-          const parts = heRaw.split(/[–\-]/).map(s => s.trim()).filter(Boolean);
-          const norm = s => s.replace(/[\s״"'-]/g, '');
-          let f = P.findIndex(p => norm(p.n) === norm(heRaw));
-          for (const part of (f >= 0 ? [] : parts)) {
-            f = P.findIndex(p => norm(p.n) === norm(part));
-            if (f >= 0) break;
-          }
-          if (f >= 0) { wI = f; if (!localStorage.getItem('sm8_i')) hI = wI; }
-        }
+        const f = await fetchParashaIdx(new Date());
+        if (f >= 0) { wI = f; if (!localStorage.getItem('sm8_i')) hI = wI; }
       } catch (e) { }
       updHome(); buildGrid(bFlt);
     }
 
     function goToWeeklyParasha() {
-      if (wI >= 0) {
-        hI = wI;
-        sv();
-        updHome();
+      viewDate = startOfDay(new Date());
+      if (wI >= 0) hI = wI;
+      else fetchCal();
+      sv();
+      updHome();
+    }
+
+    // ── CALENDAR PICKER (Hebrew / Gregorian) ──
+    const addDays = (d, n) => { const x = new Date(d); x.setDate(x.getDate() + n); return x; };
+    function heMonthStart(date) {
+      let d = startOfDay(date);
+      const cur = heParts(d);
+      for (let i = 0; i < 31; i++) {
+        const prev = addDays(d, -1), pp = heParts(prev);
+        if (pp.m !== cur.m || pp.y !== cur.y) break;
+        d = prev;
       }
+      return d;
+    }
+    function heMonthDays(date) {
+      const start = heMonthStart(date), cur = heParts(start), days = [];
+      let d = start;
+      for (let i = 0; i < 31; i++) {
+        const pp = heParts(d);
+        if (pp.m !== cur.m || pp.y !== cur.y) break;
+        days.push(new Date(d)); d = addDays(d, 1);
+      }
+      return days;
+    }
+    function openCal() {
+      try { calMode = localStorage.getItem('sm_cal_mode') || 'he'; } catch (e) { }
+      calCursor = new Date(viewDate);
+      renderCal();
+      document.getElementById('calModal').classList.add('on');
+    }
+    function closeCal() { document.getElementById('calModal').classList.remove('on'); }
+    function setCalMode(m) {
+      calMode = m;
+      try { localStorage.setItem('sm_cal_mode', m); } catch (e) { }
+      renderCal();
+    }
+    function calNav(dir) {
+      if (calMode === 'he') {
+        const days = heMonthDays(calCursor);
+        calCursor = dir > 0 ? addDays(days[0], days.length) : addDays(days[0], -1);
+      } else {
+        calCursor = new Date(calCursor.getFullYear(), calCursor.getMonth() + dir, 1);
+      }
+      renderCal();
+    }
+    function calToday() { pickCalDate(startOfDay(new Date())); }
+    async function pickCalDate(date) {
+      viewDate = startOfDay(date);
+      closeCal();
+      updHome();
+      try {
+        const f = await fetchParashaIdx(viewDate);
+        if (f >= 0) { hI = f; sv(); }
+        else showShareToast('לא נמצאה פרשה לתאריך שנבחר');
+      } catch (e) { showShareToast('אין חיבור — לא ניתן לטעון את פרשת התאריך שנבחר'); }
+      updHome(); buildGrid(bFlt);
+    }
+    function renderCal() {
+      document.getElementById('calModeHe').classList.toggle('on', calMode === 'he');
+      document.getElementById('calModeGr').classList.toggle('on', calMode === 'gr');
+      const today = startOfDay(new Date());
+      let days, title, sub;
+      if (calMode === 'he') {
+        days = heMonthDays(calCursor);
+        const hp = heParts(days[0]);
+        title = hp.m + ' ' + heYearStr(hp.y);
+        const gFmt = d => new Intl.DateTimeFormat('he-IL', { month: 'long', year: 'numeric' }).format(d);
+        const a = gFmt(days[0]), b = gFmt(days[days.length - 1]);
+        sub = a === b ? a : a + ' – ' + b;
+      } else {
+        const y = calCursor.getFullYear(), m = calCursor.getMonth();
+        const n = new Date(y, m + 1, 0).getDate();
+        days = Array.from({ length: n }, (_, i) => new Date(y, m, i + 1));
+        title = new Intl.DateTimeFormat('he-IL', { month: 'long', year: 'numeric' }).format(calCursor);
+        const ha = heParts(days[0]), hb = heParts(days[days.length - 1]);
+        sub = ha.m === hb.m && ha.y === hb.y
+          ? ha.m + ' ' + heYearStr(ha.y)
+          : ha.m + ' – ' + hb.m + ' ' + heYearStr(hb.y);
+      }
+      document.getElementById('calTitle').textContent = title;
+      document.getElementById('calSub').textContent = sub;
+      let html = ['א', 'ב', 'ג', 'ד', 'ה', 'ו', 'ש'].map(w => '<div class="cal-wd">' + w + '</div>').join('');
+      for (let i = 0; i < days[0].getDay(); i++) html += '<div class="cal-blank"></div>';
+      for (const d of days) {
+        const hp = heParts(d);
+        const big = calMode === 'he' ? (HE_DAY[hp.d] || hp.d) : d.getDate();
+        const small = calMode === 'he' ? d.getDate() + '/' + (d.getMonth() + 1) : (HE_DAY[hp.d] || hp.d);
+        const cls = 'cal-day' + (sameDay(d, today) ? ' today' : '') + (sameDay(d, viewDate) ? ' sel' : '');
+        html += '<button class="' + cls + '" onclick="pickCalDate(new Date(' + d.getFullYear() + ',' + d.getMonth() + ',' + d.getDate() + '))" aria-label="' + mkDate(d) + '"><span class="cal-big">' + big + '</span><span class="cal-small">' + small + '</span></button>';
+      }
+      document.getElementById('calGrid').innerHTML = html;
     }
 
     // ── HOME ──
@@ -3049,13 +3225,12 @@
       document.getElementById('hPctF').style.width = pct + '%';
       document.getElementById('mainBtn').textContent = doneCount > 0 ? 'המשך קריאה' : 'התחל קריאה';
 
+      const heDateEl = document.getElementById('heDate');
+      if (heDateEl) heDateEl.textContent = mkDate(viewDate);
       const btnBackToWeekly = document.getElementById('btnBackToWeekly');
-      if(btnBackToWeekly) {
-        if(wI >= 0 && hI !== wI) {
-          btnBackToWeekly.style.display = 'inline-flex';
-        } else {
-          btnBackToWeekly.style.display = 'none';
-        }
+      if (btnBackToWeekly) {
+        const offWeek = (wI >= 0 && hI !== wI) || !sameDay(viewDate, new Date());
+        btnBackToWeekly.style.display = offWeek ? 'inline-flex' : 'none';
       }
 
       // 8 aliya chips with partial fill (7 + Haftarah)
@@ -4017,7 +4192,7 @@
     <div id="info0" class="infoc on">
       <h3 style="text-align:center;margin-top:0;">הוראות שימוש</h3>
       <p><strong>בחירת פרשה</strong><br>
-      בעמוד הראשי תוכל לבחור את הפרשה שברצונך לקרוא מתוך רשימת כל הפרשות של השנה. לחץ על הכרטיס של הפרשה כדי להתחיל לקרוא. הפרשיות המחוברות (כמו חקת–בלק ותרומה–תצוה) מופיעות בתוך הספר שלהן, מיד אחרי הפרשה השנייה של הזוג, במסגרת מקווקוות ובתווית "מחוברות".</p>
+      בעמוד הראשי תוכל לבחור את הפרשה שברצונך לקרוא מתוך רשימת כל הפרשות של השנה. לחץ על הכרטיס של הפרשה כדי להתחיל לקרוא. הפרשיות המחוברות (כמו חקת–בלק ותרומה–תצוה) מופיעות בתוך הספר שלהן, מיד אחרי הפרשה השנייה של הזוג, במסגרת מקווקוות ובתווית "מחוברות". לחיצה על כפתור התאריך העברי בראש העמוד פותחת לוח שנה — עברי או לועזי — ובחירת תאריך מציגה את פרשת השבוע של אותו תאריך; כפתור "חזרה לפרשת השבוע" מחזיר להיום.</p>
       <p><strong>קישור לכל פרשה ושיתוף</strong><br>
       לכל פרשה יש קישור משלה (למשל shnayim-mikra.web.app/parasha/vayechi) שנכנס ישר לקריאתה — אפשר לשמור אותו במועדפים או לשתף. כפתור השיתוף בעמוד הראשי משתף את פרשת השבוע עם שמה, וכפתור השיתוף שליד כפתור המידע משתף את האתר עצמו.</p>
       <p><strong>מסך הקריאה</strong><br>
