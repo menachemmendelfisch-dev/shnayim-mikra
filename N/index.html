@@ -14,7 +14,7 @@
   <meta name="application-name" content="שנים מקרא">
   <meta name="theme-color" content="#070707">
   <!-- PWA Manifest -->
-  <link rel="manifest" href="/manifest.json?v=2">
+  <link rel="manifest" href="/manifest.json">
   <script>
     // Capture the PWA install prompt as early as possible; the install
     // buttons in Info / Settings use it when the user taps them.
@@ -23,9 +23,10 @@
     window.addEventListener('beforeinstallprompt', (e) => {
       e.preventDefault();
       window.__deferredInstallPrompt = e;
-      // Chrome only offers the prompt when the app is NOT installed, so a
-      // stored flag from a previous install (since uninstalled) is stale.
-      try { localStorage.removeItem('sm8_app_installed'); } catch (err) { }
+      // Do NOT clear the installed flag here: Chrome may offer the prompt
+      // again if the manifest identity changed since install. The
+      // related-apps check decides; it clears the flag only when it
+      // positively reports the app is not installed.
       if (window.renderInstallUI) window.renderInstallUI();
     });
     window.addEventListener('appinstalled', () => {
@@ -3631,8 +3632,8 @@
 
       try {
         try {
-          const core = await caches.open('shnayim-mikra-cache-v24');
-          await core.addAll(['/', '/index.html', '/fonts.css?v=5', '/manifest.json?v=2', '/robots.txt', '/sitemap.xml']);
+          const core = await caches.open('shnayim-mikra-cache-v27');
+          await core.addAll(['/', '/index.html', '/fonts.css?v=5', '/manifest.json', '/robots.txt', '/sitemap.xml']);
         } catch (e) { console.error('core cache failed', e); }
         const cache = await caches.open('sm-api-cache-v1');
         let urlsToFetch = [];
@@ -4492,23 +4493,21 @@
     }
     // null = not checked yet, true/false = getInstalledRelatedApps result
     let _relatedAppsInstalled = null;
+    let _relatedCheckPending = !!navigator.getInstalledRelatedApps;
     function appKnownInstalled() {
       if (isStandaloneApp()) return true;
       if (window.__appInstalledThisSession) return true;
-      // A captured install prompt means Chrome considers the app installable,
-      // i.e. not currently installed — it overrides any stale stored flag
-      // left over from an install the user has since removed.
-      if (window.__deferredInstallPrompt) {
-        try { localStorage.removeItem('sm8_app_installed'); } catch (e) { }
-        return false;
-      }
+      // Positive related-apps result wins over everything, including a
+      // captured prompt (Chrome can re-offer install after a manifest
+      // identity change even though the app is installed).
       if (_relatedAppsInstalled === true) return true;
-      if (_relatedAppsInstalled === false) {
-        try { localStorage.removeItem('sm8_app_installed'); } catch (e) { }
-        return false;
-      }
-      // Related-apps check still pending/unavailable: trust the stored flag
-      // for now; renderInstallUI runs again when the check or prompt lands.
+      if (_relatedAppsInstalled === false) return false;
+      // Check still pending: hide install UI briefly rather than flash the
+      // banner at installed users; renderInstallUI re-runs when it lands.
+      if (_relatedCheckPending) return true;
+      // No related-apps API (iOS/desktop): trust the stored flag. It is
+      // only ever set by appinstalled / accepted prompt, and cleared by a
+      // positive not-installed result above — never by the prompt alone.
       try { if (localStorage.getItem('sm8_app_installed') === '1') return true; } catch (e) { }
       return false;
     }
@@ -4518,15 +4517,23 @@
       // stale flag so the install card comes back.
       try {
         if (navigator.getInstalledRelatedApps) {
-          const apps = await navigator.getInstalledRelatedApps();
-          _relatedAppsInstalled = !!(apps && apps.length);
-          try {
-            if (_relatedAppsInstalled) localStorage.setItem('sm8_app_installed', '1');
-            else localStorage.removeItem('sm8_app_installed');
-          } catch (e) { }
-          renderInstallUI();
+          const apps = await Promise.race([
+            navigator.getInstalledRelatedApps(),
+            new Promise(res => setTimeout(() => res(null), 1500))
+          ]);
+          if (apps !== null) {
+            _relatedAppsInstalled = !!(apps && apps.length);
+            try {
+              if (_relatedAppsInstalled) {
+                localStorage.setItem('sm8_app_installed', '1');
+                window.__deferredInstallPrompt = null;
+              } else localStorage.removeItem('sm8_app_installed');
+            } catch (e) { }
+          }
         }
       } catch (e) { }
+      _relatedCheckPending = false;
+      renderInstallUI();
     }
     function isIOSDevice() {
       return /iphone|ipad|ipod/i.test(navigator.userAgent) ||
