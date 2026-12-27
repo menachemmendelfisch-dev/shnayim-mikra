@@ -769,6 +769,11 @@
       border-color: var(--ac)
     }
 
+    .pc.comb {
+      border-style: dashed;
+      border-color: var(--ac)
+    }
+
     .pc-wd {
       position: absolute;
       top: .42rem;
@@ -2426,7 +2431,7 @@
       'צא', 'צב', 'צג', 'צד', 'צה', 'צו', 'צז', 'צח', 'צט', 'ק',
       'קא', 'קב', 'קג', 'קד', 'קה', 'קו', 'קז', 'קח', 'קט', 'קי', 'קיא', 'קיב', 'קיג', 'קיד', 'קטו', 'קטז', 'קיז', 'קיח', 'קיט', 'קכ'];
 
-    const AN = ["ראשון", "שני", "שלישי", "רביעי", "חמישי", "שישי", "שביעי", "הפטרה"];
+    const AN = ["ראשון", "שני", "שלישי", "רביעי", "חמישי", "שישי", "שביעי", "הפטרה", "הפטרה"];
     const CHAP_LENS = {
       בראשית: [31, 25, 24, 26, 32, 22, 24, 22, 29, 32, 32, 20, 18, 24, 21, 16, 27, 33, 38, 18, 34, 24, 20, 67, 34, 35, 46, 22, 35, 43, 55, 32, 20, 31, 29, 43, 36, 30, 23, 23, 57, 38, 34, 34, 28, 34, 31, 22, 33, 26],
       שמות: [22, 25, 22, 31, 23, 30, 25, 32, 35, 29, 10, 51, 22, 31, 27, 36, 16, 27, 25, 26, 36, 31, 33, 18, 40, 37, 21, 43, 46, 38, 18, 35, 23, 35, 35, 38, 29, 31, 43, 38],
@@ -2528,6 +2533,28 @@
     const HNUS = {"ashkenazi": {"בראשית": "Isaiah 42:5-43:10", "נח": "Isaiah 54:1-55:5", "לך לך": "Isaiah 40:27-41:16", "וירא": "II Kings 4:1-37", "חיי שרה": "I Kings 1:1-31", "תולדות": "Malachi 1:1-2:7", "ויצא": "Hosea 12:13-14:10", "וישלח": "Obadiah 1:1-21", "וישב": "Amos 2:6-3:8", "מקץ": "I Kings 3:15-4:1", "ויגש": "Ezekiel 37:15-28", "ויחי": "I Kings 2:1-12", "שמות": "Isaiah 27:6-28:13, 29:22-23", "וארא": "Ezekiel 28:25-29:21", "בא": "Jeremiah 46:13-28", "בשלח": "Judges 4:4-5:31", "יתרו": "Isaiah 6:1-7:6, 9:5-6", "משפטים": "Jeremiah 34:8-22, 33:25-26", "תרומה": "I Kings 5:26-6:13", "תצוה": "Ezekiel 43:10-27", "כי תשא": "I Kings 18:1-39", "ויקהל": "I Kings 7:40-50", "פקודי": "I Kings 7:51-8:21", "ויקרא": "Isaiah 43:21-44:23", "צו": "Jeremiah 7:21-8:3, 9:22-23", "שמיני": "II Samuel 6:1-7:17", "תזריע": "II Kings 4:42-5:19", "מצרע": "II Kings 7:3-20", "אחרי מות": "Amos 9:7-15", "קדושים": "Ezekiel 22:1-19", "אמור": "Ezekiel 44:15-31", "בהר": "Jeremiah 32:6-27", "בחקתי": "Jeremiah 16:19-17:14", "במדבר": "Hosea 2:1-22", "נשא": "Judges 13:2-25", "בהעלתך": "Zechariah 2:14-4:7", "שלח": "Joshua 2:1-24", "קרח": "I Samuel 11:14-12:22", "חקת": "Judges 11:1-33", "בלק": "Micah 5:6-6:8", "פינחס": "I Kings 18:46-19:21", "מטות": "Jeremiah 1:1-2:3", "מסעי": "Jeremiah 2:4-28, 3:4", "דברים": "Isaiah 1:1-27", "ואתחנן": "Isaiah 40:1-26", "עקב": "Isaiah 49:14-51:3", "ראה": "Isaiah 54:11-55:5", "שופטים": "Isaiah 51:12-52:12", "כי תצא": "Isaiah 54:1-10", "כי תבוא": "Isaiah 60:1-22", "נצבים": "Isaiah 61:10-63:9", "האזינו": "II Samuel 22:1-51", "תזריע–מצרע": "II Kings 7:3-20", "אחרי מות–קדושים": "Amos 9:7-15", "בהר–בחקתי": "Jeremiah 16:19-17:14", "חקת–בלק": "Micah 5:6-6:8", "מטות–מסעי": "Jeremiah 2:4-28, 3:4", "נצבים–וילך": "Isaiah 61:10-63:9", "וילך": "Hosea 14:2-10; Joel 2:15-27", "וזאת הברכה": "Joshua 1:1-18", "ויקהל–פקודי": "I Kings 7:51-8:21"}, "sephardi": {"בראשית": "Isaiah 42:5-21", "נח": "Isaiah 54:1-10", "וירא": "II Kings 4:1-23", "ויצא": "Hosea 11:7-12:12", "שמות": "Jeremiah 1:1-2:3", "בשלח": "Judges 5:1-31", "יתרו": "Isaiah 6:1-13", "כי תשא": "I Kings 18:20-39", "ויקהל": "I Kings 7:13-26", "פקודי": "I Kings 7:40-50", "שמיני": "II Samuel 6:1-19", "אחרי מות": "Ezekiel 22:1-16", "קדושים": "Ezekiel 20:2-20", "מסעי": "Jeremiah 2:4-28, 4:1-2", "אחרי מות–קדושים": "Ezekiel 20:2-20", "מטות–מסעי": "Jeremiah 2:4-28, 4:1-2", "וישלח": "Obadiah 1:1-21", "וילך": "Hosea 14:2-10; Micah 7:18-20", "האזינו": "II Samuel 22:1-51", "וזאת הברכה": "Joshua 1:1-18", "ויקהל–פקודי": "I Kings 7:40-50", "תזריע–מצרע": "II Kings 7:3-20", "צו": "Jeremiah 7:21-8:3, 9:22-23"}, "chabad": {"וירא": "II Kings 4:1-37", "בשלח": "Judges 4:4-5:31", "פקודי": "I Kings 7:51-8:21", "צו": "Jeremiah 7:21-28, 9:22-23", "אחרי מות": "Amos 9:7-15", "בהר": "Jeremiah 32:6-22", "אחרי מות–קדושים": "Amos 9:7-15", "בראשית": "Isaiah 42:5-43:11", "וישלח": "Obadiah 1:1-21", "קדושים": "Ezekiel 22:1-19", "וילך": "Hosea 14:2-10; Micah 7:18-20", "האזינו": "II Samuel 22:1-51", "וזאת הברכה": "Joshua 1:1-18", "ויקהל–פקודי": "I Kings 7:51-8:21", "תזריע–מצרע": "II Kings 7:3-20"}};
     const NUSACH_HE = { chabad: 'חב״ד', ashkenazi: 'אשכנזי', sephardi: 'ספרדי' };
     function haftRef(i) { const n = P[i].n; return (HNUS[cfg.nusach] && HNUS[cfg.nusach][n]) || HNUS.ashkenazi[n] || null; }
+    function haftRefByName(n) { return (HNUS[cfg.nusach] && HNUS[cfg.nusach][n]) || HNUS.ashkenazi[n] || null; }
+    // Combined parshiot get BOTH haftarot (first parasha's, then second's), per selected nusach
+    function haftList(i) {
+      const names = P[i].comb ? P[i].n.split('–').map(x => x.trim()) : [P[i].n];
+      return names.map(n => ({ name: n, ref: haftRefByName(n) })).filter(h => h.ref);
+    }
+    async function loadHaftarot(i) {
+      const list = haftList(i);
+      const out = [];
+      for (const h of list) {
+        try {
+          const verses = await fetchV(h.ref);
+          const bookEn = (h.ref.match(/^([A-Za-z\s]+)/) || [])[1]?.trim() || '';
+          out.push({ name: h.name, ref: h.ref, book: BOOK_NAMES_HE[bookEn] || bookEn, verses });
+        } catch (e) { console.error('Failed to fetch Haftarah:', h.ref, e); }
+      }
+      cache[i].haftarot = out;
+      cache[i].haftara = out[0]?.verses || null;
+      cache[i].haftaraRef = out[0]?.ref || '';
+      cache[i].haftaraBook = out[0]?.book || '';
+      cache[i].haftaraNusach = cfg.nusach;
+    }
 
     // English to Hebrew book name mapping for Haftarah
     const BOOK_NAMES_HE = {
@@ -2791,20 +2818,7 @@
             const [mk, tg] = await Promise.all([fetchV(P[hI].r), fetchV('Onkelos ' + P[hI].r)]);
             cache[hI] = { ...cache[hI], mk, tg };
             
-            // Fetch Haftarah text
-            const haftaraRef = haftRef(hI);
-            if (haftaraRef) {
-              try {
-                cache[hI].haftara = await fetchV(haftaraRef); cache[hI].haftaraRef = haftaraRef; cache[hI].haftaraNusach = cfg.nusach;
-                const bookMatch = haftaraRef.match(/^([A-Za-z\s]+)/);
-                const bookEn = bookMatch ? bookMatch[1].trim() : '';
-                cache[hI].haftaraBook = BOOK_NAMES_HE[bookEn] || bookEn;
-              } catch (e) {
-                cache[hI].haftara = null;
-                cache[hI].haftaraBook = '';
-              }
-            }
-            
+            await loadHaftarot(hI);
             const groups = buildGrps(hI);
             cache[hI].groups = groups;
             cache[hI].tv = cache[hI].mk.length;
@@ -2852,7 +2866,7 @@
 
       // 8 aliya chips with partial fill (7 + Haftarah)
       const al = document.getElementById('hAl'); al.innerHTML = '';
-      for (let gi = 0; gi < 8; gi++) {
+      for (let gi = 0; gi < Math.max(8, groups.length); gi++) {
         const g = groups[gi] || [];
         const isHaftara = g.length > 0 && typeof g[0] === 'string' && g[0].endsWith('_h');
         let gTot, gDone;
@@ -2903,17 +2917,27 @@
         const doneCount = tv > 0 ? Math.min([...ds].length, tv * 3) : 0;
         const pct = tv > 0 ? Math.round(doneCount / (tv * 3) * 100) : 0;
         const labelTv = ` · ${tv} פסוקים`;
-        return `<div class="pc ${bc}${iw ? ' wk' : ''}" onclick="openParshaAt(${i},0)">
-      <div class="pc-bk ${bc}">${p.b}</div>
+        return `<div class="pc ${bc}${iw ? ' wk' : ''}${p.comb ? ' comb' : ''}" onclick="openParshaAt(${i},0)">
+      <div class="pc-bk ${bc}">${p.b}${p.comb ? ' · מחוברות' : ''}</div>
       <div class="pc-name">${p.n}</div>
       <div class="pc-ch">פרקים ${p.ch}${labelTv}</div>
       <div class="pc-prog"><div class="pc-prog-fill" style="width:${pct}%"></div></div>
     </div>`;
       };
+      // Combined cards inline within their book, right after the second parasha of the pair
+      const bookCards = bk => {
+        const out = [];
+        P.filter(p => p.b === bk && !p.comb).forEach(p => {
+          out.push(card(p));
+          const comb = P.find(c => c.comb && c.b === bk && c.n.split('–').map(x => x.trim())[1] === p.n);
+          if (comb) out.push(card(comb));
+        });
+        return out.join('');
+      };
       if (flt) {
-        pg.innerHTML = `<div class="pgrid">${P.filter(p => p.b === flt).map(card).join('')}</div>`;
+        pg.innerHTML = `<div class="pgrid">${bookCards(flt)}</div>`;
       } else {
-        pg.innerHTML = BOOKS.map(bk => `<div class="bsec"><div class="bsec-t">${bk}</div><div class="pgrid">${P.filter(p => p.b === bk && !p.comb).map(card).join('')}</div></div>`).join('') + `<div class="bsec"><div class="bsec-t">פרשיות מחוברות</div><div class="pgrid">${P.filter(p => p.comb).map(card).join('')}</div></div>`;
+        pg.innerHTML = BOOKS.map(bk => `<div class="bsec"><div class="bsec-t">${bk}</div><div class="pgrid">${bookCards(bk)}</div></div>`).join('');
       }
     }
     function openParshaAt(i, gi) {
@@ -2952,26 +2976,8 @@
           cache[i] = { ...cache[i], mk, tg };
         }
 
-        // Fetch Haftarah text for the selected nusach
-        const haftaraRef = haftRef(i);
-        if (haftaraRef) {
-          console.log('Haftara ref:', haftaraRef);
-          try {
-            cache[i].haftara = await fetchV(haftaraRef); cache[i].haftaraRef = haftaraRef; cache[i].haftaraNusach = cfg.nusach;
-            // Extract book name from ref (e.g., "Isaiah 51:12-52:12" -> "Isaiah")
-            const bookMatch = haftaraRef.match(/^([A-Za-z\s]+)/);
-            const bookEn = bookMatch ? bookMatch[1].trim() : '';
-            // Translate to Hebrew
-            cache[i].haftaraBook = BOOK_NAMES_HE[bookEn] || bookEn;
-            console.log('Haftara fetched:', cache[i].haftara?.length, 'verses, book:', cache[i].haftaraBook);
-          } catch (e) {
-            console.error('Failed to fetch Haftarah:', e);
-            cache[i].haftara = null;
-            cache[i].haftaraBook = '';
-          }
-        } else {
-          console.log('No Haftara ref for parasha:', P[i].n);
-        }
+        // Fetch Haftarah text(s) for the selected nusach (two for combined)
+        await loadHaftarot(i);
 
         const groups = buildGrps(i);
         cache[i].groups = groups;
@@ -3054,7 +3060,7 @@
 
       try {
         try {
-          const core = await caches.open('shnayim-mikra-cache-v6');
+          const core = await caches.open('shnayim-mikra-cache-v8');
           await core.addAll(['/', '/index.html', '/fonts.css?v=5', '/manifest.json', '/robots.txt', '/sitemap.xml']);
         } catch (e) { console.error('core cache failed', e); }
         const cache = await caches.open('sm-api-cache-v1');
@@ -3063,7 +3069,8 @@
           urlsToFetch.push('https://www.sefaria.org/api/v3/texts/' + encodeURIComponent(P[i].r) + '?version=primary&fill_in_missing_segments=1');
           urlsToFetch.push('https://www.sefaria.org/api/v3/texts/' + encodeURIComponent('Onkelos ' + P[i].r) + '?version=primary&fill_in_missing_segments=1');
           const hRefs = new Set();
-          for (const nu of ['chabad', 'ashkenazi', 'sephardi']) { const r = HNUS[nu][P[i].n] || HNUS.ashkenazi[P[i].n]; if (r) hRefs.add(r); }
+          const hNames = P[i].comb ? P[i].n.split('–').map(x => x.trim()) : [P[i].n];
+          for (const nu of ['chabad', 'ashkenazi', 'sephardi']) for (const hn of hNames) { const r = HNUS[nu][hn] || HNUS.ashkenazi[hn]; if (r) hRefs.add(r); }
           hRefs.forEach(r => {
             // fetch each segment separately (same URLs fetchV requests)
             let bk = '';
@@ -3169,11 +3176,10 @@
       const lv = last[last.length - 1];
       for (let v = lv + 1; v < mk.length; v++)last.push(v);
 
-      // Add Haftarah as 8th group
-      const haftara = cache[i]?.haftara || [];
-      if (haftara.length > 0) {
-        groups.push(Array.from({ length: haftara.length }, (_, k) => `${k}_h`));
-      }
+      // Add Haftarah group(s) after the 7 aliyot (two for combined parshiot)
+      (cache[i]?.haftarot || []).forEach((h, hi) => {
+        if (h.verses?.length) groups.push(Array.from({ length: h.verses.length }, (_, k) => `${hi}:${k}_h`));
+      });
 
       return groups;
     }
@@ -3200,7 +3206,8 @@
         }
 
         const isc = colld[i]?.has(gi);
-        const lbl = AN[gi] || ('עליה ' + (gi + 1));
+        const haftIdx = isHaftara ? parseInt(vs[0].split(':')[0]) || 0 : -1;
+        const lbl = isHaftara ? ('הפטרת ' + (cache[i]?.haftarot?.[haftIdx]?.name || '')) : (AN[gi] || ('עליה ' + (gi + 1)));
         const cnt = vs.length;
 
         html += `<div class="asec${isc ? ' col' : ''}" id="as${gi}">
@@ -3215,13 +3222,14 @@
 
         if (isHaftara) {
           // Render Haftarah verses
-          const haftara = cache[i]?.haftara || [];
-          const haftaraBook = cache[i]?.haftaraBook || '';
-          const hRefHe = (cache[i]?.haftaraRef || '').replace(/^([A-Za-z\s]+)/, m => BOOK_NAMES_HE[m.trim()] || m.trim());
-          html += `<div class="chHdr">הפטרה · נוסח ${NUSACH_HE[cfg.nusach] || ''}${hRefHe ? ' · ' + hRefHe : ''}</div>`;
+          const hObj = cache[i]?.haftarot?.[haftIdx] || {};
+          const haftara = hObj.verses || [];
+          const haftaraBook = hObj.book || '';
+          const hRefHe = (hObj.ref || '').replace(/^([A-Za-z\s]+)/, m => BOOK_NAMES_HE[m.trim()] || m.trim());
+          html += `<div class="chHdr">הפטרת ${hObj.name || ''} · נוסח ${NUSACH_HE[cfg.nusach] || ''}${hRefHe ? ' · ' + hRefHe : ''}</div>`;
           let lastChH = null;
           vs.forEach((vKey, idx) => {
-            const verseIdx = parseInt(vKey.replace('_h', ''));
+            const verseIdx = parseInt(vKey.split(':')[1]);
             const verse = haftara[verseIdx];
             if (!verse) return;
 
@@ -3240,11 +3248,11 @@
 
             if (!hide || !verseDone) {
               html += `<div class="vtrio">
-            <div class="vcard${verseDone ? ' doneAll' : ''}" id="vcHaftara${verseIdx}" data-vi="${verseIdx}" data-sfx="h">
+            <div class="vcard${verseDone ? ' doneAll' : ''}" id="vcHaftara${haftIdx}-${verseIdx}" data-vi="${haftIdx}:${verseIdx}" data-sfx="h">
               <div class="sw-r">✓</div>
               <div class="sw-l">✗</div>
               <div class="vcin">
-                <div class="vsec${verseDone ? ' done' : ''}" data-vi="${verseIdx}" data-sfx="h" onclick="hClick(event,${verseIdx},'h')">
+                <div class="vsec${verseDone ? ' done' : ''}" data-vi="${haftIdx}:${verseIdx}" data-sfx="h" onclick="hClick(event,'${haftIdx}:${verseIdx}','h')">
                   <div class="vref">${refLine}</div>
                   <div class="vc-top"><span class="vc-check">✓</span></div>
                   <div class="vtxt s1">${cfg.taamim ? verse.t : removeTaamim(verse.t)}</div>
@@ -3497,17 +3505,15 @@
     function getLinearReadKeys(i) {
       const mk = cache[i]?.mk || [];
       const tg = cache[i]?.tg || [];
-      const haftara = cache[i]?.haftara || [];
+      const haftarot = cache[i]?.haftarot || [];
       const keys = [];
       for (let vi = 0; vi < mk.length; vi++) {
         keys.push(vi + '_1');
         keys.push(vi + '_2');
         if (tg?.[vi]?.t) keys.push(vi + '_3');
       }
-      // Add Haftarah verses at the end
-      for (let vi = 0; vi < haftara.length; vi++) {
-        keys.push(vi + '_h');
-      }
+      // Add Haftarah verses at the end (both haftarot for combined)
+      haftarot.forEach((h, hi) => { for (let vi = 0; vi < (h.verses?.length || 0); vi++) keys.push(hi + ':' + vi + '_h'); });
       return keys;
     }
 
@@ -3544,7 +3550,7 @@
         s.classList.toggle('done', ds.has(vi + '_' + sfx));
       });
       document.querySelectorAll('.vcard').forEach(c => {
-        const vi = +c.dataset.vi;
+        const vi = c.dataset.sfx === 'h' ? c.dataset.vi : +c.dataset.vi;
         const sfx = c.dataset.sfx;
         const isHaftara = sfx === 'h';
         let all = false;
@@ -3593,7 +3599,7 @@
         const onE = () => {
           if (!act) return; act = false; card.style.transform = '';
           if (sR) sR.style.opacity = 0; if (sL) sL.style.opacity = 0;
-          const vi = +card.dataset.vi, sfx = card.dataset.sfx;
+          const sfx = card.dataset.sfx, vi = sfx === 'h' ? card.dataset.vi : +card.dataset.vi;
           const ds = done[rI] || new Set();
           const key = vi + '_' + sfx;
           if (dx > 60 && !ds.has(key)) togCard(vi, sfx);
@@ -3683,7 +3689,7 @@
     function setThm(th) { cfg.thm = th; applyThm(); sv(); syncUI(); }
     function setNusach(n) {
       cfg.nusach = n; sv(); syncUI();
-      for (const k in cache) { if (cache[k]) { delete cache[k].haftara; delete cache[k].groups; } }
+      for (const k in cache) { if (cache[k]) { delete cache[k].haftara; delete cache[k].haftarot; delete cache[k].groups; } }
       if (rI >= 0 && document.getElementById('vRead').style.display !== 'none') loadP(rI, 0);
       updHome();
     }
