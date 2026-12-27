@@ -1,5 +1,5 @@
 // Service Worker for Shnayim Mikra PWA
-const CACHE_NAME = 'shnayim-mikra-cache-v10';
+const CACHE_NAME = 'shnayim-mikra-cache-v11';
 const CORE_ASSETS = [
   '/',
   '/index.html',
@@ -39,7 +39,7 @@ self.addEventListener('fetch', (event) => {
   // Navigation: network first, fall back to cached app shell offline
   if (request.mode === 'navigate') {
     event.respondWith(
-      fetch(request).catch(async () =>
+      fetch(request.url, { cache: 'no-cache', credentials: 'same-origin' }).catch(async () =>
         (await caches.match(request)) ||
         (await caches.match('/index.html')) ||
         (await caches.match('/')))

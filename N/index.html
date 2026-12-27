@@ -19,10 +19,28 @@
   <!-- Service Worker for PWA -->
   <script>
     if ('serviceWorker' in navigator) {
+      // Auto-update: check for a new service worker on every open, hourly,
+      // and when returning to the app; reload once when it takes control.
+      const hadController = !!navigator.serviceWorker.controller;
+      let reloading = false;
+      navigator.serviceWorker.addEventListener('controllerchange', () => {
+        if (!hadController || reloading) return;
+        reloading = true;
+        window.location.reload();
+      });
+      const checkForUpdate = () => {
+        navigator.serviceWorker.getRegistration()
+          .then(r => { if (r) r.update(); })
+          .catch(() => {});
+      };
       window.addEventListener('load', () => {
         navigator.serviceWorker.register('/sw.js')
-          .then(registration => console.log('SW registered'))
+          .then(() => checkForUpdate())
           .catch(err => console.log('SW registration failed'));
+      });
+      setInterval(checkForUpdate, 60 * 60 * 1000);
+      document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'visible') checkForUpdate();
       });
     }
   </script>
@@ -2018,13 +2036,6 @@
     .share-toast.show { opacity:1; transform:translateX(-50%) translateY(0); }
     .share-btn:active { transform:scale(.99); }
 </style>
-  <script>
-    if ('serviceWorker' in navigator) {
-      window.addEventListener('load', () => {
-        navigator.serviceWorker.register('/sw.js').catch(err => console.error('SW registration failed:', err));
-      });
-    }
-  </script>
 </head>
 
 <body>
@@ -3078,7 +3089,7 @@
 
       try {
         try {
-          const core = await caches.open('shnayim-mikra-cache-v10');
+          const core = await caches.open('shnayim-mikra-cache-v11');
           await core.addAll(['/', '/index.html', '/fonts.css?v=5', '/manifest.json', '/robots.txt', '/sitemap.xml']);
         } catch (e) { console.error('core cache failed', e); }
         const cache = await caches.open('sm-api-cache-v1');
