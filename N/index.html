@@ -2625,13 +2625,6 @@
     </div>
     <div class="off-row">
       <div>
-        <div class="sl">הפרשה הנוכחית בלבד</div>
-        <div class="ss" id="dlCurStatus">הורדה מהירה של הפרשה המוצגת, כולל תרגום והפטרה</div>
-      </div>
-      <button class="pb off-btn" id="btnDlCurrent" onclick="downloadCurrentOffline()">הורד פרשה</button>
-    </div>
-    <div class="off-row">
-      <div>
         <div class="sl">עדכון אוטומטי של תוכן האופליין</div>
         <div class="ss">כשמתווסף תוכן חדש, הוא יורד ברקע בלי חלון קופץ</div>
       </div>
@@ -3115,6 +3108,7 @@
       setTimeout(checkWelcome, 500);
       setTimeout(checkOfflineUpdate, 900);
       checkOfflineStatus();
+      setTimeout(cleanupStorage, 1500);
     }
 
 
@@ -3136,63 +3130,67 @@
       if (b < 1024 * 1024) return (b / 1024).toFixed(0) + ' KB';
       return (b / 1024 / 1024).toFixed(1) + ' MB';
     }
+    // Sefaria responses carry huge metadata (available_versions etc.) that the
+    // site never reads — caching them verbatim bloated device storage many
+    // times over the actual text. Cache only the verses.
+    async function slimSefariaResponse(res) {
+      try {
+        const d = await res.clone().json();
+        if (d && Array.isArray(d.versions)) {
+          return new Response(JSON.stringify({ versions: d.versions.map(v => ({ text: v.text })) }),
+            { headers: { 'Content-Type': 'application/json' } });
+        }
+      } catch (e) { }
+      return res.clone();
+    }
+    async function cacheSefaria(cache, url, res) {
+      try { await cache.put(url, await slimSefariaResponse(res)); } catch (e) { }
+    }
+    // One-time cleanup: drop legacy app caches from older SW versions and
+    // rewrite already-cached Sefaria responses in slim form.
+    async function cleanupStorage() {
+      if (!('caches' in window)) return;
+      try {
+        const keep = ['shnayim-mikra-cache-v28', 'sm-api-cache-v1'];
+        for (const k of await caches.keys()) if (!keep.includes(k)) await caches.delete(k);
+        if (localStorage.getItem('sm8_cache_slim_v1')) return;
+        const cache = await caches.open('sm-api-cache-v1');
+        for (const req of await cache.keys()) {
+          if (!req.url.includes('sefaria.org/api/')) continue;
+          const res = await cache.match(req);
+          if (res) await cacheSefaria(cache, req.url, res);
+        }
+        localStorage.setItem('sm8_cache_slim_v1', '1');
+      } catch (e) { }
+    }
     async function refreshOfflineInfo() {
       syncOfflineAutoUI();
       const info = document.getElementById('offStorageInfo');
       const stat = document.getElementById('dlStatus');
       try {
-        let texts = 0;
-        if ('caches' in window) { const c = await caches.open('sm-api-cache-v1'); texts = (await c.keys()).length; }
-        let usage = '';
-        if (navigator.storage && navigator.storage.estimate) {
-          const est = await navigator.storage.estimate();
-          if (est && est.usage) usage = 'האתר תופס כ־' + fmtBytes(est.usage) + ' במכשיר';
+        await cleanupStorage();
+        let texts = 0, textsBytes = 0, appBytes = 0;
+        if ('caches' in window) {
+          for (const name of await caches.keys()) {
+            const c = await caches.open(name);
+            for (const req of await c.keys()) {
+              const res = await c.match(req);
+              const size = res ? (await res.blob()).size : 0;
+              if (name === 'sm-api-cache-v1') { texts++; textsBytes += size; }
+              else appBytes += size;
+            }
+          }
         }
         const last = parseInt(localStorage.getItem('sm8_offline_last') || '', 10);
         const lastStr = last ? 'הורד לאחרונה: ' + new Date(last).toLocaleDateString('he-IL') : '';
-        if (info) info.textContent = [usage, texts ? texts + ' טקסטים שמורים לאופליין' : 'לא הורדו טקסטים עדיין', lastStr].filter(Boolean).join(' · ') || 'אין נתוני אחסון';
+        const parts = [];
+        if (texts) parts.push('טקסטים לאופליין: כ־' + fmtBytes(textsBytes) + ' (' + texts + ' טקסטים)');
+        else parts.push('לא הורדו טקסטים עדיין');
+        if (appBytes) parts.push('האתר והפונטים: כ־' + fmtBytes(appBytes));
+        if (lastStr) parts.push(lastStr);
+        if (info) info.textContent = parts.join(' · ');
         if (stat && texts > 50) stat.textContent = 'הורד למכשיר — לשימוש ללא אינטרנט' + (lastStr ? ' · ' + lastStr : '');
       } catch (e) { if (info) info.textContent = 'לא ניתן לבדוק אחסון במכשיר זה'; }
-    }
-    function parashaUrls(i) {
-      const urls = [];
-      urls.push('https://www.sefaria.org/api/v3/texts/' + encodeURIComponent(P[i].r) + '?version=primary&fill_in_missing_segments=1');
-      urls.push('https://www.sefaria.org/api/v3/texts/' + encodeURIComponent('Onkelos ' + P[i].r) + '?version=primary&fill_in_missing_segments=1');
-      const hRefs = new Set();
-      const hNames = P[i].comb ? P[i].n.split('–').map(x => x.trim()) : [P[i].n];
-      for (const nu of ['chabad', 'ashkenazi', 'sephardi']) for (const hn of hNames) { const r = HNUS[nu][hn] || HNUS.ashkenazi[hn]; if (r) hRefs.add(r); }
-      hRefs.forEach(r => {
-        let bk = '';
-        r.split(';').forEach(part => part.split(',').forEach(seg => {
-          seg = seg.trim(); const m = seg.match(/^([A-Za-z][A-Za-z\s]*?)\s+(\d+:\d+.*)$/);
-          const full = m ? (bk = m[1].trim()) + ' ' + m[2] : bk + ' ' + seg;
-          urls.push('https://www.sefaria.org/api/v3/texts/' + encodeURIComponent(full) + '?version=primary&fill_in_missing_segments=1');
-        }));
-      });
-      return urls;
-    }
-    async function downloadCurrentOffline() {
-      const btn = document.getElementById('btnDlCurrent');
-      const stat = document.getElementById('dlCurStatus');
-      if (!('caches' in window)) { alert('הדפדפן שלך לא תומך בשמירה לאופליין.'); return; }
-      if (btn.disabled) return;
-      btn.disabled = true; btn.textContent = 'מוריד...';
-      try {
-        const cache = await caches.open('sm-api-cache-v1');
-        const urls = parashaUrls(hI);
-        let ok = 0;
-        for (const u of urls) {
-          if (await cache.match(u)) { ok++; continue; }
-          const res = await fetch(u);
-          if (res.ok) { await cache.put(u, res.clone()); ok++; }
-        }
-        if (stat) stat.textContent = 'פרשת ' + P[hI].n + ' הורדה למכשיר (' + ok + '/' + urls.length + ')';
-        btn.textContent = 'הושלם';
-        refreshOfflineInfo();
-      } catch (e) {
-        if (stat) stat.textContent = 'שגיאה בהורדה — בדקו חיבור לאינטרנט';
-        btn.textContent = 'נסה שוב'; btn.disabled = false;
-      }
     }
     async function deleteOfflineData() {
       if (!confirm('למחוק את כל הטקסטים שהורדו למכשיר? ההתקדמות וההגדרות יישארו.')) return;
@@ -3587,7 +3585,7 @@
         r = await cache.match(url);
         if (!r) {
           r = await fetch(url);
-          if (r.ok) cache.put(url, r.clone());
+          if (r.ok) cacheSefaria(cache, url, r);
         }
       } else {
         r = await fetch(url);
@@ -3632,7 +3630,7 @@
 
       try {
         try {
-          const core = await caches.open('shnayim-mikra-cache-v27');
+          const core = await caches.open('shnayim-mikra-cache-v28');
           await core.addAll(['/', '/index.html', '/fonts.css?v=5', '/manifest.json', '/robots.txt', '/sitemap.xml']);
         } catch (e) { console.error('core cache failed', e); }
         const cache = await caches.open('sm-api-cache-v1');
@@ -3654,6 +3652,7 @@
           });
         }
 
+        urlsToFetch = [...new Set(urlsToFetch)];
         let done = 0;
         // Batch requests to prevent overwhelming the network/API
         for (let i = 0; i < urlsToFetch.length; i += 5) {
@@ -3663,7 +3662,7 @@
             if (!cached) {
               try {
                 const res = await fetch(u);
-                if (res.ok) await cache.put(u, res.clone());
+                if (res.ok) await cacheSefaria(cache, u, res);
               } catch (e) { console.error('Failed offline fetch', u); }
             }
             done++;
@@ -4433,7 +4432,7 @@
       - <strong>טעמים ופונט:</strong> קודם בוחרים אם להציג טעמי המקרא, ואז בוחרים פונט קריאה מתוך רשימה עם תצוגה מקדימה. חלק מהפונטים מופיעים רק בלי טעמים; הפונטים טעמי פרנק, עזרא, טעמי דוד וכתר עובדים גם עם טעמים.<br>
       - <strong>נוסח:</strong> חב"ד, אשכנזי או ספרדי — משפיע על ההפטרה המוצגת.</p>
       <p><strong>קריאה בלי אינטרנט ועדכונים</strong><br>
-      במדור אופליין בהגדרות אפשר להוריד את כל הטקסטים למכשיר, כולל הפרשיות המחוברות וההפטרות, או רק את הפרשה הנוכחית, ולראות כמה מקום האתר תופס במכשיר ומתי הורד התוכן. אפשר גם להפעיל עדכון אוטומטי של תוכן האופליין, או למחוק את הנתונים שהורדו. כשמתווסף תוכן חדש לאתר, תופיע הודעה הממליצה להוריד את מה שחסר. וכשיש גרסה חדשה של האתר, יקפוץ חלון עם כפתור "רענן עכשיו" לעדכון. אפשר גם להתקין את האתר כאפליקציה במסך הבית — כפתור ״התקנת האפליקציה״ בראש דף המידע ובמדור אופליין בהגדרות.</p>
+      במדור אופליין בהגדרות אפשר להוריד את כל הטקסטים למכשיר, כולל הפרשיות המחוברות וההפטרות, ולראות כמה מקום האתר תופס במכשיר ומתי הורד התוכן. אפשר גם להפעיל עדכון אוטומטי של תוכן האופליין, או למחוק את הנתונים שהורדו. כשמתווסף תוכן חדש לאתר, תופיע הודעה הממליצה להוריד את מה שחסר. וכשיש גרסה חדשה של האתר, יקפוץ חלון עם כפתור "רענן עכשיו" לעדכון. אפשר גם להתקין את האתר כאפליקציה במסך הבית — כפתור ״התקנת האפליקציה״ בראש דף המידע ובמדור אופליין בהגדרות.</p>
       <p><strong>שמירה אוטומטית</strong><br>
       ההתקדמות שלך נשמרת אוטומטית בדפדפן, כך שתוכל לחזור ולהמשיך מאותו מקום בכל פעם.</p>
       <p><strong>סנכרון בין מכשירים (אזור אישי)</strong><br>

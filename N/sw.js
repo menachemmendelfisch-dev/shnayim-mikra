@@ -1,5 +1,5 @@
 // Service Worker for Shnayim Mikra PWA
-const CACHE_NAME = 'shnayim-mikra-cache-v27';
+const CACHE_NAME = 'shnayim-mikra-cache-v28';
 const CORE_ASSETS = [
   '/',
   '/index.html',
@@ -82,11 +82,20 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // Cross-origin (Sefaria texts etc.): cache first, then network
+  // Sefaria texts: the page caches a slim copy (verses only) itself.
+  // Caching the full response here too stored huge unused metadata.
+  if (url.hostname.endsWith('sefaria.org')) {
+    event.respondWith(caches.match(request).then((cached) => cached || fetch(request)));
+    return;
+  }
+
+  // Other cross-origin (fonts/SDK): cache first, then network
   event.respondWith(
     caches.match(request).then((cached) => cached || fetch(request).then((response) => {
-      const clone = response.clone();
-      caches.open('sm-api-cache-v1').then((cache) => cache.put(request, clone));
+      if (response && response.ok) {
+        const clone = response.clone();
+        caches.open('sm-api-cache-v1').then((cache) => cache.put(request, clone));
+      }
       return response;
     }))
   );
