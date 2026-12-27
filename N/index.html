@@ -2128,6 +2128,21 @@
     .read-preview{border:1px dashed rgba(212,175,55,.45);border-radius:14px;padding:.8rem .9rem;margin:.6rem 0 .2rem;text-align:center;background:rgba(212,175,55,.06)}
     .read-preview .rp-label{font-size:.68rem;font-weight:800;opacity:.7;margin-bottom:.25rem;font-family:'Heebo',sans-serif}
     .read-preview .rp-verse{line-height:1.9;color:var(--t)}
+
+    /* full-page settings/info (not bottom sheet) */
+    .ovl{display:none!important}
+    .pnl{position:fixed;inset:0;left:0;transform:none;width:100%;max-width:none;height:100dvh;max-height:none;border:none;border-radius:0;padding:0 1.1rem 3.5rem;overflow-y:auto;background:var(--bg);z-index:501}
+    body.lgt .pnl{background:var(--bg)}
+    .pnl>*{max-width:640px;margin-inline:auto}
+    .page-hdr{position:sticky;top:0;z-index:6;display:flex;align-items:center;gap:.75rem;padding:.95rem 0 .85rem;background:var(--bg);border-bottom:1px solid rgba(212,175,55,.25);margin-bottom:1.1rem}
+    .page-back{flex:none;width:42px;height:42px;border-radius:50%;border:1px solid rgba(212,175,55,.45);background:rgba(212,175,55,.1);color:var(--ac);font-size:1.25rem;font-weight:900;cursor:pointer;display:flex;align-items:center;justify-content:center;font-family:inherit;line-height:1}
+    .page-back:active{opacity:.7}
+    .page-ttl{font-size:1.25rem;font-weight:900;color:var(--t)}
+    .off-row{display:flex;align-items:center;justify-content:space-between;gap:.8rem;padding:.65rem 0;border-bottom:1px solid rgba(212,175,55,.14)}
+    .off-row:last-child{border-bottom:none}
+    .off-btn{margin:0!important;padding:.45rem 1rem!important;font-size:.78rem!important;width:auto!important;flex:none}
+    .off-danger{border:1px solid rgba(220,90,90,.55)!important;background:rgba(220,90,90,.1)!important;color:#e08a8a!important}
+    body.lgt .off-danger{color:#b03a3a!important}
     /* account card + devices */
     .acct-card{display:flex;align-items:center;gap:.8rem;text-align:right;margin-bottom:.7rem}
     .acct-avatar{width:52px;height:52px;border-radius:50%;flex:none;object-fit:cover;border:2px solid rgba(212,175,55,.6);background:rgba(212,175,55,.15)}
@@ -2393,10 +2408,8 @@
 
   <!-- settings panel -->
   <div class="ovl" id="ovl" onclick="closeSet()"></div>
-  <div class="pnl" id="pnl">
-    <button class="close-btn" onclick="closeSet()">×</button>
-    <div class="phnd"></div>
-    <div class="pttl">הגדרות</div>
+  <div class="pnl" id="pnl" role="dialog" aria-label="הגדרות">
+    <div class="page-hdr"><button type="button" class="page-back" onclick="closeSet()" aria-label="חזרה">→</button><div class="page-ttl">הגדרות</div></div>
 
     <div class="set-sec open" data-set-sec="account">
       <button type="button" class="set-sec-h" aria-expanded="true" aria-controls="setBody-account" onclick="toggleSetSec('account')"><span class="set-sec-t">חשבון וסנכרון</span><span class="set-sec-chev" aria-hidden="true"></span></button>
@@ -2478,10 +2491,6 @@
         <button class="to on" id="tHN" onclick="sc('hd',false)">הצג</button>
       </div>
     </div>
-    </div></div></div>
-    <div class="set-sec closed" data-set-sec="reading">
-      <button type="button" class="set-sec-h" aria-expanded="false" aria-controls="setBody-reading" onclick="toggleSetSec('reading')"><span class="set-sec-t">קריאה</span><span class="set-sec-chev" aria-hidden="true"></span></button>
-      <div class="set-sec-body" id="setBody-reading" inert><div class="set-sec-inner">
       <div class="read-preview">
         <div class="rp-label">תצוגה מקדימה</div>
         <div class="rp-verse" id="readPreview"></div>
@@ -2537,25 +2546,50 @@
     <div class="set-sec closed" data-set-sec="offline">
       <button type="button" class="set-sec-h" aria-expanded="false" aria-controls="setBody-offline" onclick="toggleSetSec('offline')"><span class="set-sec-t">אופליין</span><span class="set-sec-chev" aria-hidden="true"></span></button>
       <div class="set-sec-body" id="setBody-offline" inert><div class="set-sec-inner">
-    <div class="sr">
+    <div class="off-row">
       <div>
-        <div class="sl">הורדה למכשיר (כ-8MB)</div>
+        <div class="sl">כל הפרשיות (כ-8MB)</div>
         <div class="ss" id="dlStatus">לשימוש ללא אינטרנט</div>
       </div>
+      <button class="pb pb-p off-btn" id="btnDlOffline" onclick="downloadAllOffline()">הורד הכל</button>
+    </div>
+    <div class="off-row">
       <div>
-        <button class="pb pb-p" id="btnDlOffline" onclick="downloadAllOffline()"
-          style="margin:0; padding:.4rem 1rem; font-size:.75rem; width:auto;">הורד הכל</button>
+        <div class="sl">הפרשה הנוכחית בלבד</div>
+        <div class="ss" id="dlCurStatus">הורדה מהירה של הפרשה המוצגת, כולל תרגום והפטרה</div>
       </div>
+      <button class="pb off-btn" id="btnDlCurrent" onclick="downloadCurrentOffline()">הורד פרשה</button>
+    </div>
+    <div class="off-row">
+      <div>
+        <div class="sl">עדכון אוטומטי של תוכן האופליין</div>
+        <div class="ss">כשמתווסף תוכן חדש, הוא יורד ברקע בלי חלון קופץ</div>
+      </div>
+      <div class="tg">
+        <button class="to" id="tOffAutoY" onclick="setOfflineAuto(true)">פעיל</button>
+        <button class="to on" id="tOffAutoN" onclick="setOfflineAuto(false)">כבוי</button>
+      </div>
+    </div>
+    <div class="off-row">
+      <div>
+        <div class="sl">מצב האחסון במכשיר</div>
+        <div class="ss" id="offStorageInfo">בודק…</div>
+      </div>
+    </div>
+    <div class="off-row">
+      <div>
+        <div class="sl">מחיקת נתוני אופליין</div>
+        <div class="ss">מוחק טקסטים שהורדו למכשיר. ההתקדמות וההגדרות לא נמחקות</div>
+      </div>
+      <button class="pb off-btn off-danger" id="btnDelOffline" onclick="deleteOfflineData()">מחק</button>
     </div>
     </div></div></div>
   </div>
 
   <!-- info panel -->
   <div class="ovl" id="ovlInfo" onclick="closeInfo()"></div>
-  <div class="pnl" id="pnlInfo">
-    <button class="close-btn" onclick="closeInfo()">×</button>
-    <div class="phnd"></div>
-    <div class="pttl">מידע על מצוות שנים מקרא ואחד תרגום</div>
+  <div class="pnl" id="pnlInfo" role="dialog" aria-label="מידע">
+    <div class="page-hdr"><button type="button" class="page-back" onclick="closeInfo()" aria-label="חזרה">→</button><div class="page-ttl">מידע</div></div>
     <div style="font-size:.8rem;line-height:1.7">
       <p><strong>מהי המצווה?</strong> חז״ל תיקנו שכל יהודי יקרא בכל שבוע את <strong>פרשת השבוע</strong> פעמיים בלשון
         המקרא ופעם אחת בתרגום אונקלוס – ולכן קוראים לזה ״שניים מקרא ואחד תרגום״. מי שמשלים כך את פרשיותיו עם הציבור,
@@ -2977,7 +3011,11 @@
       } catch (e) { return ''; }
     }
 
-    window.addEventListener('popstate', () => {
+    window.addEventListener('popstate', (e) => {
+      const pg = e.state && e.state.page;
+      if (pg === 'settings') { openSet(false); return; }
+      if (pg === 'info') { openInfo(false); return; }
+      if (_pageOpen) { showPage(null, false); return; }
       const pi = slugFromPath();
       if (pi >= 0) { hI = pi; sv(); updHome(); openReadAt(0, { push: false }); }
       else goHome({ push: false });
@@ -3002,9 +3040,104 @@
       fetchCal();
       if (_openRead) { openReadAt(0, { push: false }); try { history.replaceState({ parasha: hI }, '', parashaPath(hI)); } catch (e) { } }
       else setMeta(null);
+      if (location.hash === '#settings') openSet(false);
+      else if (location.hash === '#info') openInfo(false);
       setTimeout(checkWelcome, 500);
       setTimeout(checkOfflineUpdate, 900);
       checkOfflineStatus();
+    }
+
+
+    // ── OFFLINE OPTIONS ──
+    function offlineAuto() { try { return localStorage.getItem('sm8_offline_auto') === '1'; } catch (e) { return false; } }
+    function setOfflineAuto(v) {
+      try { localStorage.setItem('sm8_offline_auto', v ? '1' : '0'); } catch (e) { }
+      syncOfflineAutoUI();
+      if (v) checkOfflineUpdate();
+    }
+    function syncOfflineAutoUI() {
+      const y = document.getElementById('tOffAutoY'), n = document.getElementById('tOffAutoN');
+      if (y) y.classList.toggle('on', offlineAuto());
+      if (n) n.classList.toggle('on', !offlineAuto());
+    }
+    function fmtBytes(b) {
+      if (!b && b !== 0) return '';
+      if (b < 1024) return b + ' B';
+      if (b < 1024 * 1024) return (b / 1024).toFixed(0) + ' KB';
+      return (b / 1024 / 1024).toFixed(1) + ' MB';
+    }
+    async function refreshOfflineInfo() {
+      syncOfflineAutoUI();
+      const info = document.getElementById('offStorageInfo');
+      const stat = document.getElementById('dlStatus');
+      try {
+        let texts = 0;
+        if ('caches' in window) { const c = await caches.open('sm-api-cache-v1'); texts = (await c.keys()).length; }
+        let usage = '';
+        if (navigator.storage && navigator.storage.estimate) {
+          const est = await navigator.storage.estimate();
+          if (est && est.usage) usage = 'האתר תופס כ־' + fmtBytes(est.usage) + ' במכשיר';
+        }
+        const last = parseInt(localStorage.getItem('sm8_offline_last') || '', 10);
+        const lastStr = last ? 'הורד לאחרונה: ' + new Date(last).toLocaleDateString('he-IL') : '';
+        if (info) info.textContent = [usage, texts ? texts + ' טקסטים שמורים לאופליין' : 'לא הורדו טקסטים עדיין', lastStr].filter(Boolean).join(' · ') || 'אין נתוני אחסון';
+        if (stat && texts > 50) stat.textContent = 'הורד למכשיר — לשימוש ללא אינטרנט' + (lastStr ? ' · ' + lastStr : '');
+      } catch (e) { if (info) info.textContent = 'לא ניתן לבדוק אחסון במכשיר זה'; }
+    }
+    function parashaUrls(i) {
+      const urls = [];
+      urls.push('https://www.sefaria.org/api/v3/texts/' + encodeURIComponent(P[i].r) + '?version=primary&fill_in_missing_segments=1');
+      urls.push('https://www.sefaria.org/api/v3/texts/' + encodeURIComponent('Onkelos ' + P[i].r) + '?version=primary&fill_in_missing_segments=1');
+      const hRefs = new Set();
+      const hNames = P[i].comb ? P[i].n.split('–').map(x => x.trim()) : [P[i].n];
+      for (const nu of ['chabad', 'ashkenazi', 'sephardi']) for (const hn of hNames) { const r = HNUS[nu][hn] || HNUS.ashkenazi[hn]; if (r) hRefs.add(r); }
+      hRefs.forEach(r => {
+        let bk = '';
+        r.split(';').forEach(part => part.split(',').forEach(seg => {
+          seg = seg.trim(); const m = seg.match(/^([A-Za-z][A-Za-z\s]*?)\s+(\d+:\d+.*)$/);
+          const full = m ? (bk = m[1].trim()) + ' ' + m[2] : bk + ' ' + seg;
+          urls.push('https://www.sefaria.org/api/v3/texts/' + encodeURIComponent(full) + '?version=primary&fill_in_missing_segments=1');
+        }));
+      });
+      return urls;
+    }
+    async function downloadCurrentOffline() {
+      const btn = document.getElementById('btnDlCurrent');
+      const stat = document.getElementById('dlCurStatus');
+      if (!('caches' in window)) { alert('הדפדפן שלך לא תומך בשמירה לאופליין.'); return; }
+      if (btn.disabled) return;
+      btn.disabled = true; btn.textContent = 'מוריד...';
+      try {
+        const cache = await caches.open('sm-api-cache-v1');
+        const urls = parashaUrls(hI);
+        let ok = 0;
+        for (const u of urls) {
+          if (await cache.match(u)) { ok++; continue; }
+          const res = await fetch(u);
+          if (res.ok) { await cache.put(u, res.clone()); ok++; }
+        }
+        if (stat) stat.textContent = 'פרשת ' + P[hI].n + ' הורדה למכשיר (' + ok + '/' + urls.length + ')';
+        btn.textContent = 'הושלם';
+        refreshOfflineInfo();
+      } catch (e) {
+        if (stat) stat.textContent = 'שגיאה בהורדה — בדקו חיבור לאינטרנט';
+        btn.textContent = 'נסה שוב'; btn.disabled = false;
+      }
+    }
+    async function deleteOfflineData() {
+      if (!confirm('למחוק את כל הטקסטים שהורדו למכשיר? ההתקדמות וההגדרות יישארו.')) return;
+      const btn = document.getElementById('btnDelOffline');
+      try {
+        if ('caches' in window) await caches.delete('sm-api-cache-v1');
+        localStorage.removeItem('sm8_offline_version');
+        localStorage.removeItem('sm8_offline_last');
+        const dl = document.getElementById('btnDlOffline');
+        if (dl) { dl.disabled = false; dl.textContent = 'הורד הכל'; }
+        const stat = document.getElementById('dlStatus');
+        if (stat) stat.textContent = 'לשימוש ללא אינטרנט';
+        if (btn) btn.textContent = 'נמחק';
+        refreshOfflineInfo();
+      } catch (e) { alert('המחיקה נכשלה'); }
     }
 
     async function checkOfflineStatus() {
@@ -3429,7 +3562,7 @@
 
       try {
         try {
-          const core = await caches.open('shnayim-mikra-cache-v12');
+          const core = await caches.open('shnayim-mikra-cache-v21');
           await core.addAll(['/', '/index.html', '/fonts.css?v=5', '/manifest.json', '/robots.txt', '/sitemap.xml']);
         } catch (e) { console.error('core cache failed', e); }
         const cache = await caches.open('sm-api-cache-v1');
@@ -3474,6 +3607,8 @@
         btn.textContent = 'הושלם';
         try {
           localStorage.setItem('sm8_offline_version', String(OFFLINE_VERSION));
+          localStorage.setItem('sm8_offline_last', String(Date.now()));
+          refreshOfflineInfo();
           localStorage.removeItem('sm8_offline_update_dismissed');
         } catch (e) { }
         return true;
@@ -3507,6 +3642,7 @@
         if (stored >= OFFLINE_VERSION) return;
         const dis = JSON.parse(localStorage.getItem('sm8_offline_update_dismissed') || 'null');
         if (dis && dis.v === OFFLINE_VERSION && (Date.now() - dis.t) < 7 * 24 * 60 * 60 * 1000) return;
+        if (offlineAuto()) { downloadAllOffline('btnDlOffline', 'dlStatus'); return; }
         document.getElementById('updateModal').classList.add('on');
       } catch (e) { }
     }
@@ -4093,8 +4229,19 @@
     }
 
     // ── SETTINGS ──
-    function openSet() { initSetSecs(); document.getElementById('ovl').classList.add('on'); document.getElementById('pnl').classList.add('on'); syncUI(); renderSyncArea(); renderDevices(); if (localStorage.getItem('sm8_sync_signed')) loadFirebase().catch(()=>{}); }
-    function closeSet() { document.getElementById('ovl').classList.remove('on'); document.getElementById('pnl').classList.remove('on'); }
+    // ── FULL PAGES (settings / info) with history ──
+    let _pageOpen = null;
+    function showPage(name, push) {
+      _pageOpen = name;
+      document.getElementById('pnl').classList.toggle('on', name === 'settings');
+      document.getElementById('pnlInfo').classList.toggle('on', name === 'info');
+      document.body.style.overflow = name ? 'hidden' : '';
+      const el = name === 'settings' ? document.getElementById('pnl') : name === 'info' ? document.getElementById('pnlInfo') : null;
+      if (el) el.scrollTop = 0;
+      if (push) { try { history.pushState({ page: name }, '', location.pathname + location.search + '#' + name); } catch (e) { } }
+    }
+    function openSet(push = true) { initSetSecs(); showPage('settings', push); syncUI(); renderSyncArea(); renderDevices(); refreshOfflineInfo(); if (localStorage.getItem('sm8_sync_signed')) loadFirebase().catch(()=>{}); }
+    function closeSet() { if (history.state && history.state.page === 'settings') history.back(); else showPage(null, false); }
     // ── SETTINGS ACCORDION ──
     function setSecState() { try { return JSON.parse(localStorage.getItem('sm8_set_open') || 'null'); } catch (e) { return null; } }
     function applySetSec(sec, open) {
@@ -4182,9 +4329,7 @@
 
     function initInfoPanel() {
       const pnl = document.getElementById('pnlInfo');
-      pnl.innerHTML = `<div class="phnd"></div>
-    <div class="pttl">מידע</div>
-    <button class="close-btn" onclick="closeInfo()">×</button>
+      pnl.innerHTML = `<div class="page-hdr"><button type="button" class="page-back" onclick="closeInfo()" aria-label="חזרה">→</button><div class="page-ttl">מידע</div></div>
     <div class="infotabs">
       <button class="infotab on" onclick="swInfoTab(0)">הוראות שימוש</button>
       <button class="infotab" onclick="swInfoTab(1)">שולחן ערוך הרב</button>
@@ -4212,12 +4357,12 @@
       - סימן וי: סימון כל הפרשה<br>
       - חץ מעגלי: איפוס התקדמות הפרשה</p>
       <p><strong>הגדרות</strong><br>
-      בכפתור ההגדרות תוכל לשנות את המצב (כהה/בהיר), להסתיר פסוקים שסומנו, לבחור יישור טקסט ועוד. ההגדרות מחולקות למדורים — חשבון וסנכרון, תצוגה, קריאה ואופליין — וכל מדור נפתח ונסגר בלחיצה על הכותרת שלו.<br>
+      בכפתור ההגדרות תוכל לשנות את המצב (כהה/בהיר), להסתיר פסוקים שסומנו, לבחור יישור טקסט ועוד. ההגדרות נפתחות כדף מלא ומחולקות למדורים — חשבון וסנכרון, תצוגה ואופליין — וכל מדור נפתח ונסגר בלחיצה על הכותרת שלו. כפתור החץ בראש הדף, או כפתור החזרה במכשיר, מחזירים למסך הקודם.<br>
       - <strong>גודל גופן:</strong> מספר עם כפתורי + ו־− להגדלה והקטנה.<br>
       - <strong>טעמים ופונט:</strong> קודם בוחרים אם להציג טעמי המקרא, ואז בוחרים פונט קריאה מתוך רשימה עם תצוגה מקדימה. חלק מהפונטים מופיעים רק בלי טעמים; הפונטים טעמי פרנק, עזרא, טעמי דוד וכתר עובדים גם עם טעמים.<br>
       - <strong>נוסח:</strong> חב"ד, אשכנזי או ספרדי — משפיע על ההפטרה המוצגת.</p>
       <p><strong>קריאה בלי אינטרנט ועדכונים</strong><br>
-      בהגדרות אפשר להוריד את כל הטקסטים למכשיר, כולל הפרשיות המחוברות וההפטרות, ולקרוא בלי חיבור לאינטרנט. כשמתווסף תוכן חדש לאתר, תופיע הודעה הממליצה להוריד את מה שחסר. וכשיש גרסה חדשה של האתר, יקפוץ חלון עם כפתור "רענן עכשיו" לעדכון.</p>
+      במדור אופליין בהגדרות אפשר להוריד את כל הטקסטים למכשיר, כולל הפרשיות המחוברות וההפטרות, או רק את הפרשה הנוכחית, ולראות כמה מקום האתר תופס במכשיר ומתי הורד התוכן. אפשר גם להפעיל עדכון אוטומטי של תוכן האופליין, או למחוק את הנתונים שהורדו. כשמתווסף תוכן חדש לאתר, תופיע הודעה הממליצה להוריד את מה שחסר. וכשיש גרסה חדשה של האתר, יקפוץ חלון עם כפתור "רענן עכשיו" לעדכון.</p>
       <p><strong>שמירה אוטומטית</strong><br>
       ההתקדמות שלך נשמרת אוטומטית בדפדפן, כך שתוכל לחזור ולהמשיך מאותו מקום בכל פעם.</p>
       <p><strong>סנכרון בין מכשירים (אזור אישי)</strong><br>
@@ -4248,13 +4393,12 @@
       ההפטרות של כל השבתות אין צריך לקרותן לעצמו מן הדין, אלא שנהגו לקרותן כדי שיהא בקי בה ויודעה כי שמא יקראוהו למפטיר בבית הכנסת. ובד' פרשיות יש לו לקרות הפטרה של ד' פרשיות שמפטירין אותה בבית הכנסת ולא הפטרה של פרשת השבוע וכן בשבת ראש חודש ומחר חדש ושבת חנוכה. ואם אירע חתונה בשבת במקומות שנוהגים אז להפטיר בבית הכנסת שוש אשיש יש לו גם כן לקרותה לעצמו ולא הפטרות השבוע כי שמא יקראוהו למחר. אבל אם אירעו הרבה חתונות בשבתות זו אחר זו, די במה שקרא שוש אשיש בראשונה ויש לו לקרות בשאר השבתות הפטרת השבוע.</p>
     </div>`;
     }
-    function openInfo() {
+    function openInfo(push = true) {
       if (!window.infoPanelInit) { initInfoPanel(); window.infoPanelInit = true; }
-      document.getElementById('ovlInfo').classList.add('on');
-      document.getElementById('pnlInfo').classList.add('on');
+      showPage('info', push);
       swInfoTab(0);
     }
-    function closeInfo() { document.getElementById('ovlInfo').classList.remove('on'); document.getElementById('pnlInfo').classList.remove('on'); }
+    function closeInfo() { if (history.state && history.state.page === 'info') history.back(); else showPage(null, false); }
 
     // ── SYNC (Firebase email-link + Firestore, optional, local-first) ──
     const FB_CONFIG = { apiKey: "AIzaSyBWyxQ2KMpVD_KtnaeBa86I_iBjf2yJroU", authDomain: "shnayim-mikra.firebaseapp.com", projectId: "shnayim-mikra", storageBucket: "shnayim-mikra.firebasestorage.app", messagingSenderId: "89633966778", appId: "1:89633966778:web:1138eec4c3696c90731083" };
