@@ -2242,6 +2242,20 @@
     .cont-flow .cvnum{font-size:.55em;color:var(--gold,#c9a227);font-weight:700;vertical-align:super;margin:0 .15em}
     .cont-flow .cchap{font-weight:800;color:var(--gold,#c9a227);margin:0 .3em}
     .cont-flow .cseg .vc-check{display:none}
+
+    /* personal statistics */
+    .stats-card{margin-top:1rem;background:var(--s);border:1px solid var(--bd);border-radius:var(--r);padding:.9rem 1rem}
+    .stats-ttl{font-weight:800;color:var(--gold,#c9a227);margin-bottom:.6rem}
+    .stats-nums{display:flex;gap:.6rem;text-align:center}
+    .stats-num{flex:1;background:rgba(201,162,39,.08);border-radius:.7rem;padding:.55rem .2rem}
+    .stats-num b{display:block;font-size:1.35rem}
+    .stats-num span{font-size:.72rem;opacity:.75}
+    .stats-bar-row{display:flex;align-items:center;gap:.5rem;margin-top:.45rem;font-size:.78rem}
+    .stats-bar-row .sb-lbl{width:3.2rem}
+    .stats-bar{flex:1;height:.55rem;background:rgba(127,127,127,.18);border-radius:1rem;overflow:hidden}
+    .stats-bar i{display:block;height:100%;background:linear-gradient(90deg,#c9a227,#e6c65c);border-radius:1rem}
+    .stats-bar-row .sb-pct{width:2.6rem;text-align:left}
+    .done-share{margin-top:.6rem}
 </style>
 </head>
 
@@ -2537,6 +2551,7 @@
           </div>
         </div>
         <div class="sync-msg" id="syncMsg" role="status" aria-live="polite"></div>
+        <div class="stats-card" id="statsCard"></div>
       </div>
     </div>
     </div></div></div>
@@ -3046,6 +3061,86 @@
     // vi = absolute verse index in parasha (0-based)
 
     // ── PERSIST ──
+    function parashaPct(i) {
+      const tv = cache[i]?.tv || getParshaVerseCount(i) || 0; if (!tv) return 0;
+      let n = 0; (done[i] || new Set()).forEach(v => { if (/_[123]$/.test(v)) n++; });
+      return Math.min(100, Math.round(n / (tv * 3) * 100));
+    }
+    function recordCompletions() {
+      try {
+        const dd = JSON.parse(localStorage.getItem('sm8_done_dates') || '{}');
+        let ch = false;
+        P.forEach((pp, i) => { if (!pp.comb && parashaPct(i) >= 100 && !dd[i]) { dd[i] = Date.now(); ch = true; } });
+        if (ch) localStorage.setItem('sm8_done_dates', JSON.stringify(dd));
+      } catch (e) { }
+    }
+    function renderStats() {
+      const el = document.getElementById('statsCard'); if (!el) return;
+      recordCompletions();
+      let completed = 0, inProg = 0, verses = 0;
+      const bookTot = {}, bookDone = {};
+      P.forEach((pp, i) => {
+        if (pp.comb) return;
+        const pct = parashaPct(i);
+        if (pct >= 100) completed++; else if (pct > 0) inProg++;
+        (done[i] || new Set()).forEach(v => { if (/_1$/.test(v)) verses++; });
+        bookTot[pp.b] = (bookTot[pp.b] || 0) + 1;
+        bookDone[pp.b] = (bookDone[pp.b] || 0) + pct / 100;
+      });
+      // weekly streak from recorded completion dates (weeks ending Saturday)
+      let streak = 0;
+      try {
+        const dd = JSON.parse(localStorage.getItem('sm8_done_dates') || '{}');
+        const weeks = new Set(Object.values(dd).map(ts => { const d = new Date(ts); d.setDate(d.getDate() + (6 - d.getDay())); return d.toDateString(); }));
+        const cur = new Date(); cur.setDate(cur.getDate() + (6 - cur.getDay()));
+        if (!weeks.has(cur.toDateString())) cur.setDate(cur.getDate() - 7);
+        while (weeks.has(cur.toDateString())) { streak++; cur.setDate(cur.getDate() - 7); }
+      } catch (e) { }
+      const bars = BOOKS.map(b => {
+        const pct = bookTot[b] ? Math.round(bookDone[b] / bookTot[b] * 100) : 0;
+        return `<div class="stats-bar-row"><span class="sb-lbl">${b}</span><div class="stats-bar"><i style="width:${pct}%"></i></div><span class="sb-pct">${pct}%</span></div>`;
+      }).join('');
+      el.innerHTML = `<div class="stats-ttl">הסטטיסטיקה שלי</div>
+        <div class="stats-nums">
+          <div class="stats-num"><b>${completed}</b><span>פרשיות הושלמו</span></div>
+          <div class="stats-num"><b>${streak}</b><span>שבועות ברצף</span></div>
+          <div class="stats-num"><b>${verses}</b><span>פסוקים נקראו</span></div>
+          <div class="stats-num"><b>${inProg}</b><span>בתהליך</span></div>
+        </div>${bars}
+        <button class="pb pb-p done-share" style="width:100%" onclick="shareProgress()">שתף תמונת סיכום</button>`;
+    }
+    async function shareProgress() {
+      const i = (rI >= 0 ? rI : hI);
+      const pct = parashaPct(i);
+      const cv = document.createElement('canvas'); cv.width = 1080; cv.height = 1080;
+      const x = cv.getContext('2d');
+      x.fillStyle = '#f7efdb'; x.fillRect(0, 0, 1080, 1080);
+      x.strokeStyle = '#c9a227'; x.lineWidth = 10; x.strokeRect(36, 36, 1008, 1008);
+      x.textAlign = 'center'; x.fillStyle = '#3a2f14';
+      try {
+        const img = new Image(); img.src = '/' + encodeURIComponent('לוגו שנים מקרא.png');
+        await img.decode();
+        const w = 340, h = w * img.height / img.width;
+        x.drawImage(img, (1080 - w) / 2, 90, w, h);
+      } catch (e) { }
+      x.font = 'bold 64px Heebo, sans-serif'; x.fillText('שניים מקרא ואחד תרגום', 540, 620);
+      x.font = 'bold 110px Heebo, sans-serif'; x.fillStyle = '#8a6d1f';
+      x.fillText('פרשת ' + P[i].n, 540, 760);
+      x.font = 'bold 90px Heebo, sans-serif'; x.fillStyle = '#3a2f14';
+      x.fillText(pct + '% הושלם', 540, 890);
+      x.font = '44px Heebo, sans-serif'; x.fillText(mkDate(), 540, 970);
+      const blob = await new Promise(r => cv.toBlob(r, 'image/png'));
+      const file = new File([blob], 'shnayim-mikra-' + SLUGS[i] + '.png', { type: 'image/png' });
+      const text = 'פרשת ' + P[i].n + ' — ' + pct + '% בשניים מקרא ואחד תרגום';
+      try {
+        if (navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file], title: text, text }); return; }
+        throw 0;
+      } catch (e) {
+        const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = file.name; a.click();
+        setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+        showShareToast('התמונה הורדה למכשיר');
+      }
+    }
     function sv() {
       try {
         const d = {}; for (const k in done) d[k] = [...done[k]];
@@ -3814,7 +3909,7 @@
       let html = '';
       let lastChGlobal = null;
       const allDone3 = mk.length > 0 && [...ds].length >= mk.length * 3;
-      if (allDone3) html += '<div class="done-ban"><div class="done-ico">✅</div><div class="done-ttl">פרשת ' + P[i].n + ' הושלמה!</div></div>';
+      if (allDone3) html += '<div class="done-ban"><div class="done-ico">✅</div><div class="done-ttl">פרשת ' + P[i].n + ' הושלמה!</div><button class="pb pb-p done-share" onclick="shareProgress()">שתף את ההשלמה</button></div>';
 
       groups.forEach((vs, gi) => {
         const isHaftara = vs.length > 0 && typeof vs[0] === 'string' && vs[0].endsWith('_h');
@@ -3934,7 +4029,7 @@
       const { mk, tg, groups } = cache[i];
       let html = '';
       const allDone3 = mk.length > 0 && [...ds].length >= mk.length * 3;
-      if (allDone3) html += '<div class="done-ban"><div class="done-ico">✅</div><div class="done-ttl">פרשת ' + P[i].n + ' הושלמה!</div></div>';
+      if (allDone3) html += '<div class="done-ban"><div class="done-ico">✅</div><div class="done-ttl">פרשת ' + P[i].n + ' הושלמה!</div><button class="pb pb-p done-share" onclick="shareProgress()">שתף את ההשלמה</button></div>';
       let lastCh = null;
       groups.forEach((vs, gi) => {
         const isHaftara = vs.length > 0 && typeof vs[0] === 'string' && vs[0].endsWith('_h');
@@ -4339,7 +4434,7 @@
       if (el) el.scrollTop = 0;
       if (push) { try { history.pushState({ page: name }, '', location.pathname + location.search + '#' + name); } catch (e) { } }
     }
-    function openSet(push = true) { initSetSecs(); renderInstallUI(); showPage('settings', push); syncUI(); renderSyncArea(); renderDevices(); refreshOfflineInfo(); if (localStorage.getItem('sm8_sync_signed')) loadFirebase().catch(()=>{}); }
+    function openSet(push = true) { initSetSecs(); renderInstallUI(); showPage('settings', push); syncUI(); renderStats(); renderSyncArea(); renderDevices(); refreshOfflineInfo(); if (localStorage.getItem('sm8_sync_signed')) loadFirebase().catch(()=>{}); }
     function closeSet() { if (history.state && history.state.page === 'settings') history.back(); else showPage(null, false); }
     // ── SETTINGS ACCORDION ──
     function setSecState() { try { return JSON.parse(localStorage.getItem('sm8_set_open') || 'null'); } catch (e) { return null; } }
