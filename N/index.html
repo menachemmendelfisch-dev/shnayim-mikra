@@ -2020,6 +2020,13 @@
     .sr.fonts-row .sl { text-align: right; }
     .tg.fonts-tg { max-width: 100%; width: 100%; justify-content: flex-start; }
 
+    /* font size stepper */
+    .stepper { display:flex; align-items:center; gap:.35rem; direction:ltr; border:1px solid rgba(255,255,255,.12); border-radius:999px; padding:2px; background:rgba(255,255,255,.04); flex-shrink:0; }
+    body.lgt .stepper { border-color:rgba(0,0,0,.12); background:rgba(0,0,0,.04); }
+    .step-btn { width:2.4rem; height:2.4rem; border-radius:50%; border:none; background:transparent; color:var(--t); font-size:1.25rem; font-weight:800; cursor:pointer; font-family:'Heebo',sans-serif; line-height:1; }
+    .step-btn:active { background:rgba(212,175,55,.35); }
+    .step-btn:disabled { opacity:.3; cursor:default; }
+    .step-val { min-width:2.2rem; text-align:center; font-size:1rem; font-weight:800; color:var(--t); font-variant-numeric:tabular-nums; }
     /* font picker grid */
     .font-grid { display:grid; grid-template-columns:1fr 1fr; gap:.45rem; width:100%; }
     .fcard { background:rgba(255,255,255,.04); border:1px solid rgba(255,255,255,.12); border-radius:14px; padding:.55rem .7rem; cursor:pointer; text-align:right; color:var(--t2); display:flex; flex-direction:column; gap:.15rem; transition:all .18s; font-family:'Heebo',sans-serif; }
@@ -2264,10 +2271,19 @@
       <div>
         <div class="sl">גודל גופן</div>
       </div>
+      <div class="stepper">
+        <button class="step-btn" id="fntMinus" onclick="stepFnt(-1)" aria-label="הקטנת גופן">−</button>
+        <span class="step-val" id="fntSizeVal">19</span>
+        <button class="step-btn" id="fntPlus" onclick="stepFnt(1)" aria-label="הגדלת גופן">+</button>
+      </div>
+    </div>
+    <div class="sr">
+      <div>
+        <div class="sl">טעמים</div>
+      </div>
       <div class="tg">
-        <button class="to" id="tFL" onclick="setFnt('lg')">גדול</button>
-        <button class="to on" id="tFN" onclick="setFnt('md')">רגיל</button>
-        <button class="to" id="tFS" onclick="setFnt('sm')">קטן</button>
+        <button class="to" id="tTY" onclick="setTaamim(false)">בלי טעמים</button>
+        <button class="to on" id="tTN" onclick="setTaamim(true)">עם טעמים</button>
       </div>
     </div>
     <div class="sr fonts-row">
@@ -2297,15 +2313,6 @@
         <button class="to" id="tNCh" onclick="setNusach('chabad')">חב״ד</button>
         <button class="to" id="tNAsh" onclick="setNusach('ashkenazi')">אשכנזי</button>
         <button class="to" id="tNSeph" onclick="setNusach('sephardi')">ספרדי</button>
-      </div>
-    </div>
-    <div class="sr">
-      <div>
-        <div class="sl">טעמים</div>
-      </div>
-      <div class="tg">
-        <button class="to" id="tTY" onclick="setTaamim(false)">בלי טעמים</button>
-        <button class="to on" id="tTN" onclick="setTaamim(true)">עם טעמים</button>
       </div>
     </div>
     <div class="sr">
@@ -2685,7 +2692,7 @@
         'https://shnayim-mikra.web.app/');
     }
     let hI = 0, wI = -1, rI = -1;
-    let cfg = { thm: 'dark', fnt: 'md', readFnt: 'frankreal', align: 'justify', hd: false, taamim: true, nusach: 'chabad' };
+    let cfg = { thm: 'dark', fnt: 'md', fntSize: null, readFnt: 'frankreal', align: 'justify', hd: false, taamim: true, nusach: 'chabad' };
     let cache = {}, done = {}, colld = {}, bFlt = null;
 
     // Keys: done[parshaIdx] = Set of "vi_1","vi_2","vi_3"
@@ -2708,6 +2715,8 @@
         if (d) { const p = JSON.parse(d); for (const k in p) done[k] = new Set(p[k]); }
         const c = localStorage.getItem('sm8_c');
         if (c) cfg = { ...cfg, ...JSON.parse(c) };
+        if (!cfg.fntSize) cfg.fntSize = { sm: 17, md: 19, lg: 21 }[cfg.fnt] || 19;
+        cfg.fntSize = Math.min(32, Math.max(14, Math.round(cfg.fntSize)));
         const i = localStorage.getItem('sm8_i');
         if (i !== null) hI = +i;
         const col = localStorage.getItem('sm8_col');
@@ -3089,7 +3098,7 @@
 
       try {
         try {
-          const core = await caches.open('shnayim-mikra-cache-v11');
+          const core = await caches.open('shnayim-mikra-cache-v12');
           await core.addAll(['/', '/index.html', '/fonts.css?v=5', '/manifest.json', '/robots.txt', '/sitemap.xml']);
         } catch (e) { console.error('core cache failed', e); }
         const cache = await caches.open('sm-api-cache-v1');
@@ -3737,7 +3746,9 @@
     function closeSet() { document.getElementById('ovl').classList.remove('on'); document.getElementById('pnl').classList.remove('on'); }
     function syncUI() {
       t('tDK', cfg.thm === 'dark'); t('tDL', cfg.thm === 'light');
-      t('tFL', cfg.fnt === 'lg'); t('tFN', cfg.fnt === 'md'); t('tFS', cfg.fnt === 'sm');
+      const fv = document.getElementById('fntSizeVal'); if (fv) fv.textContent = cfg.fntSize || 19;
+      const fm = document.getElementById('fntMinus'); if (fm) fm.disabled = (cfg.fntSize || 19) <= 14;
+      const fp = document.getElementById('fntPlus'); if (fp) fp.disabled = (cfg.fntSize || 19) >= 32;
       t('tPFN', cfg.readFnt === 'noto'); t('tPFA', cfg.readFnt === 'notosans'); t('tPFB', cfg.readFnt === 'assistant'); t('tPFRL', cfg.readFnt === 'frankruhl'); t('tPFFR', cfg.readFnt === 'frankreal'); t('tPFAK', cfg.readFnt === 'ashkenazi'); t('tPFHD', cfg.readFnt === 'hadasa'); t('tPFTF', cfg.readFnt === 'taameyfrank'); t('tPFEZ', cfg.readFnt === 'ezra'); t('tPFTD', cfg.readFnt === 'taameydavid'); t('tPFKT', cfg.readFnt === 'keter');
       t('tTY', !cfg.taamim); t('tTN', cfg.taamim);
       t('tNCh', cfg.nusach === 'chabad'); t('tNAsh', cfg.nusach === 'ashkenazi'); t('tNSeph', cfg.nusach === 'sephardi');
@@ -3754,7 +3765,8 @@
     }
     function t(id, on) { document.getElementById(id)?.classList.toggle('on', on); }
     function sc(k, v) { cfg[k] = v; sv(); syncUI(); if (k === 'hd' && rI >= 0 && cache[rI]) renderRead(rI, 0); }
-    function setFnt(f) { cfg.fnt = f; applyFnt(); sv(); syncUI(); }
+    function setFnt(f) { cfg.fnt = f; cfg.fntSize = { sm: 17, md: 19, lg: 21 }[f] || 19; applyFnt(); sv(); syncUI(); }
+    function stepFnt(d) { cfg.fntSize = Math.min(32, Math.max(14, (cfg.fntSize || 19) + d)); applyFnt(); sv(); syncUI(); }
     function setReadFnt(f) { cfg.readFnt = f; applyReadFnt(); sv(); syncUI(); }
     function setThm(th) { cfg.thm = th; applyThm(); sv(); syncUI(); }
     function setNusach(n) {
@@ -3767,11 +3779,10 @@
     function setAlign(a) { cfg.align = a; applyAlign(); sv(); syncUI(); }
     function applyAlign() { document.body.classList.toggle('align-justify', cfg.align === 'justify'); }
     function applyFnt() {
-      const s = { lg: ['1.32rem', '1.14rem', '1rem'], md: ['1.2rem', '1.04rem', '0.9rem'], sm: ['1.06rem', '0.93rem', '0.8rem'] };
-      const [a, b, c] = s[cfg.fnt] || s.md;
-      document.documentElement.style.setProperty('--f1', a);
-      document.documentElement.style.setProperty('--f2', b);
-      document.documentElement.style.setProperty('--f3', c);
+      const size = Math.min(32, Math.max(14, cfg.fntSize || { sm: 17, md: 19, lg: 21 }[cfg.fnt] || 19));
+      document.documentElement.style.setProperty('--f1', size + 'px');
+      document.documentElement.style.setProperty('--f2', (size * 1.04 / 1.2).toFixed(1) + 'px');
+      document.documentElement.style.setProperty('--f3', (size * 0.9 / 1.2).toFixed(1) + 'px');
     }
     function applyReadFnt() {
       const map = { noto: ['Noto Serif Hebrew', 'Noto Sans Hebrew'], notosans: ['Noto Sans Hebrew', 'Noto Serif Hebrew'], assistant: ['Assistant', 'Noto Sans Hebrew', 'sans-serif'], frankruhl: ['Frank Ruhl Libre', 'Noto Serif Hebrew', 'serif'], frankreal: ['FBFrankReal', 'Frank Ruhl Libre', 'serif'], ashkenazi: ['FBAshkenazi', 'Frank Ruhl Libre', 'serif'], hadasa: ['FBHadasaNew', 'Frank Ruhl Libre', 'serif'], taameyfrank: ['TaameyFrankCLM', 'Frank Ruhl Libre', 'serif'], ezra: ['Ezra SIL', 'Frank Ruhl Libre', 'serif'], taameydavid: ['TaameyDavidCLM', 'Frank Ruhl Libre', 'serif'], keter: ['KeterYG', 'Frank Ruhl Libre', 'serif'] };
