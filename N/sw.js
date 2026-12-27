@@ -1,10 +1,10 @@
 // Service Worker for Shnayim Mikra PWA
-const CACHE_NAME = 'shnayim-mikra-cache-v23';
+const CACHE_NAME = 'shnayim-mikra-cache-v24';
 const CORE_ASSETS = [
   '/',
   '/index.html',
   '/fonts.css?v=5',
-  '/manifest.json',
+  '/manifest.json?v=2',
   '/robots.txt',
   '/sitemap.xml',
   '/%D7%9C%D7%95%D7%92%D7%95%20%D7%A9%D7%A0%D7%99%D7%9D%20%D7%9E%D7%A7%D7%A8%D7%90.png'
@@ -50,6 +50,13 @@ self.addEventListener('fetch', (event) => {
         (await caches.match('/index.html')) ||
         (await caches.match('/')))
     );
+    return;
+  }
+
+  // Manifest: network only, never cache — a stale cached manifest froze
+  // the installed PWA start_url on a deleted page (404 on launch)
+  if (url.origin === self.location.origin && url.pathname === '/manifest.json') {
+    event.respondWith(fetch(request, { cache: 'no-store' }));
     return;
   }
 

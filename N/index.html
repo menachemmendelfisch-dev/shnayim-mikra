@@ -14,7 +14,7 @@
   <meta name="application-name" content="שנים מקרא">
   <meta name="theme-color" content="#070707">
   <!-- PWA Manifest -->
-  <link rel="manifest" href="/manifest.json">
+  <link rel="manifest" href="/manifest.json?v=2">
   <script>
     // Capture the PWA install prompt as early as possible; the install
     // buttons in Info / Settings use it when the user taps them.
@@ -3610,8 +3610,8 @@
 
       try {
         try {
-          const core = await caches.open('shnayim-mikra-cache-v21');
-          await core.addAll(['/', '/index.html', '/fonts.css?v=5', '/manifest.json', '/robots.txt', '/sitemap.xml']);
+          const core = await caches.open('shnayim-mikra-cache-v24');
+          await core.addAll(['/', '/index.html', '/fonts.css?v=5', '/manifest.json?v=2', '/robots.txt', '/sitemap.xml']);
         } catch (e) { console.error('core cache failed', e); }
         const cache = await caches.open('sm-api-cache-v1');
         let urlsToFetch = [];
