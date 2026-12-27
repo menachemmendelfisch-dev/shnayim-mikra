@@ -2210,6 +2210,17 @@
     .install-done{font-size:.85rem;font-weight:800;color:var(--ac);padding:.2rem 0 .6rem}
     @media (max-width:380px){.install-card{flex-wrap:wrap}.install-btn{width:100%}}
 
+    /* ─── Top install banner (home only, dismissible, snoozed) ─── */
+    .install-banner{display:flex;align-items:center;gap:.7rem;background:linear-gradient(135deg,rgba(212,175,55,.22),rgba(212,175,55,.08));border:1px solid rgba(212,175,55,.55);border-radius:14px;padding:.55rem .8rem;margin:0 0 .8rem}
+    .install-banner .install-ico{width:38px;height:38px;border-radius:10px}
+    .install-banner .install-ttl{font-size:.9rem}
+    .install-banner .install-sub{font-size:.74rem}
+    .install-banner .install-btn{padding:.5rem 1rem;min-height:40px}
+    .install-x{flex:none;width:36px;height:36px;border:none;border-radius:50%;background:transparent;color:var(--t);font-size:1rem;cursor:pointer;opacity:.75;font-family:inherit}
+    .install-x:active{opacity:1;background:rgba(212,175,55,.18)}
+    .install-banner .install-steps{flex-basis:100%}
+    @media (max-width:380px){.install-banner{flex-wrap:wrap}.install-banner .install-btn{width:auto}}
+
 </style>
 </head>
 
@@ -2329,6 +2340,7 @@
 
   <!-- ══════════════ HOME ══════════════ -->
   <div id="vHome">
+    <div id="installBannerSlot"></div>
     <div class="htabs">
       <button class="htab on" id="tW" onclick="swTab('w')">פרשת השבוע</button>
       <button class="htab" id="tA" onclick="swTab('a')">כל הפרשיות</button>
@@ -4512,7 +4524,40 @@
         (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
     }
     function isWebViewApp() { return /; wv\)/.test(navigator.userAgent); }
+    // Top install banner snooze: X hides it, it returns later as a
+    // reminder — 3 days after first dismissal, then 14, then every 30.
+    function installBannerSnoozed() {
+      try {
+        const raw = localStorage.getItem('sm8_install_banner');
+        if (!raw) return false;
+        const st = JSON.parse(raw);
+        return !!(st && st.until && Date.now() < st.until);
+      } catch (e) { return false; }
+    }
+    function dismissInstallBanner() {
+      let count = 0;
+      try { count = (JSON.parse(localStorage.getItem('sm8_install_banner') || '{}').count) || 0; } catch (e) { }
+      count += 1;
+      const days = count === 1 ? 3 : (count === 2 ? 14 : 30);
+      try { localStorage.setItem('sm8_install_banner', JSON.stringify({ count: count, until: Date.now() + days * 86400000 })); } catch (e) { }
+      renderInstallUI();
+    }
+    function renderInstallBanner() {
+      const slot = document.getElementById('installBannerSlot');
+      if (!slot) return;
+      const mobileish = isIOSDevice() || /android/i.test(navigator.userAgent) ||
+        window.matchMedia('(pointer: coarse)').matches || !!window.__deferredInstallPrompt;
+      if (appKnownInstalled() || isWebViewApp() || !mobileish || installBannerSnoozed()) { slot.innerHTML = ''; return; }
+      slot.innerHTML = '<div class="install-banner install-card-banner" role="region" aria-label="התקנת האפליקציה">' +
+        '<img class="install-ico" src="/לוגו שנים מקרא.png" alt="">' +
+        '<div class="install-meta"><div class="install-ttl">התקינו את האפליקציה</div>' +
+        '<div class="install-sub">שניים מקרא על מסך הבית — נפתח כמו אפליקציה</div>' +
+        '<div class="install-steps" hidden></div></div>' +
+        '<button type="button" class="install-btn" onclick="installApp(this)">התקנה</button>' +
+        '<button type="button" class="install-x" onclick="dismissInstallBanner()" aria-label="סגירת הצעת ההתקנה">✕</button></div>';
+    }
     function renderInstallUI() {
+      renderInstallBanner();
       const slots = document.querySelectorAll('.install-slot');
       if (!slots.length) return;
       let html = '';
@@ -4530,7 +4575,7 @@
       slots.forEach(el => { el.innerHTML = html; });
     }
     async function installApp(btn) {
-      const card = btn.closest('.install-card');
+      const card = btn.closest('.install-card, .install-banner');
       const steps = card ? card.querySelector('.install-steps') : null;
       const showSteps = (txt) => { if (steps) { steps.innerHTML = txt; steps.hidden = false; } };
       const promptEvent = window.__deferredInstallPrompt;
@@ -4554,6 +4599,7 @@
       }
     }
     window.renderInstallUI = renderInstallUI;
+    renderInstallUI();
     checkInstalledRelatedApps();
     function openInfo(push = true) {
       if (!window.infoPanelInit) { initInfoPanel(); polishInfoSections(); window.infoPanelInit = true; }
