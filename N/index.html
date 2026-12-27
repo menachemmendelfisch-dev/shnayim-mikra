@@ -1992,6 +1992,10 @@
   
     .tg.fonts-tg { flex-wrap: wrap; justify-content: flex-start; max-width: 76%; border-radius: 22px; }
     .tg.fonts-tg .to { white-space: nowrap; }
+
+    .sr.fonts-row { flex-direction: column; align-items: stretch; gap: .45rem; }
+    .sr.fonts-row .sl { text-align: right; }
+    .tg.fonts-tg { max-width: 100%; width: 100%; justify-content: flex-start; }
 </style>
   <script>
     if ('serviceWorker' in navigator) {
@@ -2216,7 +2220,7 @@
         <button class="to" id="tFS" onclick="setFnt('sm')">קטן</button>
       </div>
     </div>
-    <div class="sr">
+    <div class="sr fonts-row">
       <div>
         <div class="sl">פונט</div>
       </div>
