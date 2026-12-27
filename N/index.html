@@ -2219,6 +2219,15 @@
     .install-x{flex:none;width:36px;height:36px;border:none;border-radius:50%;background:transparent;color:var(--t);font-size:1rem;cursor:pointer;opacity:.75;font-family:inherit}
     .install-x:active{opacity:1;background:rgba(212,175,55,.18)}
     .install-banner .install-steps{flex-basis:100%}
+    .install-banner{flex-wrap:wrap}
+    .install-banner .install-meta{flex:1}
+    .install-banner-note{font-size:.72rem;opacity:.8;line-height:1.5;margin-top:.2rem}
+    .install-banner-actions{flex-basis:100%;display:flex;align-items:center;gap:.55rem;flex-wrap:wrap}
+    .install-banner-actions .install-btn{flex:1 1 auto}
+    .install-later-btn{flex:1 1 auto;border:1px solid rgba(212,175,55,.65);border-radius:999px;padding:.5rem 1rem;font-family:inherit;font-size:.88rem;font-weight:800;cursor:pointer;color:var(--t);background:transparent;min-height:40px}
+    .install-later-btn:active{opacity:.7;background:rgba(212,175,55,.15)}
+    .install-never{display:flex;align-items:center;gap:.4rem;font-size:.82rem;font-weight:700;cursor:pointer;min-height:40px;padding:0 .2rem;user-select:none}
+    .install-never input{width:19px;height:19px;accent-color:#c9a227;cursor:pointer;margin:0}
     @media (max-width:380px){.install-banner{flex-wrap:wrap}.install-banner .install-btn{width:auto}}
 
 </style>
@@ -4531,10 +4540,19 @@
         const raw = localStorage.getItem('sm8_install_banner');
         if (!raw) return false;
         const st = JSON.parse(raw);
+        if (st && st.never) return true; // permanent opt-out ("לא להציג שוב")
         return !!(st && st.until && Date.now() < st.until);
       } catch (e) { return false; }
     }
     function dismissInstallBanner() {
+      // "לא להציג שוב" checked + dismiss (אולי אחר כך / ✕) = never remind again.
+      // The install card in Settings/Info stays available regardless.
+      const neverBox = document.querySelector('#installBannerSlot .install-never input');
+      if (neverBox && neverBox.checked) {
+        try { localStorage.setItem('sm8_install_banner', JSON.stringify({ never: true })); } catch (e) { }
+        renderInstallUI();
+        return;
+      }
       let count = 0;
       try { count = (JSON.parse(localStorage.getItem('sm8_install_banner') || '{}').count) || 0; } catch (e) { }
       count += 1;
@@ -4552,9 +4570,14 @@
         '<img class="install-ico" src="/לוגו שנים מקרא.png" alt="">' +
         '<div class="install-meta"><div class="install-ttl">התקינו את האפליקציה</div>' +
         '<div class="install-sub">שניים מקרא על מסך הבית — נפתח כמו אפליקציה</div>' +
-        '<div class="install-steps" hidden></div></div>' +
-        '<button type="button" class="install-btn" onclick="installApp(this)">התקנה</button>' +
-        '<button type="button" class="install-x" onclick="dismissInstallBanner()" aria-label="סגירת הצעת ההתקנה">✕</button></div>';
+        '<div class="install-banner-note">אפשר להתקין תמיד גם דרך ההגדרות או המידע</div></div>' +
+        '<button type="button" class="install-x" onclick="dismissInstallBanner()" aria-label="סגירת הצעת ההתקנה">✕</button>' +
+        '<div class="install-banner-actions">' +
+        '<button type="button" class="install-btn" onclick="installApp(this)">התקן עכשיו</button>' +
+        '<button type="button" class="install-later-btn" onclick="dismissInstallBanner()">אולי אחר כך</button>' +
+        '<label class="install-never"><input type="checkbox">לא להציג שוב</label>' +
+        '</div>' +
+        '<div class="install-steps" hidden></div></div>';
     }
     function renderInstallUI() {
       renderInstallBanner();
