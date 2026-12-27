@@ -1,5 +1,5 @@
 // Service Worker for Shnayim Mikra PWA
-const CACHE_NAME = 'shnayim-mikra-cache-v28';
+const CACHE_NAME = 'shnayim-mikra-cache-v29';
 const CORE_ASSETS = [
   '/',
   '/index.html',
@@ -21,16 +21,10 @@ self.addEventListener('install', (event) => {
 
 self.addEventListener('activate', (event) => {
   event.waitUntil(
-    // purge the stale dateless calendars response cached by older versions;
-    // it froze the weekly parasha on the week it was first fetched
-    caches.open('sm-api-cache-v1')
-      .then((cache) => cache.keys().then((reqs) => Promise.all(
-        reqs.filter((r) => r.url.includes('/api/calendars')).map((r) => cache.delete(r)))))
-      .catch(() => {})
-      .then(() => caches.keys()).then((keyList) => Promise.all(
+    caches.keys().then((keyList) => Promise.all(
       keyList.map((key) => {
-        // keep the Sefaria API offline cache; drop old app caches
-        if (key !== CACHE_NAME && key !== 'sm-api-cache-v1') return caches.delete(key);
+        // keep the bundled-texts offline cache; drop old app/API caches
+        if (key !== CACHE_NAME && key !== 'sm-texts-v1') return caches.delete(key);
       })
     ))
   );
@@ -60,6 +54,10 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
+  // Bundled texts: the page manages its own dedicated cache (sm-texts-v1);
+  // don't duplicate them into the app cache
+  if (url.origin === self.location.origin && url.pathname.startsWith('/texts/')) return;
+
   // Same-origin assets (incl. fonts.css): stale-while-revalidate
   if (url.origin === self.location.origin) {
     event.respondWith(
@@ -75,26 +73,12 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // Calendars API (weekly parasha): network only, never cache —
-  // a cached response freezes the parasha on an old week
-  if (url.pathname.includes('/api/calendars')) {
-    event.respondWith(fetch(request));
-    return;
-  }
-
-  // Sefaria texts: the page caches a slim copy (verses only) itself.
-  // Caching the full response here too stored huge unused metadata.
-  if (url.hostname.endsWith('sefaria.org')) {
-    event.respondWith(caches.match(request).then((cached) => cached || fetch(request)));
-    return;
-  }
-
   // Other cross-origin (fonts/SDK): cache first, then network
   event.respondWith(
     caches.match(request).then((cached) => cached || fetch(request).then((response) => {
       if (response && response.ok) {
         const clone = response.clone();
-        caches.open('sm-api-cache-v1').then((cache) => cache.put(request, clone));
+        caches.open(CACHE_NAME).then((cache) => cache.put(request, clone));
       }
       return response;
     }))

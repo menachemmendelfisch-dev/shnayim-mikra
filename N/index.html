@@ -2287,7 +2287,7 @@
           <li>אפשרות קריאה <strong>עם או בלי טעמי המקרא</strong>.</li>
         </ul>
         <br>
-        <strong>הורדה למכשיר (כ-8MB):</strong><br>
+        <strong>הורדה למכשיר (כ-5MB):</strong><br>
         כדי שהאפליקציה תעבוד בצורה חלקה ומהירה גם ללא שום חיבור לאינטרנט, מומלץ להוריד את כל הטקסטים למכשיר עכשיו (פעולה
         חד-פעמית).
       </div>
@@ -2618,7 +2618,7 @@
     <div class="install-slot" id="installSlotSet"></div>
     <div class="off-row">
       <div>
-        <div class="sl">כל הפרשיות (כ-8MB)</div>
+        <div class="sl">כל הפרשיות (כ-5MB)</div>
         <div class="ss" id="dlStatus">לשימוש ללא אינטרנט</div>
       </div>
       <button class="pb pb-p off-btn" id="btnDlOffline" onclick="downloadAllOffline()">הורד הכל</button>
@@ -2879,12 +2879,15 @@
     async function loadHaftarot(i) {
       const list = haftList(i);
       const out = [];
-      for (const h of list) {
+      const datas = await parashaDatas(i);
+      for (let k = 0; k < list.length; k++) {
+        const h = list[k];
         try {
-          const verses = await fetchV(h.ref);
-          const bookEn = (h.ref.match(/^([A-Za-z\s]+)/) || [])[1]?.trim() || '';
-          out.push({ name: h.name, ref: h.ref, book: BOOK_NAMES_HE[bookEn] || bookEn, verses });
-        } catch (e) { console.error('Failed to fetch Haftarah:', h.ref, e); }
+          const entry = datas[k]?.haft?.[cfg.nusach] || datas[k]?.haft?.ashkenazi;
+          if (!entry) continue;
+          const bookEn = (entry.ref.match(/^([A-Za-z\s]+)/) || [])[1]?.trim() || '';
+          out.push({ name: h.name, ref: entry.ref, book: BOOK_NAMES_HE[bookEn] || bookEn, verses: entry.verses });
+        } catch (e) { console.error('Failed to load Haftarah:', h.ref, e); }
       }
       cache[i].haftarot = out;
       cache[i].haftara = out[0]?.verses || null;
@@ -3130,37 +3133,53 @@
       if (b < 1024 * 1024) return (b / 1024).toFixed(0) + ' KB';
       return (b / 1024 / 1024).toFixed(1) + ' MB';
     }
-    // Sefaria responses carry huge metadata (available_versions etc.) that the
-    // site never reads — caching them verbatim bloated device storage many
-    // times over the actual text. Cache only the verses.
-    async function slimSefariaResponse(res) {
-      try {
-        const d = await res.clone().json();
-        if (d && Array.isArray(d.versions)) {
-          return new Response(JSON.stringify({ versions: d.versions.map(v => ({ text: v.text })) }),
-            { headers: { 'Content-Type': 'application/json' } });
+    // ── BUNDLED TEXTS ──
+    // All texts (Mikra, Onkelos, haftarot for every nusach) ship with the
+    // site as /texts/<slug>.json — no external text service is contacted.
+    // Downloaded files live in a dedicated cache that survives app updates.
+    const TEXTS_CACHE = 'sm-texts-v1';
+    const _textData = {};
+    async function fetchTextFile(name) {
+      if (_textData[name]) return _textData[name];
+      const url = '/texts/' + name + '.json';
+      let r = null;
+      if ('caches' in window) {
+        const cache = await caches.open(TEXTS_CACHE);
+        r = await cache.match(url);
+        if (!r) {
+          r = await fetch(url);
+          if (r.ok) { try { await cache.put(url, r.clone()); } catch (e) { } }
         }
-      } catch (e) { }
-      return res.clone();
+      } else {
+        r = await fetch(url);
+      }
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      const d = await r.json();
+      _textData[name] = d;
+      return d;
     }
-    async function cacheSefaria(cache, url, res) {
-      try { await cache.put(url, await slimSefariaResponse(res)); } catch (e) { }
+    // Single parasha: one file. Combined: compose from the two single files.
+    async function parashaDatas(i) {
+      if (!P[i].comb) return [await fetchTextFile(SLUGS[i])];
+      const names = P[i].n.split('–').map(x => x.trim());
+      return Promise.all(names.map(n => {
+        const j = P.findIndex(q => !q.comb && q.n === n);
+        return fetchTextFile(SLUGS[j]);
+      }));
     }
-    // One-time cleanup: drop legacy app caches from older SW versions and
-    // rewrite already-cached Sefaria responses in slim form.
+    async function loadParashaTexts(i) {
+      const datas = await parashaDatas(i);
+      return {
+        mk: datas.flatMap(d => d.mk),
+        tg: datas.flatMap(d => d.tg),
+      };
+    }
+    // One-time cleanup: drop legacy app caches and the old external-API cache.
     async function cleanupStorage() {
       if (!('caches' in window)) return;
       try {
-        const keep = ['shnayim-mikra-cache-v28', 'sm-api-cache-v1'];
+        const keep = ['shnayim-mikra-cache-v29', TEXTS_CACHE];
         for (const k of await caches.keys()) if (!keep.includes(k)) await caches.delete(k);
-        if (localStorage.getItem('sm8_cache_slim_v1')) return;
-        const cache = await caches.open('sm-api-cache-v1');
-        for (const req of await cache.keys()) {
-          if (!req.url.includes('sefaria.org/api/')) continue;
-          const res = await cache.match(req);
-          if (res) await cacheSefaria(cache, req.url, res);
-        }
-        localStorage.setItem('sm8_cache_slim_v1', '1');
       } catch (e) { }
     }
     async function refreshOfflineInfo() {
@@ -3176,7 +3195,7 @@
             for (const req of await c.keys()) {
               const res = await c.match(req);
               const size = res ? (await res.blob()).size : 0;
-              if (name === 'sm-api-cache-v1') { texts++; textsBytes += size; }
+              if (name === TEXTS_CACHE) { texts++; textsBytes += size; }
               else appBytes += size;
             }
           }
@@ -3184,19 +3203,19 @@
         const last = parseInt(localStorage.getItem('sm8_offline_last') || '', 10);
         const lastStr = last ? 'הורד לאחרונה: ' + new Date(last).toLocaleDateString('he-IL') : '';
         const parts = [];
-        if (texts) parts.push('טקסטים לאופליין: כ־' + fmtBytes(textsBytes) + ' (' + texts + ' טקסטים)');
+        if (texts) parts.push('טקסטים לאופליין: כ־' + fmtBytes(textsBytes) + ' (' + texts + ' קבצים)');
         else parts.push('לא הורדו טקסטים עדיין');
         if (appBytes) parts.push('האתר והפונטים: כ־' + fmtBytes(appBytes));
         if (lastStr) parts.push(lastStr);
         if (info) info.textContent = parts.join(' · ');
-        if (stat && texts > 50) stat.textContent = 'הורד למכשיר — לשימוש ללא אינטרנט' + (lastStr ? ' · ' + lastStr : '');
+        if (stat && texts >= 54) stat.textContent = 'הורד למכשיר — לשימוש ללא אינטרנט' + (lastStr ? ' · ' + lastStr : '');
       } catch (e) { if (info) info.textContent = 'לא ניתן לבדוק אחסון במכשיר זה'; }
     }
     async function deleteOfflineData() {
       if (!confirm('למחוק את כל הטקסטים שהורדו למכשיר? ההתקדמות וההגדרות יישארו.')) return;
       const btn = document.getElementById('btnDelOffline');
       try {
-        if ('caches' in window) await caches.delete('sm-api-cache-v1');
+        if ('caches' in window) { await caches.delete(TEXTS_CACHE); await caches.delete('sm-api-cache-v1'); for (const k of Object.keys(_textData)) delete _textData[k]; }
         localStorage.removeItem('sm8_offline_version');
         localStorage.removeItem('sm8_offline_last');
         const dl = document.getElementById('btnDlOffline');
@@ -3211,10 +3230,8 @@
     async function checkOfflineStatus() {
       if (!('caches' in window)) return;
       try {
-        const c = await caches.open('sm-api-cache-v1');
-        // Check if at least one parasha URL is cached
-        const testUrl = 'https://www.sefaria.org/api/v3/texts/' + encodeURIComponent(P[0].r) + '?version=primary&fill_in_missing_segments=1';
-        const cached = await c.match(testUrl);
+        const c = await caches.open(TEXTS_CACHE);
+        const cached = await c.match('/texts/' + SLUGS[0] + '.json');
         const btn = document.getElementById('btnDlOffline');
         const stat = document.getElementById('dlStatus');
         if (cached) {
@@ -3245,19 +3262,19 @@
       }
       return -1;
     }
-    // Parasha of the week containing `date`. Explicit y/m/d in the URL and
-    // no-store: the old dateless URL was served forever from the SW cache,
-    // freezing the weekly parasha on the week it was first fetched.
+    // Parasha of the week containing `date`, from the bundled calendar
+    // (/texts/calendar.json: Shabbat date -> slug, diaspora, 2025-2045).
     // Festival weeks (no regular parasha) fall forward to the next regular one.
     async function fetchParashaIdx(date) {
-      for (let w = 0; w <= 3; w++) {
-        const d = new Date(date); d.setDate(d.getDate() + w * 7);
-        const url = 'https://www.sefaria.org/api/calendars?diaspora=1&year=' + d.getFullYear() + '&month=' + (d.getMonth() + 1) + '&day=' + d.getDate();
-        const r = await fetch(url, { cache: 'no-store' });
-        const j = await r.json();
-        const it = j.calendar_items?.find(i => i.title?.en === 'Parashat Hashavua');
-        const f = it ? parashaIdxFromName(it.displayValue?.he || '') : -1;
-        if (f >= 0) return f;
+      const cal = await fetchTextFile('calendar');
+      const d = startOfDay(date);
+      // upcoming Shabbat (today if Saturday)
+      d.setDate(d.getDate() + ((6 - d.getDay() + 7) % 7));
+      for (let w = 0; w <= 4; w++) {
+        const key = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+        const slug = cal[key];
+        if (slug) { const f = SLUGS.indexOf(slug); if (f >= 0) return f; }
+        d.setDate(d.getDate() + 7);
       }
       return -1;
     }
@@ -3386,7 +3403,7 @@
       if (!cache[hI] || !cache[hI].mk) {
         (async () => {
           try {
-            const [mk, tg] = await Promise.all([fetchV(P[hI].r), fetchV('Onkelos ' + P[hI].r)]);
+            const { mk, tg } = await loadParashaTexts(hI);
             cache[hI] = { ...cache[hI], mk, tg };
             
             await loadHaftarot(hI);
@@ -3542,7 +3559,7 @@
       document.getElementById('rContent').innerHTML = '<div class="loading"><div class="spin"></div><span>טוען פרשת ' + P[i].n + '...</span></div>';
       try {
         if (!cache[i] || !cache[i].mk) {
-          const [mk, tg] = await Promise.all([fetchV(P[i].r), fetchV('Onkelos ' + P[i].r)]);
+          const { mk, tg } = await loadParashaTexts(i);
           cache[i] = { ...cache[i], mk, tg };
         }
 
@@ -3560,62 +3577,6 @@
       }
     }
 
-    async function fetchV(ref) {
-      // Support multi-segment refs: "Isaiah 27:6-28:13, 29:22-23" / "Hosea 14:2-10; Micah 7:18-20"
-      const segs = [];
-      let book = '';
-      ref.split(';').forEach(part => {
-        part.split(',').forEach((seg, si) => {
-          seg = seg.trim(); if (!seg) return;
-          const m = seg.match(/^([A-Za-z][A-Za-z\s]*?)\s+(\d+:\d+.*)$/);
-          if (m) { book = m[1].trim(); segs.push(book + ' ' + m[2]); }
-          else segs.push(book + ' ' + seg);
-        });
-      });
-      if (segs.length <= 1) return fetchSingle(ref);
-      const out = [];
-      for (const seg of segs) out.push(...await fetchSingle(seg));
-      return out;
-    }
-    async function fetchSingle(ref) {
-      const url = 'https://www.sefaria.org/api/v3/texts/' + encodeURIComponent(ref) + '?version=primary&fill_in_missing_segments=1';
-      let r;
-      if ('caches' in window) {
-        const cache = await caches.open('sm-api-cache-v1');
-        r = await cache.match(url);
-        if (!r) {
-          r = await fetch(url);
-          if (r.ok) cacheSefaria(cache, url, r);
-        }
-      } else {
-        r = await fetch(url);
-      }
-      if (!r.ok) throw new Error('HTTP ' + r.status);
-      const d = await r.json();
-      const raw = d.versions?.[0]?.text || [];
-      // Sefaria returns nested [[ch1v1,ch1v2,...],[ch2v1,...]] for multi-chapter ranges
-      // or flat [v1,v2,...] for single-chapter
-      // Also store absolute chapter number from the ref
-      const refMatch = ref.match(/(\d+):(\d+)/);
-      const startCh = refMatch ? +refMatch[1] : 1;
-      const startV = refMatch ? +refMatch[2] : 1;
-      const flat = [];
-      if (Array.isArray(raw)) {
-        if (raw.length > 0 && Array.isArray(raw[0])) {
-          raw.forEach((chArr, ci) => {
-            const absCh = startCh + ci;
-            if (Array.isArray(chArr)) {
-              const v0 = (ci === 0 ? startV : 1);
-              const bk = (ref.match(/^([A-Za-z\s]+)/) || [])[1]?.trim() || ''; chArr.forEach((v, vi) => flat.push({ t: typeof v === 'string' ? v : '', ch: absCh, v: v0 + vi, b: bk }));
-            }
-          });
-        } else {
-          const bk2 = (ref.match(/^([A-Za-z\s]+)/) || [])[1]?.trim() || ''; raw.forEach((v, vi) => flat.push({ t: typeof v === 'string' ? v : '', ch: startCh, v: startV + vi, b: bk2 }));
-        }
-      }
-      return flat;
-    }
-
     async function downloadAllOffline(btnId = 'btnDlOffline', statId = 'dlStatus') {
       if (!('caches' in window)) {
         alert('הדפדפן שלך לא תומך בשמירה לאופליין.');
@@ -3630,28 +3591,13 @@
 
       try {
         try {
-          const core = await caches.open('shnayim-mikra-cache-v28');
+        const core = await caches.open('shnayim-mikra-cache-v29');
           await core.addAll(['/', '/index.html', '/fonts.css?v=5', '/manifest.json', '/robots.txt', '/sitemap.xml']);
         } catch (e) { console.error('core cache failed', e); }
-        const cache = await caches.open('sm-api-cache-v1');
-        let urlsToFetch = [];
-        for (let i = 0; i < P.length; i++) {
-          urlsToFetch.push('https://www.sefaria.org/api/v3/texts/' + encodeURIComponent(P[i].r) + '?version=primary&fill_in_missing_segments=1');
-          urlsToFetch.push('https://www.sefaria.org/api/v3/texts/' + encodeURIComponent('Onkelos ' + P[i].r) + '?version=primary&fill_in_missing_segments=1');
-          const hRefs = new Set();
-          const hNames = P[i].comb ? P[i].n.split('–').map(x => x.trim()) : [P[i].n];
-          for (const nu of ['chabad', 'ashkenazi', 'sephardi']) for (const hn of hNames) { const r = HNUS[nu][hn] || HNUS.ashkenazi[hn]; if (r) hRefs.add(r); }
-          hRefs.forEach(r => {
-            // fetch each segment separately (same URLs fetchV requests)
-            let bk = '';
-            r.split(';').forEach(part => part.split(',').forEach(seg => {
-              seg = seg.trim(); const m = seg.match(/^([A-Za-z][A-Za-z\s]*?)\s+(\d+:\d+.*)$/);
-              const full = m ? (bk = m[1].trim()) + ' ' + m[2] : bk + ' ' + seg;
-              urlsToFetch.push('https://www.sefaria.org/api/v3/texts/' + encodeURIComponent(full) + '?version=primary&fill_in_missing_segments=1');
-            }));
-          });
-        }
-
+        const cache = await caches.open(TEXTS_CACHE);
+        // 54 single-parasha files (combined compose from them) + calendar
+        let urlsToFetch = P.map((p, i) => p.comb ? null : '/texts/' + SLUGS[i] + '.json').filter(Boolean);
+        urlsToFetch.push('/texts/calendar.json');
         urlsToFetch = [...new Set(urlsToFetch)];
         let done = 0;
         // Batch requests to prevent overwhelming the network/API
@@ -3662,7 +3608,7 @@
             if (!cached) {
               try {
                 const res = await fetch(u);
-                if (res.ok) await cacheSefaria(cache, u, res);
+                if (res.ok) await cache.put(u, res);
               } catch (e) { console.error('Failed offline fetch', u); }
             }
             done++;
@@ -3691,7 +3637,7 @@
 
 
     // גרסת תוכן האופליין — להעלות בכל פעם שנוסף תוכן להורדה למכשיר
-    const OFFLINE_VERSION = 2;
+    const OFFLINE_VERSION = 3;
 
     async function checkOfflineUpdate() {
       try {
@@ -3702,11 +3648,12 @@
         let stored = parseInt(localStorage.getItem('sm8_offline_version') || '', 10);
         if (isNaN(stored)) {
           // הורידו לפני שהייתה מעקב גרסאות? בודקים אם יש טקסטים במטמון
-          if (!('caches' in window) || !(await caches.has('sm-api-cache-v1'))) return;
-          const c = await caches.open('sm-api-cache-v1');
+          if (!('caches' in window)) return;
+          const hasOld = await caches.has('sm-api-cache-v1');
+          const c = await caches.open(TEXTS_CACHE);
           const keys = await c.keys();
-          if (keys.length < 50) return; // לא הורידו את הכול בעבר
-          stored = 1;
+          if (!hasOld && keys.length < 50) return; // לא הורידו את הכול בעבר
+          stored = hasOld ? 2 : 1;
         }
         if (stored >= OFFLINE_VERSION) return;
         const dis = JSON.parse(localStorage.getItem('sm8_offline_update_dismissed') || 'null');
