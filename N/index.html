@@ -14,13 +14,13 @@
   <meta name="application-name" content="שנים מקרא">
   <meta name="theme-color" content="#070707">
   <!-- PWA Manifest -->
-  <link rel="manifest" href="manifest.json">
-  <link rel="stylesheet" href="fonts.css?v=5">
+  <link rel="manifest" href="/manifest.json">
+  <link rel="stylesheet" href="/fonts.css?v=5">
   <!-- Service Worker for PWA -->
   <script>
     if ('serviceWorker' in navigator) {
       window.addEventListener('load', () => {
-        navigator.serviceWorker.register('./sw.js')
+        navigator.serviceWorker.register('/sw.js')
           .then(registration => console.log('SW registered'))
           .catch(err => console.log('SW registration failed'));
       });
@@ -29,8 +29,8 @@
   <!-- Prevent zoom on input focus -->
   <meta name="viewport"
     content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-  <link rel="icon" type="image/png" href="לוגו שנים מקרא.png">
-  <link rel="apple-touch-icon" href="לוגו שנים מקרא.png">
+  <link rel="icon" type="image/png" href="/לוגו שנים מקרא.png">
+  <link rel="apple-touch-icon" href="/לוגו שנים מקרא.png">
   <title>שניים מקרא ואחד תרגום | שנים מקרא – לימוד שבועי של פרשת השבוע</title>
   <meta name="description" content="שניים מקרא ואחד תרגום (שנים מקרא) – לימוד שבועי של פרשת השבוע: קריאת הפרשה פעמיים ותרגום אונקלוס פעם אחת, עם הלכות והסברים.">
   <link rel="canonical" href="https://shnayim-mikra.web.app/">
@@ -2014,7 +2014,7 @@
   <script>
     if ('serviceWorker' in navigator) {
       window.addEventListener('load', () => {
-        navigator.serviceWorker.register('sw.js').catch(err => console.error('SW registration failed:', err));
+        navigator.serviceWorker.register('/sw.js').catch(err => console.error('SW registration failed:', err));
       });
     }
   </script>
@@ -2604,7 +2604,23 @@
 
 
     const SLUGS = ['bereshit', 'noach', 'lech-lecha', 'vayera', 'chayei-sara', 'toldot', 'vayetzei', 'vayishlach', 'vayeshev', 'miketz', 'vayigash', 'vayechi', 'shemot', 'vaera', 'bo', 'beshalach', 'yitro', 'mishpatim', 'terumah', 'tetzaveh', 'ki-tisa', 'vayakhel', 'pekudei', 'vayikra', 'tzav', 'shmini', 'tazria', 'metzora', 'acharei-mot', 'kedoshim', 'emor', 'behar', 'bechukotai', 'bamidbar', 'naso', 'behaalotcha', 'shlach', 'korach', 'chukat', 'balak', 'pinchas', 'matot', 'masei', 'devarim', 'vaetchanan', 'ekev', 'reeh', 'shoftim', 'ki-teitzei', 'ki-tavo', 'nitzavim', 'vayelech', 'haazinu', 'vezot-haberacha'];
-    function parashaUrl(i) { return 'https://shnayim-mikra.web.app/parasha/' + SLUGS[i] + '.html'; }
+    function parashaUrl(i) { return 'https://shnayim-mikra.web.app/parasha/' + SLUGS[i]; }
+    function parashaPath(i) { return '/parasha/' + SLUGS[i]; }
+    function slugFromPath() { const m = location.pathname.match(/^\/parasha\/([a-z-]+?)(?:\.html)?\/?$/); return m ? SLUGS.indexOf(m[1]) : -1; }
+    function setMeta(i) {
+      const home = i == null || i < 0;
+      const title = home ? 'שניים מקרא ואחד תרגום | שנים מקרא – לימוד שבועי של פרשת השבוע' : 'שניים מקרא פרשת ' + P[i].n + ' | שנים מקרא ואחד תרגום';
+      const desc = home ? 'שניים מקרא ואחד תרגום (שנים מקרא) – לימוד שבועי של פרשת השבוע: קריאת הפרשה פעמיים ותרגום אונקלוס פעם אחת, עם הלכות והסברים.' : 'שניים מקרא ואחד תרגום לפרשת ' + P[i].n + ' (ספר ' + P[i].b + ', פרקים ' + P[i].ch + '): קריאת הפרשה פעמיים ותרגום אונקלוס פעם אחת, עם ניקוד וטעמי המקרא.';
+      const url = home ? 'https://shnayim-mikra.web.app/' : parashaUrl(i);
+      document.title = title;
+      const set = (sel, attr, val) => { const el = document.querySelector(sel); if (el) el.setAttribute(attr, val); };
+      set('meta[name="description"]', 'content', desc);
+      set('link[rel="canonical"]', 'href', url);
+      set('meta[property="og:title"]', 'content', home ? 'שניים מקרא ואחד תרגום' : 'שניים מקרא פרשת ' + P[i].n);
+      set('meta[property="og:description"]', 'content', desc);
+      set('meta[property="og:url"]', 'content', url);
+    }
+    function pushPath(path, i) { try { if (location.pathname !== path) history.pushState({ parasha: i }, '', path); } catch (e) { } }
     async function shareParasha() {
       const i = (rI >= 0 && document.getElementById('vRead').style.display !== 'none') ? rI : hI;
       const text = 'שניים מקרא פרשת ' + P[i].n + ' – קראו שנים מקרא ואחד תרגום:';
@@ -2682,20 +2698,31 @@
       } catch (e) { return ''; }
     }
 
+    window.addEventListener('popstate', () => {
+      const pi = slugFromPath();
+      if (pi >= 0) { hI = pi; sv(); updHome(); openReadAt(0, { push: false }); }
+      else goHome({ push: false });
+    });
+
     // ── INIT ──
     function init() {
       ld();
       let _openRead = false;
       try {
-        const q = new URLSearchParams(location.search);
-        const slug = q.get('parasha');
-        if (slug) { const idx = SLUGS.indexOf(slug); if (idx >= 0) { hI = idx; _openRead = q.get('read') === '1'; } }
+        const pi = slugFromPath();
+        if (pi >= 0) { hI = pi; _openRead = true; }
+        else {
+          const q = new URLSearchParams(location.search);
+          const slug = q.get('parasha');
+          if (slug) { const idx = SLUGS.indexOf(slug); if (idx >= 0) { hI = idx; _openRead = q.get('read') === '1'; } }
+        }
       } catch (e) { }
       applyThm(); applyFnt(); applyReadFnt(); applyAlign();
       document.getElementById('heDate').textContent = mkDate();
       updHome(); buildGrid(null);
       fetchCal();
-      if (_openRead) openReadAt(0);
+      if (_openRead) { openReadAt(0, { push: false }); try { history.replaceState({ parasha: hI }, '', parashaPath(hI)); } catch (e) { } }
+      else setMeta(null);
       setTimeout(checkWelcome, 500);
       checkOfflineStatus();
     }
@@ -2847,7 +2874,9 @@
       }
     }
 
-    function goHome() {
+    function goHome(opts) {
+      if (!opts || opts.push !== false) pushPath('/', null);
+      setMeta(null);
       document.getElementById('vRead').style.display = 'none';
       document.getElementById('vHome').style.display = 'block';
       document.body.classList.remove('inRead', 'showHdr');
@@ -2901,8 +2930,10 @@
       _startAtNext = ds.size > 0;
       openReadAt(0);
     }
-    function openReadAt(gi) {
+    function openReadAt(gi, opts) {
       rI = hI;
+      if (!opts || opts.push !== false) pushPath(parashaPath(rI), rI);
+      setMeta(rI);
       document.getElementById('vHome').style.display = 'none';
       document.getElementById('vRead').style.display = 'block';
       document.body.classList.add('inRead', 'showHdr');

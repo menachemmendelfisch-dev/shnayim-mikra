@@ -5,6 +5,19 @@
       "firebase.json",
       "**/.*",
       "**/node_modules/**"
+    ],
+    "redirects": [
+      {
+        "source": "/parasha/:slug.html",
+        "destination": "/parasha/:slug",
+        "type": 301
+      }
+    ],
+    "rewrites": [
+      {
+        "source": "/parasha/**",
+        "destination": "/index.html"
+      }
     ]
   }
 }
