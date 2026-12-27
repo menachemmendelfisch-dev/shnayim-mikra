@@ -1829,12 +1829,27 @@
     }
 
 
-    .sync-box{border:1px solid rgba(212,175,55,.35);border-radius:var(--r);padding:.8rem .9rem;margin:.4rem 0 .6rem;background:rgba(212,175,55,.05)}
-    .sync-input{width:100%;box-sizing:border-box;padding:.6rem .8rem;border-radius:999px;border:1px solid rgba(212,175,55,.4);background:transparent;color:inherit;font-family:'Heebo',sans-serif;font-size:.85rem;margin:.35rem 0;text-align:center}
-    .sync-code{font-size:1.15rem;font-weight:800;letter-spacing:.15em;text-align:center;color:var(--g,#d4af37)}
-    .sync-msg{font-size:.75rem;line-height:1.6;margin-top:.4rem}
-    .sync-row{display:flex;gap:.5rem;flex-wrap:wrap}
-    .sync-row .pb{flex:1;width:auto}
+    .sync-box{border:1px solid rgba(212,175,55,.35);border-radius:var(--r);padding:1rem;margin:.5rem 0 .6rem;background:rgba(212,175,55,.05)}
+    .sync-input{width:100%;box-sizing:border-box;padding:.7rem .9rem;border-radius:999px;border:1px solid rgba(212,175,55,.4);background:transparent;color:inherit;font-family:'Heebo',sans-serif;font-size:.9rem;margin:.35rem 0;text-align:center;min-height:44px}
+    .sync-input:focus{outline:2px solid rgba(212,175,55,.55);outline-offset:1px}
+    .sync-msg{font-size:.78rem;line-height:1.6;margin-top:.5rem;text-align:center}
+    .sync-row{display:flex;gap:.5rem}
+    .sync-row .pb{flex:1;width:auto;min-width:0}
+    .sync-divider{display:flex;align-items:center;gap:.7rem;margin:1rem 0 .3rem;font-size:.75rem;opacity:.75}
+    .sync-divider::before,.sync-divider::after{content:'';flex:1;border-top:1px solid rgba(212,175,55,.3)}
+    .sync-user{text-align:center;margin-bottom:.2rem}
+    .sync-email{font-size:1rem;font-weight:800;direction:ltr;word-break:break-all;line-height:1.4}
+    .sync-status{font-size:.78rem;opacity:.8;margin-top:.15rem}
+    .sync-status::before{content:'';display:inline-block;width:.5rem;height:.5rem;border-radius:50%;background:#4caf7d;margin-inline-end:.4rem;vertical-align:middle}
+    .sync-codebox{border:1.5px dashed rgba(212,175,55,.6);border-radius:var(--r);padding:.9rem .8rem .8rem;margin:.7rem 0 .2rem;text-align:center;background:rgba(212,175,55,.07)}
+    .sync-code-label{font-size:.78rem;font-weight:700;opacity:.85}
+    .sync-code{font-size:2.1rem;font-weight:800;letter-spacing:.35em;text-indent:.35em;text-align:center;color:var(--g,#d4af37);direction:ltr;line-height:1.25;margin:.15rem 0}
+    .sync-code-meta{font-size:.75rem;opacity:.8;line-height:1.6}
+    .sync-copy{margin-top:.6rem}
+    .sync-danger{font-size:.78rem;padding:.5rem .9rem;opacity:.9}
+    .pb:disabled{opacity:.6;cursor:wait;transform:none}
+    .sync-spin{display:inline-block;width:.85em;height:.85em;border:2px solid currentColor;border-top-color:transparent;border-radius:50%;vertical-align:-.12em;margin-inline-end:.45em;animation:syncspin .7s linear infinite}
+    @keyframes syncspin{to{transform:rotate(360deg)}}
     footer {
       text-align: center;
       padding: 1.4rem;
@@ -2298,18 +2313,29 @@
         <div id="syncSignedOut">
           <input class="sync-input" id="syncEmail" type="email" dir="ltr" placeholder="כתובת מייל" autocomplete="email">
           <button class="pb pb-p" onclick="syncSendLink()">שלח קישור התחברות למייל</button>
-          <div class="ss" style="margin-top:.6rem">מכשיר בלי מייל מחובר (למשל האפליקציה)? הזינו קוד צימוד שנוצר במכשיר מחובר:</div>
-          <input class="sync-input" id="pairCodeIn" type="text" inputmode="numeric" maxlength="6" dir="ltr" placeholder="קוד צימוד — 6 ספרות">
+          <div class="sync-divider">או חיבור עם קוד צימוד</div>
+          <div class="ss" style="text-align:center">מכשיר בלי מייל מחובר (למשל האפליקציה)? הזינו קוד צימוד שנוצר במכשיר מחובר:</div>
+          <input class="sync-input" id="pairCodeIn" type="text" inputmode="numeric" maxlength="6" dir="ltr" placeholder="קוד צימוד — 6 ספרות" style="letter-spacing:.3em;font-weight:700">
           <button class="pb" onclick="syncJoinWithCode()">חבר מכשיר עם קוד</button>
         </div>
         <div id="syncSignedIn" style="display:none">
-          <div class="sl" id="syncUserEmail"></div>
-          <div class="ss" id="syncStatus">הסנכרון פעיל</div>
-          <button class="pb pb-p" onclick="syncGeneratePairCode()">ייצר קוד צימוד למכשיר נוסף</button>
-          <div class="sync-code" id="pairCodeOut"></div>
+          <div class="sync-user">
+            <div class="sync-email" id="syncUserEmail"></div>
+            <div class="sync-status" id="syncStatus">הסנכרון פעיל</div>
+          </div>
+          <div class="sync-row">
+            <button class="pb pb-p" id="syncNowBtn" onclick="syncNow()">סנכרון עכשיו</button>
+            <button class="pb" onclick="syncGeneratePairCode()">ייצר קוד צימוד למכשיר נוסף</button>
+          </div>
+          <div class="sync-codebox" id="pairCodeBox" style="display:none">
+            <div class="sync-code-label">קוד צימוד למכשיר נוסף</div>
+            <div class="sync-code" id="pairCodeOut" dir="ltr"></div>
+            <div class="sync-code-meta" id="pairCodeMeta"></div>
+            <button class="pb pb-p sync-copy" id="pairCopyBtn" onclick="syncCopyPairCode()">העתקת הקוד</button>
+          </div>
           <div class="sync-row">
             <button class="pb" onclick="syncSignOut()">התנתק</button>
-            <button class="pb pb-d" onclick="syncDeleteAccount()">מחק חשבון ונתונים בענן</button>
+            <button class="pb pb-d sync-danger" onclick="syncDeleteAccount()">מחק חשבון ונתונים בענן</button>
           </div>
         </div>
         <div class="sync-msg" id="syncMsg" role="status" aria-live="polite"></div>
@@ -3959,7 +3985,7 @@
     const FB_CONFIG = { apiKey: "AIzaSyBWyxQ2KMpVD_KtnaeBa86I_iBjf2yJroU", authDomain: "shnayim-mikra.firebaseapp.com", projectId: "shnayim-mikra", storageBucket: "shnayim-mikra.firebasestorage.app", messagingSenderId: "89633966778", appId: "1:89633966778:web:1138eec4c3696c90731083" };
     const FB_VER = '10.14.1';
     let _fb = null, _fbLoading = null, _syncUser = null, _syncId = localStorage.getItem('sm8_sync_id') || null;
-    let _syncUnsub = null, _syncPushTimer = null, _applyingRemote = false, _lastSyncedAt = null, _pairTimer = null;
+    let _syncUnsub = null, _syncPushTimer = null, _applyingRemote = false, _lastSyncedAt = null, _pairTimer = null, _pairCode = null;
     function syncMsg(m, isErr) { const e = document.getElementById('syncMsg'); if (e) { e.textContent = m || ''; e.style.color = isErr ? 'var(--rd)' : ''; } }
     async function loadFirebase() {
       if (_fb) return _fb;
@@ -4101,13 +4127,47 @@
           }
         }
         if (!code) { syncMsg('יצירת הקוד נכשלה, נסו שוב', true); return; }
-        const el = document.getElementById('pairCodeOut');
-        if (el) {
+        _pairCode = code;
+        const box = document.getElementById('pairCodeBox'), el = document.getElementById('pairCodeOut'), meta = document.getElementById('pairCodeMeta'), copyBtn = document.getElementById('pairCopyBtn');
+        if (box && el && meta) {
+          box.style.display = ''; el.textContent = code;
+          if (copyBtn) copyBtn.style.display = '';
           let left = 600;
-          const tick = () => { el.textContent = 'קוד צימוד: ' + code + ' (תקף עוד ' + Math.floor(left / 60) + ':' + String(left % 60).padStart(2, '0') + ') — הזינו אותו במכשיר השני, בהגדרות ← אזור אישי.'; if (--left < 0) { clearInterval(_pairTimer); el.textContent = 'הקוד פג. אפשר לייצר קוד חדש.'; } };
+          const tick = () => {
+            if (left < 0) { clearInterval(_pairTimer); _pairCode = null; el.textContent = '······'; meta.textContent = 'הקוד פג. אפשר לייצר קוד חדש.'; if (copyBtn) copyBtn.style.display = 'none'; return; }
+            meta.textContent = 'תקף עוד ' + Math.floor(left / 60) + ':' + String(left % 60).padStart(2, '0') + ' — הזינו אותו במכשיר השני, בהגדרות ← אזור אישי.';
+            left--;
+          };
           clearInterval(_pairTimer); tick(); _pairTimer = setInterval(tick, 1000);
         }
       } catch (e) { syncMsg('יצירת הקוד נכשלה. בדקו חיבור לאינטרנט.', true); }
+    }
+    async function syncCopyPairCode() {
+      if (!_pairCode) { syncMsg('אין קוד תקף להעתקה. ייצרו קוד חדש.', true); return; }
+      try { await navigator.clipboard.writeText(_pairCode); showShareToast('הקוד הועתק'); }
+      catch (e) {
+        const ta = document.createElement('textarea'); ta.value = _pairCode; ta.style.position = 'fixed'; ta.style.opacity = '0';
+        document.body.appendChild(ta); ta.select();
+        try { document.execCommand('copy'); showShareToast('הקוד הועתק'); }
+        catch (e2) { showShareToast(_pairCode); }
+        ta.remove();
+      }
+    }
+    async function syncNow() {
+      const btn = document.getElementById('syncNowBtn');
+      if (btn) { btn.disabled = true; btn.innerHTML = '<span class="sync-spin"></span>מסנכרן…'; }
+      try {
+        await loadFirebase();
+        if (!_syncUser || !_syncId) throw new Error('not signed in');
+        await syncPullAndMerge();
+        _lastSyncedAt = new Date(); renderSyncArea();
+        showShareToast('הסנכרון הושלם');
+      } catch (e) {
+        console.warn('sync now failed', e);
+        syncMsg('הסנכרון נכשל. בדקו חיבור לאינטרנט ונסו שוב.', true);
+      } finally {
+        if (btn) { btn.disabled = false; btn.textContent = 'סנכרון עכשיו'; }
+      }
     }
     async function syncJoinWithCode() {
       const inp = document.getElementById('pairCodeIn');
