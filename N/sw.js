@@ -1,50 +1,73 @@
 // Service Worker for Shnayim Mikra PWA
-const CACHE_NAME = 'shnayim-mikra-cache-v3';
+const CACHE_NAME = 'shnayim-mikra-cache-v4';
 const CORE_ASSETS = [
   '/',
-  'shnayim-mikra_2.html',
-  // Add any additional static assets (CSS, fonts, images) here
+  '/index.html',
+  '/fonts.css?v=5',
+  '/manifest.json',
+  '/robots.txt',
+  '/sitemap.xml',
+  '/%D7%9C%D7%95%D7%92%D7%95%20%D7%A9%D7%A0%D7%99%D7%9D%20%D7%9E%D7%A7%D7%A8%D7%90.png'
 ];
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
-    caches.open(CACHE_NAME).then((cache) => cache.addAll(CORE_ASSETS))
+    caches.open(CACHE_NAME)
+      .then((cache) => cache.addAll(CORE_ASSETS))
+      .catch((err) => console.error('core cache failed', err))
   );
   self.skipWaiting();
 });
 
 self.addEventListener('activate', (event) => {
   event.waitUntil(
-    caches.keys().then((keyList) => {
-      return Promise.all(
-        keyList.map((key) => {
-          if (key !== CACHE_NAME) {
-            return caches.delete(key);
-          }
-        })
-      );
-    })
+    caches.keys().then((keyList) => Promise.all(
+      keyList.map((key) => {
+        // keep the Sefaria API offline cache; drop old app caches
+        if (key !== CACHE_NAME && key !== 'sm-api-cache-v1') return caches.delete(key);
+      })
+    ))
   );
   self.clients.claim();
 });
 
 self.addEventListener('fetch', (event) => {
   const { request } = event;
-  // For navigation requests (HTML pages), serve cached page if offline
+  if (request.method !== 'GET') return;
+  const url = new URL(request.url);
+
+  // Navigation: network first, fall back to cached app shell offline
   if (request.mode === 'navigate') {
     event.respondWith(
-      fetch(request).catch(() => caches.match('shnayim-mikra_2.html'))
+      fetch(request).catch(async () =>
+        (await caches.match(request)) ||
+        (await caches.match('/index.html')) ||
+        (await caches.match('/')))
     );
     return;
   }
-  // For other assets, try cache first, then network
+
+  // Same-origin assets (incl. fonts.css): stale-while-revalidate
+  if (url.origin === self.location.origin) {
+    event.respondWith(
+      caches.open(CACHE_NAME).then(async (cache) => {
+        const cached = await cache.match(request);
+        const network = fetch(request).then((response) => {
+          if (response && response.ok) cache.put(request, response.clone());
+          return response;
+        }).catch(() => cached);
+        return cached || network;
+      })
+    );
+    return;
+  }
+
+  // Cross-origin (Sefaria API etc.): cache first, then network
   event.respondWith(
-    caches.match(request).then((cached) => {
-      return cached || fetch(request).then((response) => {
-        const responseClone = response.clone();
-        caches.open(CACHE_NAME).then((cache) => cache.put(request, responseClone));
-        return response;
-      });
-    })
+    caches.match(request).then((cached) => cached || fetch(request).then((response) => {
+      const clone = response.clone();
+      caches.open('sm-api-cache-v1').then((cache) => cache.put(request, clone));
+      return response;
+    }))
   );
 });
