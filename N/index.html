@@ -2930,7 +2930,38 @@
       const names = P[i].comb ? P[i].n.split('–').map(x => x.trim()) : [P[i].n];
       return names.map(n => ({ name: n, ref: haftRefByName(n) })).filter(h => h.ref);
     }
+    async function specialHaftarah(i) {
+      // Special Shabbatot (Arba Parshiyot, Rosh Chodesh, Chanukah, Shuva,
+      // HaGadol...) override the regular haftarah — but only when the
+      // displayed week is that Shabbat, not when browsing another parasha.
+      try {
+        const d = startOfDay(viewDate);
+        d.setDate(d.getDate() + ((6 - d.getDay() + 7) % 7));
+        const key = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+        const cal = await fetchTextFile('calendar');
+        if (cal[key] !== SLUGS[i]) return null;
+        const sp = await fetchTextFile('special-haftarot');
+        const sk = sp.byDate && sp.byDate[key];
+        if (!sk) return null;
+        const spec = sp.specials && sp.specials[sk];
+        if (!spec || spec.parashaWeek === false) return null;
+        const entry = spec.haft && (spec.haft[cfg.nusach] || spec.haft.ashkenazi);
+        if (!entry || !entry.verses?.length) return null;
+        const bookEn = (entry.ref.match(/^([A-Za-z\s]+)/) || [])[1]?.trim() || '';
+        return { name: spec.title, ref: entry.ref, book: BOOK_NAMES_HE[bookEn] || bookEn, verses: entry.verses, special: true };
+      } catch (e) { return null; }
+    }
     async function loadHaftarot(i) {
+      const spec = await specialHaftarah(i);
+      if (spec) {
+        cache[i] = cache[i] || {};
+        cache[i].haftarot = [spec];
+        cache[i].haftara = spec.verses;
+        cache[i].haftaraRef = spec.ref;
+        cache[i].haftaraBook = spec.book;
+        cache[i].haftaraNusach = cfg.nusach;
+        return;
+      }
       const list = haftList(i);
       const out = [];
       const datas = await parashaDatas(i);
@@ -3807,6 +3838,7 @@
         // 54 single-parasha files (combined compose from them) + calendar
         let urlsToFetch = P.map((p, i) => p.comb ? null : '/texts/' + SLUGS[i] + '.json').filter(Boolean);
         urlsToFetch.push('/texts/calendar.json');
+        urlsToFetch.push('/texts/special-haftarot.json');
         urlsToFetch = [...new Set(urlsToFetch)];
         let done = 0;
         // Batch requests to prevent overwhelming the network/API
@@ -3846,7 +3878,7 @@
 
 
     // גרסת תוכן האופליין — להעלות בכל פעם שנוסף תוכן להורדה למכשיר
-    const OFFLINE_VERSION = 3;
+    const OFFLINE_VERSION = 4;
 
     async function checkOfflineUpdate() {
       try {
@@ -4619,7 +4651,7 @@
       <p><strong>סימון עליה שלמה</strong><br>
       בכותרת כל עליה יש כפתור עגול לסימון כל העליה. לחץ עליו כדי לסמן את כל הפסוקים בעליה הזו בבת אחת.</p>
       <p><strong>הפטרה</strong><br>
-      ההפטרה מוצגת כעליה 8, באותו מבנה כמו העליות הרגילות, וניתן לסמן אותה באותו אופן. ההפטרה נקבעת לפי הנוסח שנבחר בהגדרות (חב"ד, אשכנזי או ספרדי). בפרשיות מחוברות מוצגות שתי ההפטרות — של שתי הפרשיות.</p>
+      ההפטרה מוצגת כעליה 8, באותו מבנה כמו העליות הרגילות, וניתן לסמן אותה באותו אופן. ההפטרה נקבעת לפי הנוסח שנבחר בהגדרות (חב"ד, אשכנזי או ספרדי). בפרשיות מחוברות מוצגות שתי ההפטרות — של שתי הפרשיות. בשבתות מיוחדות — ארבע פרשיות, ראש חודש, מחר חודש, חנוכה, שבת שובה ושבת הגדול — ההפטרה מתחלפת אוטומטית להפטרת אותה שבת לפי התאריך המוצג.</p>
       <p><strong>סווייפ (Swipe)</strong><br>
       ניתן לסמן פסוק על ידי החלקה לימין (סימון) או לשמאל (ביטול סימון). זה עובד הן בטלפון והן במחשב עם עכבר.</p>
       <p><strong>התקדמות</strong><br>
