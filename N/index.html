@@ -1989,7 +1989,10 @@
       border-color: var(--bd2) !important;
       transform: translateY(-1px)
     }
-  </style>
+  
+    .tg.fonts-tg { flex-wrap: wrap; justify-content: flex-start; max-width: 76%; border-radius: 22px; }
+    .tg.fonts-tg .to { white-space: nowrap; }
+</style>
   <script>
     if ('serviceWorker' in navigator) {
       window.addEventListener('load', () => {
@@ -3563,9 +3566,9 @@
       const showExtraFonts = !cfg.taamim;
       document.getElementById('tPFB').style.display = showExtraFonts ? '' : 'none';
       document.getElementById('tPFRL').style.display = showExtraFonts ? '' : 'none';
-      document.getElementById('tPFFR').style.display = showExtraFonts ? '' : 'none';
-      document.getElementById('tPFAK').style.display = showExtraFonts ? '' : 'none';
-      document.getElementById('tPFHD').style.display = showExtraFonts ? '' : 'none';
+      document.getElementById('tPFFR').style.display = '';
+      document.getElementById('tPFAK').style.display = '';
+      document.getElementById('tPFHD').style.display = '';
     }
     function t(id, on) { document.getElementById(id)?.classList.toggle('on', on); }
     function sc(k, v) { cfg[k] = v; sv(); syncUI(); if (k === 'hd' && rI >= 0 && cache[rI]) renderRead(rI, 0); }
