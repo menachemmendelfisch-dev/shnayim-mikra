@@ -2082,7 +2082,16 @@
     /* settings sections */
     .set-sec{border:1px solid rgba(212,175,55,.28);border-radius:16px;padding:.35rem 1rem .8rem;margin:0 0 .9rem;background:rgba(212,175,55,.04)}
     body.lgt .set-sec{background:rgba(255,255,255,.55);border-color:rgba(160,125,30,.3)}
-    .set-sec-t{font-size:.78rem;font-weight:900;color:var(--ac);letter-spacing:.04em;padding:.75rem 0 .1rem}
+    .set-sec-t{font-size:.85rem;font-weight:900;color:var(--ac);letter-spacing:.04em}
+    .set-sec-h{display:flex;align-items:center;justify-content:space-between;width:100%;background:none;border:none;cursor:pointer;padding:.8rem 0 .45rem;min-height:48px;font-family:inherit;text-align:right;color:inherit}
+    .set-sec-h:active{opacity:.75}
+    .set-sec-chev{flex:none;width:9px;height:9px;border-inline-end:2.5px solid var(--ac);border-bottom:2.5px solid var(--ac);transform:rotate(45deg);transition:transform .3s ease;margin-inline-end:.35rem}
+    .set-sec.closed .set-sec-chev{transform:rotate(-45deg)}
+    .set-sec-body{display:grid;grid-template-rows:1fr;transition:grid-template-rows .32s ease,opacity .25s ease;opacity:1}
+    .set-sec.closed .set-sec-body{grid-template-rows:0fr;opacity:0}
+    .set-sec-inner{overflow:hidden;min-height:0}
+    .set-sec.closed{padding-bottom:.3rem}
+    @media (prefers-reduced-motion:reduce){.set-sec-body,.set-sec-chev{transition:none}}
     .set-sec .sr:last-child{border-bottom:none}
     .read-preview{border:1px dashed rgba(212,175,55,.45);border-radius:14px;padding:.8rem .9rem;margin:.6rem 0 .2rem;text-align:center;background:rgba(212,175,55,.06)}
     .read-preview .rp-label{font-size:.68rem;font-weight:800;opacity:.7;margin-bottom:.25rem;font-family:'Heebo',sans-serif}
@@ -2337,8 +2346,9 @@
     <div class="phnd"></div>
     <div class="pttl">הגדרות</div>
 
-    <div class="set-sec">
-      <div class="set-sec-t">חשבון וסנכרון</div>
+    <div class="set-sec open" data-set-sec="account">
+      <button type="button" class="set-sec-h" aria-expanded="true" aria-controls="setBody-account" onclick="toggleSetSec('account')"><span class="set-sec-t">חשבון וסנכרון</span><span class="set-sec-chev" aria-hidden="true"></span></button>
+      <div class="set-sec-body" id="setBody-account"><div class="set-sec-inner">
     <div class="sr" style="display:block;border-bottom:none;padding-top:.3rem">
       <div class="sl">אזור אישי — סנכרון בין מכשירים</div>
       <div class="ss">הסנכרון אופציונלי: האתר עובד מלא גם בלי חשבון ובלי אינטרנט. התחברות שומרת גיבוי בענן של ההתקדמות וההגדרות ומסנכרנת בין מכשירים.</div>
@@ -2384,9 +2394,10 @@
         <div class="sync-msg" id="syncMsg" role="status" aria-live="polite"></div>
       </div>
     </div>
-    </div>
-    <div class="set-sec">
-      <div class="set-sec-t">תצוגה</div>
+    </div></div></div>
+    <div class="set-sec closed" data-set-sec="display">
+      <button type="button" class="set-sec-h" aria-expanded="false" aria-controls="setBody-display" onclick="toggleSetSec('display')"><span class="set-sec-t">תצוגה</span><span class="set-sec-chev" aria-hidden="true"></span></button>
+      <div class="set-sec-body" id="setBody-display" inert><div class="set-sec-inner">
     <div class="sr">
       <div>
         <div class="sl">מצב</div>
@@ -2415,9 +2426,10 @@
         <button class="to on" id="tHN" onclick="sc('hd',false)">הצג</button>
       </div>
     </div>
-    </div>
-    <div class="set-sec">
-      <div class="set-sec-t">קריאה</div>
+    </div></div></div>
+    <div class="set-sec closed" data-set-sec="reading">
+      <button type="button" class="set-sec-h" aria-expanded="false" aria-controls="setBody-reading" onclick="toggleSetSec('reading')"><span class="set-sec-t">קריאה</span><span class="set-sec-chev" aria-hidden="true"></span></button>
+      <div class="set-sec-body" id="setBody-reading" inert><div class="set-sec-inner">
       <div class="read-preview">
         <div class="rp-label">תצוגה מקדימה</div>
         <div class="rp-verse" id="readPreview"></div>
@@ -2469,9 +2481,10 @@
         <button class="to on" id="tAJ" onclick="setAlign('justify')">מיושר</button>
       </div>
     </div>
-    </div>
-    <div class="set-sec">
-      <div class="set-sec-t">אופליין</div>
+    </div></div></div>
+    <div class="set-sec closed" data-set-sec="offline">
+      <button type="button" class="set-sec-h" aria-expanded="false" aria-controls="setBody-offline" onclick="toggleSetSec('offline')"><span class="set-sec-t">אופליין</span><span class="set-sec-chev" aria-hidden="true"></span></button>
+      <div class="set-sec-body" id="setBody-offline" inert><div class="set-sec-inner">
     <div class="sr">
       <div>
         <div class="sl">הורדה למכשיר (כ-8MB)</div>
@@ -2482,7 +2495,7 @@
           style="margin:0; padding:.4rem 1rem; font-size:.75rem; width:auto;">הורד הכל</button>
       </div>
     </div>
-    </div>
+    </div></div></div>
   </div>
 
   <!-- info panel -->
@@ -3905,8 +3918,31 @@
     }
 
     // ── SETTINGS ──
-    function openSet() { document.getElementById('ovl').classList.add('on'); document.getElementById('pnl').classList.add('on'); syncUI(); renderSyncArea(); renderDevices(); if (localStorage.getItem('sm8_sync_signed')) loadFirebase().catch(()=>{}); }
+    function openSet() { initSetSecs(); document.getElementById('ovl').classList.add('on'); document.getElementById('pnl').classList.add('on'); syncUI(); renderSyncArea(); renderDevices(); if (localStorage.getItem('sm8_sync_signed')) loadFirebase().catch(()=>{}); }
     function closeSet() { document.getElementById('ovl').classList.remove('on'); document.getElementById('pnl').classList.remove('on'); }
+    // ── SETTINGS ACCORDION ──
+    function setSecState() { try { return JSON.parse(localStorage.getItem('sm8_set_open') || 'null'); } catch (e) { return null; } }
+    function applySetSec(sec, open) {
+      sec.classList.toggle('open', open); sec.classList.toggle('closed', !open);
+      const btn = sec.querySelector('.set-sec-h'); if (btn) btn.setAttribute('aria-expanded', String(open));
+      const body = sec.querySelector('.set-sec-body');
+      if (body) { if (open) body.removeAttribute('inert'); else body.setAttribute('inert', ''); }
+    }
+    function initSetSecs() {
+      const saved = setSecState();
+      document.querySelectorAll('.set-sec[data-set-sec]').forEach(sec => {
+        const id = sec.dataset.setSec;
+        applySetSec(sec, saved && id in saved ? !!saved[id] : id === 'account');
+      });
+    }
+    function toggleSetSec(id) {
+      const sec = document.querySelector('.set-sec[data-set-sec="' + id + '"]'); if (!sec) return;
+      const open = !sec.classList.contains('open');
+      applySetSec(sec, open);
+      const saved = setSecState() || {};
+      document.querySelectorAll('.set-sec[data-set-sec]').forEach(x => { saved[x.dataset.setSec] = x.classList.contains('open'); });
+      try { localStorage.setItem('sm8_set_open', JSON.stringify(saved)); } catch (e) { }
+    }
     function syncUI() {
       t('tDK', cfg.thm === 'dark'); t('tDL', cfg.thm === 'light');
       const fv = document.getElementById('fntSizeVal'); if (fv) fv.textContent = cfg.fntSize || 19;
@@ -4001,7 +4037,7 @@
       - סימן וי: סימון כל הפרשה<br>
       - חץ מעגלי: איפוס התקדמות הפרשה</p>
       <p><strong>הגדרות</strong><br>
-      בכפתור ההגדרות תוכל לשנות את המצב (כהה/בהיר), להסתיר פסוקים שסומנו, לבחור יישור טקסט ועוד.<br>
+      בכפתור ההגדרות תוכל לשנות את המצב (כהה/בהיר), להסתיר פסוקים שסומנו, לבחור יישור טקסט ועוד. ההגדרות מחולקות למדורים — חשבון וסנכרון, תצוגה, קריאה ואופליין — וכל מדור נפתח ונסגר בלחיצה על הכותרת שלו.<br>
       - <strong>גודל גופן:</strong> מספר עם כפתורי + ו־− להגדלה והקטנה.<br>
       - <strong>טעמים ופונט:</strong> קודם בוחרים אם להציג טעמי המקרא, ואז בוחרים פונט קריאה מתוך רשימה עם תצוגה מקדימה. חלק מהפונטים מופיעים רק בלי טעמים; הפונטים טעמי פרנק, עזרא, טעמי דוד וכתר עובדים גם עם טעמים.<br>
       - <strong>נוסח:</strong> חב"ד, אשכנזי או ספרדי — משפיע על ההפטרה המוצגת.</p>
