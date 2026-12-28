@@ -1470,7 +1470,7 @@
     }
 
     body.lgt .vtxt.s3 {
-      color: #000000
+      color: #876f3f
     }
 
     body.align-justify .vtxt {
@@ -1551,6 +1551,29 @@
     .vcard.doneAll {
       opacity: .42;
       background: var(--s2)
+    }
+
+    /* card upgrade: verse number side, mark buttons, targum separation */
+    .vcard .vcin { display:flex; gap:.7rem; align-items:stretch }
+    .vc-side { flex:0 0 3.1rem; display:flex; flex-direction:column; align-items:center; justify-content:flex-start; gap:.25rem; padding-top:.35rem; border-inline-end:1px solid rgba(212,175,55,.35) }
+    .vc-vbig { font-family:'Heebo',sans-serif; font-size:1.55rem; font-weight:800; line-height:1; color:var(--ac) }
+    .vc-vref { font-family:'Heebo',sans-serif; font-size:.58rem; line-height:1.5; color:var(--mu); text-align:center }
+    .vc-body { flex:1; min-width:0 }
+    .vcard .vsec { display:flex; align-items:center; gap:.65rem; transition:opacity .25s }
+    .vrow-main { flex:1; min-width:0 }
+    .vrow-lbl { font-family:'Heebo',sans-serif; font-size:.62rem; font-weight:700; letter-spacing:.04em; color:var(--mu); text-align:center; margin-bottom:.1rem }
+    .vcard .vsec.s3row { background:linear-gradient(170deg, rgba(212,175,55,.13), rgba(212,175,55,.05)); border:1px solid rgba(212,175,55,.35); border-radius:12px; padding:.45rem .6rem }
+    body.lgt .vcard .vsec.s3row { background:linear-gradient(170deg, rgba(212,175,55,.16), rgba(212,175,55,.06)) }
+    .vsec.s3row .vrow-lbl { color:#c9a227 }
+    body.lgt .vsec.s3row .vrow-lbl { color:#876f3f }
+    .vmark { flex:0 0 auto; width:44px; height:44px; border-radius:50%; border:2px solid rgba(212,175,55,.65); background:transparent; color:rgba(212,175,55,.55); font-size:1.15rem; font-weight:800; cursor:pointer; display:flex; align-items:center; justify-content:center; transition:background .2s, color .2s, transform .15s; -webkit-tap-highlight-color:transparent }
+    .vmark:active { transform:scale(.92) }
+    .vmark.on { background:var(--ac); border-color:var(--ac); color:#1a1405 }
+    .vcard.collapsing, .vcard .vsec.collapsing { overflow:hidden; transition:height .34s ease, opacity .34s ease, margin .34s ease, padding .34s ease; opacity:0 }
+    @keyframes vcJustDone { 0%{transform:scale(1)} 40%{transform:scale(.985)} 100%{transform:scale(1)} }
+    .vcard.just-done { animation:vcJustDone .45s ease }
+    @media (prefers-reduced-motion: reduce) {
+      .vcard, .vcard .vsec, .vmark { transition:none !important; animation:none !important }
     }
 
     /* verse label bottom */
@@ -4745,10 +4768,12 @@
               <div class="sw-r">✓</div>
               <div class="sw-l">✗</div>
               <div class="vcin">
+                <div class="vc-side"><div class="vc-vbig">${vH}</div><div class="vc-vref">${refLine}</div></div>
+                <div class="vc-body">
                 <div class="vsec${verseDone ? ' done' : ''}" data-vi="${haftIdx}:${verseIdx}" data-sfx="h" onclick="hClick(event,'${haftIdx}:${verseIdx}','h')">
-                  <div class="vref">${refLine}</div>
-                  <div class="vc-top"><span class="vc-check">✓</span></div>
-                  <div class="vtxt s1">${cfg.taamim ? verse.t : removeTaamim(verse.t)}</div>
+                  <button class="vmark${verseDone ? ' on' : ''}" aria-label="סימון פסוק ${vH} בהפטרה" aria-pressed="${verseDone}" onclick="event.stopPropagation();hClick(event,'${haftIdx}:${verseIdx}','h')">✓</button>
+                  <div class="vrow-main"><div class="vrow-lbl">הפטרה</div><div class="vtxt s1">${cfg.taamim ? verse.t : removeTaamim(verse.t)}</div></div>
+                </div>
                 </div>
               </div>
             </div>
@@ -4774,7 +4799,7 @@
             const vLbl = `פסוק ${vnumHe}`;
             const refLine = (ch != null && vnum != null) ? `${P[i].b} • פרק ${chHe} • פסוק ${vnumHe}` : '';
 
-            html += mkVerseCard(vi, mt, tt, vLbl, refLine, d1, d2, d3);
+            html += mkVerseCard(vi, mt, tt, vLbl, refLine, d1, d2, d3, vnumHe);
           });
         }
 
@@ -4875,7 +4900,7 @@
       // Teamim range: U+0591-U+05AF (excluding some punctuation marks)
       return text.replace(/[\u0591-\u05AF]/g, '');
     }
-    function mkVerseCard(vi, mt, tt, vLbl, refLine, d1, d2, d3) {
+    function mkVerseCard(vi, mt, tt, vLbl, refLine, d1, d2, d3, vnumHe) {
       const [mkNoBrk, brk] = splitBreak(mt);
       const mtClean = cfg.taamim ? mkNoBrk : removeTaamim(mkNoBrk);
       const ttDisp = tt && brk ? tt + ' ' + brk : tt;
@@ -4886,24 +4911,25 @@
       if (!s1 && !s2 && !s3) return '';
 
       const allDone = (!!tt ? (d1 && d2 && d3) : (d1 && d2));
-      const sec = (sfx, cls, txt, isDone, withRef) => `
-    <div class="vsec${isDone ? ' done' : ''}" data-vi="${vi}" data-sfx="${sfx}" onclick="hClick(event,${vi},'${sfx}')">
-      ${withRef ? `<div class="vref">${refLine}</div>` : ''}
-      <div class="vc-top"><span class="vc-check">✓</span></div>
-      <div class="vtxt ${cls}">${txt}</div>
+      const rowLbl = { '1': 'מקרא', '2': 'מקרא שוב', '3': 'תרגום אונקלוס' };
+      const sec = (sfx, cls, txt, isDone) => `
+    <div class="vsec${sfx === '3' ? ' s3row' : ''}${isDone ? ' done' : ''}" data-vi="${vi}" data-sfx="${sfx}" onclick="hClick(event,${vi},'${sfx}')">
+      <button class="vmark${isDone ? ' on' : ''}" aria-label="סימון ${rowLbl[sfx]} ${vLbl}" aria-pressed="${isDone}" onclick="event.stopPropagation();hClick(event,${vi},'${sfx}')">✓</button>
+      <div class="vrow-main"><div class="vrow-lbl">${rowLbl[sfx]}</div><div class="vtxt ${cls}">${txt}</div></div>
     </div>`;
 
       const parts = [];
-      if (s1) parts.push(sec('1', 's1', mtClean, d1, true));
-      if (s2) parts.push(sec('2', 's2', mtClean, d2, false));
-      if (s3) parts.push(sec('3', 's3', ttDisp, d3, false));
-      else if (brk && parts.length) parts[parts.length - 1] = parts[parts.length - 1].replace(/<\/div>\s*<\/div>$/, ' ' + brk + '</div></div>');
+      if (s1) parts.push(sec('1', 's1', mtClean, d1));
+      if (s2) parts.push(sec('2', 's2', mtClean, d2));
+      if (s3) parts.push(sec('3', 's3', ttDisp, d3));
+      else if (brk && parts.length) parts[parts.length - 1] = parts[parts.length - 1].replace(/<\/div>(\s*<\/div>)$/, ' ' + brk + '</div>$1');
 
       return `<div class="vcard vtrio${allDone ? ' doneAll' : ''}" id="vc${vi}" data-vi="${vi}">
     <div class="sw-r">✓</div>
     <div class="sw-l">✗</div>
     <div class="vcin">
-      ${parts.join('<div class="vsep"></div>')}
+      <div class="vc-side"><div class="vc-vbig">${vnumHe || ''}</div><div class="vc-vref">${refLine}</div></div>
+      <div class="vc-body">${parts.join('<div class="vsep"></div>')}</div>
     </div>
   </div>`;
 
@@ -5068,8 +5094,8 @@
     }
 
     // ── CARD TOGGLE ──
-    let _sm = false;
-    function hClick(e, vi, sfx) { if (_sm) return; togCard(vi, sfx); }
+    let _sm = false, _anim = false;
+    function hClick(e, vi, sfx) { if (_sm || _anim) return; togCard(vi, sfx); }
     function getLinearReadKeys(i) {
       const mk = cache[i]?.mk || [];
       const tg = cache[i]?.tg || [];
@@ -5104,9 +5130,28 @@
       recordPace(_paceDelta);
 
       sv();
-      if (cfg.hd) renderRead(rI, 0);
-      else { refreshCards(ds); updSpb(ds, cache[rI].tv, cache[rI].groups, rI); }
-      if (ds.has(key)) setTimeout(goNextUnread, 200);
+      if (cfg.hd && !cfg.cont && ds.has(key)) {
+        const secEl = document.querySelector('.vcard .vsec[data-vi="' + vi + '"][data-sfx="' + sfx + '"]');
+        const cardEl = secEl ? secEl.closest('.vcard') : null;
+        const target = cardEl && cardEl.querySelectorAll('.vsec:not(.done)').length <= 1 ? cardEl : secEl;
+        if (target && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+          _anim = true;
+          target.style.height = target.offsetHeight + 'px';
+          requestAnimationFrame(() => { target.classList.add('collapsing'); target.style.height = '0px'; target.style.marginBottom = '0px'; target.style.paddingTop = '0px'; target.style.paddingBottom = '0px'; });
+          setTimeout(() => { _anim = false; renderRead(rI, 0); setTimeout(goNextUnread, 60); }, 360);
+          return;
+        }
+        renderRead(rI, 0);
+      }
+      else if (cfg.hd) renderRead(rI, 0);
+      else {
+        refreshCards(ds); updSpb(ds, cache[rI].tv, cache[rI].groups, rI);
+        if (!cfg.cont && ds.has(key)) {
+          const cardEl = document.querySelector('.vcard[data-vi="' + vi + '"]');
+          if (cardEl && cardEl.classList.contains('doneAll')) { cardEl.classList.add('just-done'); setTimeout(() => cardEl.classList.remove('just-done'), 500); }
+        }
+      }
+      if (ds.has(key)) setTimeout(goNextUnread, 350);
     }
 
     function goNextUnread() {
@@ -5117,7 +5162,10 @@
     function refreshCards(ds) {
       document.querySelectorAll('.vsec').forEach(s => {
         const vi = s.dataset.vi, sfx = s.dataset.sfx;
-        s.classList.toggle('done', ds.has(vi + '_' + sfx));
+        const isDone = ds.has(vi + '_' + sfx);
+        s.classList.toggle('done', isDone);
+        const btn = s.querySelector('.vmark');
+        if (btn) { btn.classList.toggle('on', isDone); btn.setAttribute('aria-pressed', String(isDone)); }
       });
       document.querySelectorAll('.vcard').forEach(c => {
         const vi = c.dataset.sfx === 'h' ? c.dataset.vi : +c.dataset.vi;
