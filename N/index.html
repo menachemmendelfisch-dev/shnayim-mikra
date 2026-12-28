@@ -3984,9 +3984,13 @@
       const mwrap = document.createElement('div');
       mwrap.className = sheetCls;
       mwrap.style.cssText = 'position:fixed;left:-10000px;top:0;width:' + contentW + 'px;max-width:none;margin:0;padding:0;box-shadow:none;background:#fff;visibility:hidden';
+      // Uniform line height in px, applied to the measurer and to
+      // every generated column, so both columns share one baseline
+      // grid and their bottoms align like browser print.
+      const lineHpx = effPrintSize() * 96 / 72 * (pcfg.lh || 1.9);
       const meas = document.createElement('div');
       meas.className = 'print-flow';
-      meas.style.cssText = 'column-count:1';
+      meas.style.cssText = 'column-count:1;line-height:' + lineHpx + 'px';
       const blockMeas = document.createElement('div');
       mwrap.appendChild(meas); mwrap.appendChild(blockMeas);
       document.body.appendChild(mwrap);
@@ -4035,7 +4039,7 @@
           return cnt;
         };
         meas.style.width = colW + 'px'; meas.innerHTML = 'א';
-        const lineH = meas.getBoundingClientRect().height || 30;
+        const lineH = meas.getBoundingClientRect().height || lineHpx;
         const blockHeight = node => {
           const c = node.cloneNode(true);
           c.style.margin = '0';
@@ -4050,7 +4054,7 @@
           return '<div style="padding:' + padTop + 'px 0 ' + padBottom + 'px">' + c.outerHTML + '</div>';
         };
         const rowHtml = (right, left, rowH) => {
-          const col = (toks, side) => '<div class="print-flow" style="position:absolute;top:0;' + side + ':0;width:' + colW + 'px;column-count:1">' + toks.map(t => t.h).join('') + '</div>';
+          const col = (toks, side) => '<div class="print-flow" style="position:absolute;top:0;' + side + ':0;width:' + colW + 'px;column-count:1;line-height:' + lineHpx + 'px">' + toks.map(t => t.h).join('') + '</div>';
           const divider = (pcfg.rule && pcfg.cols === 2) ? '<div class="pf-divider" style="position:absolute;top:0;bottom:0;left:50%;width:1px;margin-left:-0.5px"></div>' : '';
           return '<div style="position:relative;height:' + Math.ceil(rowH) + 'px">' + col(right, 'right') + divider + (left && left.length ? col(left, 'left') : '') + '</div>';
         };
@@ -4084,14 +4088,19 @@
           while (start < toks.length) {
             while (start < toks.length && toks[start].k === 'br') start++;
             if (start >= toks.length) break;
-            const R = contentH - used;
-            if (R < lineH * 1.5) { newPage(); continue; }
+            // Whole lines only, with a safety reserve above the
+            // footer: a partial last line at the page bottom was
+            // clipped in the generated file, and free-height fills
+            // left the two column bottoms on different baselines.
+            const availLines = Math.floor((contentH - used - 6) / lineH);
+            if (availLines < 2) { newPage(); continue; }
+            const R = availLines * lineH;
             const rest = toks.slice(start);
             if (pcfg.cols !== 2) {
               const cnt = fitCount(rest, R, contentW);
               if (!cnt) { newPage(); continue; }
               const chunk = rest.slice(0, cnt);
-              add('<div class="print-flow" style="column-count:1">' + chunk.map(t => t.h).join('') + '</div>', measureToks(chunk, contentW));
+              add('<div class="print-flow" style="column-count:1;line-height:' + lineHpx + 'px">' + chunk.map(t => t.h).join('') + '</div>', Math.ceil(measureToks(chunk, contentW) / lineH) * lineH);
               start += cnt;
               if (start < toks.length) newPage();
               continue;
@@ -4105,19 +4114,51 @@
             const hBal = Math.ceil(lines / 2) * lineH;
             let placed = false;
             if (hBal <= R) {
-              const cntR = fitCount(rest, hBal, colW);
-              const right = rest.slice(0, cntR), left = rest.slice(cntR);
-              const rowH = Math.max(measureToks(right, colW), left.length ? measureToks(left, colW) : 0);
-              if (rowH <= R + 1) { add(rowHtml(right, left, rowH), rowH); start = toks.length; placed = true; }
+              // Balanced split: search the boundary whose two column
+              // heights differ least, so both bottoms share a baseline.
+              let lo = 0, hi = rest.length;
+              while (lo < hi) {
+                const mid = Math.floor((lo + hi) / 2);
+                if (measureToks(rest.slice(0, mid), colW) < measureToks(rest.slice(mid), colW)) lo = mid + 1; else hi = mid;
+              }
+              let best = null;
+              for (let c = Math.max(0, lo - 3); c <= Math.min(rest.length, lo + 3); c++) {
+                if (c > 0 && c < rest.length && (rest[c - 1].k === 'vnum' || rest[c - 1].k === 'chap')) continue;
+                const hR = measureToks(rest.slice(0, c), colW);
+                const hL = c < rest.length ? measureToks(rest.slice(c), colW) : 0;
+                const rowH = Math.ceil(Math.max(hR, hL) / lineH) * lineH;
+                if (rowH > R) continue;
+                const diff = Math.abs(hR - hL);
+                if (!best || diff < best.diff) best = { c, rowH, diff };
+              }
+              if (best) {
+                add(rowHtml(rest.slice(0, best.c), rest.slice(best.c), best.rowH), best.rowH);
+                start = toks.length; placed = true;
+              }
             }
             if (!placed) {
-              const cntR = fitCount(rest, R, colW);
+              // Full page: both columns get the same whole-line budget
+              // R, so their last lines end on the same baseline.
+              let cntR = fitCount(rest, R, colW);
               if (!cntR) { newPage(); continue; }
+              let cntL = fitCount(rest.slice(cntR), R, colW);
+              let hR = measureToks(rest.slice(0, cntR), colW);
+              let hL = cntL ? measureToks(rest.slice(cntR, cntR + cntL), colW) : 0;
+              // If one column came up more than a line short (e.g. a
+              // verse-number backtrack), shift the boundary a line
+              // earlier when that aligns the bottoms better.
+              if (Math.abs(hR - hL) > lineH + 1 && cntR > 1) {
+                const cntR2 = fitCount(rest, R - lineH, colW);
+                if (cntR2 && cntR2 < cntR) {
+                  const cntL2 = fitCount(rest.slice(cntR2), R, colW);
+                  const hR2 = measureToks(rest.slice(0, cntR2), colW);
+                  const hL2 = cntL2 ? measureToks(rest.slice(cntR2, cntR2 + cntL2), colW) : 0;
+                  if (Math.abs(hR2 - hL2) < Math.abs(hR - hL)) { cntR = cntR2; cntL = cntL2; hR = hR2; hL = hL2; }
+                }
+              }
               const right = rest.slice(0, cntR);
-              const cntL = fitCount(rest.slice(cntR), R, colW);
               const left = rest.slice(cntR, cntR + cntL);
-              const rowH = Math.max(measureToks(right, colW), left.length ? measureToks(left, colW) : 0);
-              add(rowHtml(right, left, rowH), rowH);
+              add(rowHtml(right, left, R), R);
               start += cntR + cntL;
               if (start < toks.length) newPage();
             }
