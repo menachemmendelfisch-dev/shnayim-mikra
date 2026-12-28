@@ -83,11 +83,11 @@
     content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
   <link rel="icon" type="image/png" href="/לוגו שנים מקרא.png">
   <link rel="apple-touch-icon" href="/לוגו שנים מקרא.png">
-  <title>שניים מקרא ואחד תרגום | שנים מקרא – לימוד שבועי של פרשת השבוע</title>
-  <meta name="description" content="שניים מקרא ואחד תרגום (שנים מקרא) – לימוד שבועי של פרשת השבוע: קריאת הפרשה פעמיים ותרגום אונקלוס פעם אחת, עם הלכות והסברים.">
+  <title>שנים מקרא ואחד תרגום – לימוד שבועי של פרשת השבוע</title>
+  <meta name="description" content="שנים מקרא ואחד תרגום (שניים מקרא) – לימוד שבועי של פרשת השבוע: קריאת הפרשה פעמיים ותרגום אונקלוס פעם אחת, עם הלכות והסברים.">
   <link rel="canonical" href="https://shnayim-mikra.web.app/">
-  <meta property="og:title" content="שניים מקרא ואחד תרגום">
-  <meta property="og:description" content="לימוד שבועי של פרשת השבוע בשיטת שניים מקרא ואחד תרגום.">
+  <meta property="og:title" content="שנים מקרא ואחד תרגום">
+  <meta property="og:description" content="לימוד שבועי של פרשת השבוע בשיטת שנים מקרא ואחד תרגום.">
   <meta property="og:url" content="https://shnayim-mikra.web.app/">
   <meta property="og:type" content="website">
   <meta property="og:locale" content="he_IL">
@@ -2741,7 +2741,7 @@
     <div class="page-hdr"><button type="button" class="page-back" onclick="closeInfo()" aria-label="חזרה">→</button><div class="page-ttl">מידע</div></div>
     <div style="font-size:.8rem;line-height:1.7">
       <p><strong>מהי המצווה?</strong> חז״ל תיקנו שכל יהודי יקרא בכל שבוע את <strong>פרשת השבוע</strong> פעמיים בלשון
-        המקרא ופעם אחת בתרגום אונקלוס – ולכן קוראים לזה ״שניים מקרא ואחד תרגום״. מי שמשלים כך את פרשיותיו עם הציבור,
+        המקרא ופעם אחת בתרגום אונקלוס – ולכן קוראים לזה ״שנים מקרא ואחד תרגום״. מי שמשלים כך את פרשיותיו עם הציבור,
         אמרו עליו חז״ל: <strong>״מאריכין לו ימיו ושנותיו״</strong> (ברכות ח, א; ראה <a
           href="https://chabadpedia.co.il/index.php/%D7%A9%D7%A0%D7%99%D7%99%D7%9D_%D7%9E%D7%A7%D7%A8%D7%90_%D7%95%D7%90%D7%97%D7%93_%D7%AA%D7%A8%D7%92%D7%95%D7%9D"
           target="_blank">חב״דפדיה</a>).</p>
@@ -3112,14 +3112,14 @@
     function slugFromPath() { const m = location.pathname.match(/^\/parasha\/([a-z-]+?)(?:\.html)?\/?$/); return m ? SLUGS.indexOf(m[1]) : -1; }
     function setMeta(i) {
       const home = i == null || i < 0;
-      const title = home ? 'שניים מקרא ואחד תרגום | שנים מקרא – לימוד שבועי של פרשת השבוע' : 'שניים מקרא פרשת ' + P[i].n + ' | שנים מקרא ואחד תרגום';
-      const desc = home ? 'שניים מקרא ואחד תרגום (שנים מקרא) – לימוד שבועי של פרשת השבוע: קריאת הפרשה פעמיים ותרגום אונקלוס פעם אחת, עם הלכות והסברים.' : 'שניים מקרא ואחד תרגום לפרשת ' + P[i].n + ' (ספר ' + P[i].b + ', פרקים ' + P[i].ch + '): קריאת הפרשה פעמיים ותרגום אונקלוס פעם אחת, עם ניקוד וטעמי המקרא.';
+      const title = home ? 'שנים מקרא ואחד תרגום – לימוד שבועי של פרשת השבוע' : 'שנים מקרא פרשת ' + P[i].n + ' | שנים מקרא ואחד תרגום';
+      const desc = home ? 'שנים מקרא ואחד תרגום (שניים מקרא) – לימוד שבועי של פרשת השבוע: קריאת הפרשה פעמיים ותרגום אונקלוס פעם אחת, עם הלכות והסברים.' : 'שנים מקרא ואחד תרגום לפרשת ' + P[i].n + ' (ספר ' + P[i].b + ', פרקים ' + P[i].ch + '): קריאת הפרשה פעמיים ותרגום אונקלוס פעם אחת, עם ניקוד וטעמי המקרא.';
       const url = home ? 'https://shnayim-mikra.web.app/' : parashaUrl(i);
       document.title = title;
       const set = (sel, attr, val) => { const el = document.querySelector(sel); if (el) el.setAttribute(attr, val); };
       set('meta[name="description"]', 'content', desc);
       set('link[rel="canonical"]', 'href', url);
-      set('meta[property="og:title"]', 'content', home ? 'שניים מקרא ואחד תרגום' : 'שניים מקרא פרשת ' + P[i].n);
+      set('meta[property="og:title"]', 'content', home ? 'שנים מקרא ואחד תרגום' : 'שנים מקרא פרשת ' + P[i].n);
       set('meta[property="og:description"]', 'content', desc);
       set('meta[property="og:url"]', 'content', url);
     }
@@ -3152,13 +3152,13 @@
     async function shareParasha() {
       const i = (rI >= 0 && document.getElementById('vRead').style.display !== 'none') ? rI : hI;
       const name = P[i].n;
-      await doShare('שניים מקרא פרשת ' + name,
-        'שניים מקרא ואחד תרגום — פרשת ' + name + '. מוזמנים לקרוא את פרשת ' + name + ' פעמיים ואת תרגום אונקלוס פעם אחת:',
+      await doShare('שנים מקרא פרשת ' + name,
+        'שנים מקרא ואחד תרגום — פרשת ' + name + '. מוזמנים לקרוא את פרשת ' + name + ' פעמיים ואת תרגום אונקלוס פעם אחת:',
         parashaUrl(i));
     }
     async function shareSite() {
-      await doShare('שניים מקרא ואחד תרגום',
-        'שניים מקרא ואחד תרגום — לימוד שבועי של פרשת השבוע: קריאת הפרשה פעמיים ותרגום אונקלוס פעם אחת, עם ניקוד וטעמי המקרא:',
+      await doShare('שנים מקרא ואחד תרגום',
+        'שנים מקרא ואחד תרגום — לימוד שבועי של פרשת השבוע: קריאת הפרשה פעמיים ותרגום אונקלוס פעם אחת, עם ניקוד וטעמי המקרא:',
         'https://shnayim-mikra.web.app/');
     }
     function inReading() {
@@ -3249,7 +3249,7 @@
         const w = 340, h = w * img.height / img.width;
         x.drawImage(img, (1080 - w) / 2, 90, w, h);
       } catch (e) { }
-      x.font = 'bold 64px Heebo, sans-serif'; x.fillText('שניים מקרא ואחד תרגום', 540, 620);
+      x.font = 'bold 64px Heebo, sans-serif'; x.fillText('שנים מקרא ואחד תרגום', 540, 620);
       x.font = 'bold 110px Heebo, sans-serif'; x.fillStyle = '#8a6d1f';
       x.fillText('פרשת ' + P[i].n, 540, 760);
       x.font = 'bold 90px Heebo, sans-serif'; x.fillStyle = '#3a2f14';
@@ -3257,7 +3257,7 @@
       x.font = '44px Heebo, sans-serif'; x.fillText(mkDate(), 540, 970);
       const blob = await new Promise(r => cv.toBlob(r, 'image/png'));
       const file = new File([blob], 'shnayim-mikra-' + SLUGS[i] + '.png', { type: 'image/png' });
-      const text = 'פרשת ' + P[i].n + ' — ' + pct + '% בשניים מקרא ואחד תרגום';
+      const text = 'פרשת ' + P[i].n + ' — ' + pct + '% בשנים מקרא ואחד תרגום';
       try {
         if (navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file], title: text, text }); return; }
         throw 0;
@@ -3314,7 +3314,7 @@
       const pct = parashaPct(wI);
       if (pct >= 100) return;
       try { localStorage.setItem('sm8_reminder_last', todayKey); } catch (e) { }
-      const title = 'שניים מקרא — פרשת ' + P[wI].n;
+      const title = 'שנים מקרא — פרשת ' + P[wI].n;
       const body = 'השלמת ' + pct + '% מהפרשה. נשאר להשלים לפני שבת.';
       try {
         const reg = await navigator.serviceWorker?.ready;
@@ -3495,7 +3495,7 @@
     async function cleanupStorage() {
       if (!('caches' in window)) return;
       try {
-        const keep = ['shnayim-mikra-cache-v43', TEXTS_CACHE];
+        const keep = ['shnayim-mikra-cache-v44', TEXTS_CACHE];
         for (const k of await caches.keys()) if (!keep.includes(k)) await caches.delete(k);
       } catch (e) { }
     }
@@ -3917,7 +3917,7 @@
 
       try {
         try {
-        const core = await caches.open('shnayim-mikra-cache-v43');
+        const core = await caches.open('shnayim-mikra-cache-v44');
           await core.addAll(['/', '/index.html', '/fonts.css?v=5', '/manifest.json', '/robots.txt', '/sitemap.xml']);
         } catch (e) { console.error('core cache failed', e); }
         const cache = await caches.open(TEXTS_CACHE);
@@ -4935,7 +4935,7 @@
       slot.innerHTML = '<div class="install-banner install-card-banner" role="region" aria-label="התקנת האפליקציה">' +
         '<img class="install-ico" src="/לוגו שנים מקרא.png" alt="">' +
         '<div class="install-meta"><div class="install-ttl">התקינו את האפליקציה</div>' +
-        '<div class="install-sub">שניים מקרא על מסך הבית — נפתח כמו אפליקציה</div>' +
+        '<div class="install-sub">שנים מקרא על מסך הבית — נפתח כמו אפליקציה</div>' +
         '<div class="install-banner-note">אפשר להתקין תמיד גם דרך ההגדרות או המידע</div></div>' +
         '<button type="button" class="install-x" onclick="dismissInstallBanner()" aria-label="סגירת הצעת ההתקנה">✕</button>' +
         '<div class="install-banner-actions">' +
@@ -4957,7 +4957,7 @@
         html = '<div class="install-card">' +
           '<img class="install-ico" src="/לוגו שנים מקרא.png" alt="">' +
           '<div class="install-meta"><div class="install-ttl">התקנת האפליקציה</div>' +
-          '<div class="install-sub">הוסיפו את שניים מקרא למסך הבית — נפתח כמו אפליקציה, בלי לחפש בדפדפן</div>' +
+          '<div class="install-sub">הוסיפו את שנים מקרא למסך הבית — נפתח כמו אפליקציה, בלי לחפש בדפדפן</div>' +
           '<div class="install-steps" hidden></div></div>' +
           '<button type="button" class="install-btn" onclick="installApp(this)">התקנה</button></div>';
       }

@@ -127,13 +127,13 @@ function emailHtml(link) {
     <tr><td align="center">
       <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:520px;background:#fffdf6;border:1px solid #e3d5a8;border-radius:20px;overflow:hidden;">
         <tr><td align="center" style="padding:32px 28px 8px;">
-          <img src="${LOGO_URL}" alt="שניים מקרא" width="84" height="84" style="border-radius:18px;display:block;">
-          <div style="font-size:24px;font-weight:800;color:#161314;margin-top:14px;">שניים מקרא ואחד תרגום</div>
+          <img src="${LOGO_URL}" alt="שנים מקרא" width="84" height="84" style="border-radius:18px;display:block;">
+          <div style="font-size:24px;font-weight:800;color:#161314;margin-top:14px;">שנים מקרא ואחד תרגום</div>
           <div style="font-size:14px;color:#7a6a35;margin-top:4px;">לימוד שבועי של פרשת השבוע</div>
         </td></tr>
         <tr><td style="padding:18px 34px 6px;font-size:16px;line-height:1.75;color:#2b2620;text-align:right;">
           שלום,<br>
-          קיבלנו בקשה להתחבר לאתר <strong>שניים מקרא</strong> עם כתובת המייל הזו, כדי לסנכרן את ההתקדמות וההגדרות בין המכשירים. לחצו על הכפתור כדי להתחבר — בלי סיסמה:
+          קיבלנו בקשה להתחבר לאתר <strong>שנים מקרא</strong> עם כתובת המייל הזו, כדי לסנכרן את ההתקדמות וההגדרות בין המכשירים. לחצו על הכפתור כדי להתחבר — בלי סיסמה:
         </td></tr>
         <tr><td align="center" style="padding:20px 28px 8px;">
           <a href="${link}" style="display:inline-block;background:linear-gradient(135deg,#e6c65c,#c9a227);color:#161314;font-size:17px;font-weight:800;text-decoration:none;padding:15px 44px;border-radius:999px;">התחברות לאתר</a>
@@ -150,11 +150,11 @@ function emailHtml(link) {
         </td></tr>
         <tr><td style="padding:16px 34px 30px;font-size:13px;line-height:1.7;color:#8a7d63;text-align:right;">
           אם לא ביקשתם להתחבר, אפשר להתעלם מהמייל הזה — החשבון שלכם בטוח.<br><br>
-          בברכה,<br>צוות שניים מקרא<br>
+          בברכה,<br>צוות שנים מקרא<br>
           <a href="https://shnayim-mikra.web.app/" style="color:#9a7b1e;text-decoration:none;">shnayim-mikra.web.app</a>
         </td></tr>
       </table>
-      <div style="font-size:11.5px;color:#a2946f;margin-top:16px;">שניים מקרא ואחד תרגום — קריאת פרשת השבוע פעמיים ותרגום אונקלוס פעם אחת</div>
+      <div style="font-size:11.5px;color:#a2946f;margin-top:16px;">שנים מקרא ואחד תרגום — קריאת פרשת השבוע פעמיים ותרגום אונקלוס פעם אחת</div>
     </td></tr>
   </table>
 </body>
@@ -165,7 +165,7 @@ function emailText(link) {
   return [
     'שלום,',
     '',
-    'קיבלנו בקשה להתחבר לאתר שניים מקרא עם כתובת המייל הזו, כדי לסנכרן את ההתקדמות וההגדרות בין המכשירים.',
+    'קיבלנו בקשה להתחבר לאתר שנים מקרא עם כתובת המייל הזו, כדי לסנכרן את ההתקדמות וההגדרות בין המכשירים.',
     'לחצו על הקישור כדי להתחבר — בלי סיסמה:',
     link,
     '',
@@ -176,7 +176,7 @@ function emailText(link) {
     'אם לא ביקשתם להתחבר, אפשר להתעלם מהמייל הזה.',
     '',
     'בברכה,',
-    'צוות שניים מקרא',
+    'צוות שנים מקרא',
     'https://shnayim-mikra.web.app/',
   ].join('\n');
 }
@@ -189,9 +189,9 @@ async function sendEmail(env, email, link) {
       Authorization: 'Bearer ' + env.RESEND_API_KEY,
     },
     body: JSON.stringify({
-      from: env.FROM_EMAIL || 'שניים מקרא <onboarding@resend.dev>',
+      from: env.FROM_EMAIL || 'שנים מקרא <onboarding@resend.dev>',
       to: [email],
-      subject: 'קישור התחברות לאתר שניים מקרא',
+      subject: 'קישור התחברות לאתר שנים מקרא',
       html: emailHtml(link),
       text: emailText(link),
     }),
