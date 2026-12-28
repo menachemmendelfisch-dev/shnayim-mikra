@@ -3957,6 +3957,10 @@
       if (!window.jspdf) await loadPdfScript('https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js');
     }
     async function makePrintPdfBlob() {
+      // Snapshot the settings this file is generated with, and make
+      // sure the sheet classes/CSS vars match them before cloning.
+      const pcfg = Object.assign({}, printCfg());
+      applyPrintCfg();
       await ensurePdfLibs();
       if (document.fonts && document.fonts.ready) await document.fonts.ready;
       await Promise.all([...document.querySelectorAll('#printSheet img')].map(im => im.complete ? Promise.resolve() : new Promise(r => { im.onload = im.onerror = r; })));
@@ -3968,20 +3972,26 @@
       const clone = sheet.cloneNode(true);
       clone.removeAttribute('id');
       clone.style.cssText = 'width:794px;max-width:none;margin:0;padding:0 53px;box-sizing:border-box;box-shadow:none;background:#fff';
-      // html2canvas does not render column-rule: draw the divider as a
-      // centered gradient line on the flow instead (PDF only).
-      const pcfg = printCfg();
-      if (pcfg.cols === 2 && pcfg.rule) {
-        clone.querySelectorAll('.print-flow').forEach(f => {
-          f.style.backgroundImage = 'linear-gradient(to right, transparent calc(50% - 0.5px), #d8c690 calc(50% - 0.5px), #d8c690 calc(50% + 0.5px), transparent calc(50% + 0.5px))';
-        });
-        clone.querySelectorAll('.print-title,.print-sub,.print-aliya').forEach(e => { e.style.background = '#fff'; });
-      }
       wrap.appendChild(clone); document.body.appendChild(wrap);
+      // Record flow rects so the column divider can be drawn on the
+      // canvas afterwards, only between the columns of text.
+      // (html2canvas renders neither column-rule nor calc() gradients,
+      // which is why the divider was missing from generated PDFs.)
+      const cloneRect = clone.getBoundingClientRect();
+      const flowRects = [...clone.querySelectorAll('.print-flow')]
+        .map(e => { const r = e.getBoundingClientRect(); return [r.top - cloneRect.top, r.bottom - cloneRect.top]; });
       let canvas;
       try {
         canvas = await html2canvas(clone, { scale: 2, backgroundColor: '#ffffff', useCORS: true, logging: false, width: 794, windowWidth: 794 });
       } finally { wrap.remove(); }
+      if (pcfg.cols === 2 && pcfg.rule) {
+        const cctx = canvas.getContext('2d');
+        const scaleY = canvas.height / cloneRect.height;
+        cctx.fillStyle = '#c9a227';
+        flowRects.forEach(([t, b]) => {
+          cctx.fillRect(Math.floor(canvas.width / 2) - 1, Math.floor(t * scaleY), 2, Math.floor((b - t) * scaleY));
+        });
+      }
       const pdf = new window.jspdf.jsPDF({ unit: 'mm', format: 'a4', orientation: 'portrait' });
       // Margins match @page print CSS: top 16mm, bottom 18mm.
       const pageW = 210, pageH = 297, marginTop = 16, marginBottom = 18;
@@ -4035,7 +4045,14 @@
     }
     function pdfCacheKey() {
       const sheet = document.getElementById('printSheet');
-      return _printTitle + '|' + JSON.stringify(printCfg()) + '|' + (sheet ? sheet.innerHTML.length : 0);
+      const html = sheet ? sheet.innerHTML : '';
+      let h = 5381;
+      for (let i = 0; i < html.length; i++) h = ((h << 5) + h + html.charCodeAt(i)) | 0;
+      // Include every input that changes the output: print settings,
+      // site font/taamim/nusach, and a hash of the actual content.
+      return _printTitle + '|' + JSON.stringify(printCfg())
+        + '|' + cfg.readFnt + '|' + cfg.taamim + '|' + cfg.nusach + '|' + cfg.bold
+        + '|' + html.length + ':' + h;
     }
     function resetPdfBtn(btn) {
       if (btn && btn.dataset && btn.dataset.label) { btn.disabled = false; btn.textContent = btn.dataset.label; }
@@ -4053,7 +4070,9 @@
           .finally(() => { if (_pdfGenKey === key) _pdfGen = null; });
       }
       try {
-        return await _pdfGen;
+        const blob = await _pdfGen;
+        if (!silent && pdfCacheKey() !== key) return generatePrintPdf(btn, silent);
+        return blob;
       } catch (e) {
         if (!silent) showShareToast('יצירת ה־PDF נכשלה — בדקו חיבור לאינטרנט ונסו שוב');
         resetPdfBtn(btn);
