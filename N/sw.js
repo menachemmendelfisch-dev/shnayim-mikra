@@ -1,5 +1,5 @@
 // Service Worker for Shnayim Mikra PWA
-const CACHE_NAME = 'shnayim-mikra-cache-v39';
+const CACHE_NAME = 'shnayim-mikra-cache-v40';
 const CORE_ASSETS = [
   '/',
   '/index.html',

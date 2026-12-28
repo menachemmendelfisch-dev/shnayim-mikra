@@ -1481,6 +1481,17 @@
       text-align: justify;
     }
 
+    /* bold reading text (settings toggle) */
+    body.bold-text .vtxt,
+    body.bold-text .cont-flow {
+      font-weight: 700;
+      -webkit-text-stroke: .3px currentColor;
+    }
+
+    body.bold-text .vtxt.s1 {
+      font-weight: 800
+    }
+
     /* reference line above first mikra */
     .vref {
       font-family: 'Heebo', sans-serif;
@@ -2632,6 +2643,15 @@
     </div>
     <div class="sr">
       <div>
+        <div class="sl">טקסט מודגש</div>
+      </div>
+      <div class="tg">
+        <button class="to on" id="tBoldN" onclick="sc('bold',false)">רגיל</button>
+        <button class="to" id="tBoldY" onclick="sc('bold',true)">מודגש</button>
+      </div>
+    </div>
+    <div class="sr">
+      <div>
         <div class="sl">טעמים</div>
       </div>
       <div class="tg">
@@ -3146,7 +3166,7 @@
     const sameDay = (a, b) => startOfDay(a).getTime() === startOfDay(b).getTime();
     let viewDate = startOfDay(new Date()); // date whose week is shown on home
     let calMode = 'he', calCursor = new Date(viewDate);
-    let cfg = { thm: 'dark', fnt: 'md', fntSize: null, readFnt: 'frankreal', align: 'justify', hd: false, cont: false, taamim: true, nusach: 'chabad', markHaft: true };
+    let cfg = { thm: 'dark', fnt: 'md', fntSize: null, readFnt: 'frankreal', align: 'justify', hd: false, cont: false, bold: false, taamim: true, nusach: 'chabad', markHaft: true };
     let cache = {}, done = {}, colld = {}, bFlt = null;
 
     // Keys: done[parshaIdx] = Set of "vi_1","vi_2","vi_3"
@@ -3380,7 +3400,7 @@
           if (slug) { const idx = SLUGS.indexOf(slug); if (idx >= 0) { hI = idx; _openRead = q.get('read') === '1'; } }
         }
       } catch (e) { }
-      applyThm(); applyFnt(); applyReadFnt(); applyAlign();
+      applyThm(); applyFnt(); applyReadFnt(); applyAlign(); applyBold();
       document.getElementById('heDate').textContent = mkDate();
       updHome(); buildGrid(null);
       fetchCal();
@@ -4656,6 +4676,7 @@
       t('tHY', cfg.hd); t('tHN', !cfg.hd);
       t('tContY', !!cfg.cont); t('tContN', !cfg.cont);
       t('tMHY', cfg.markHaft !== false); t('tMHN', cfg.markHaft === false);
+      t('tBoldY', !!cfg.bold); t('tBoldN', !cfg.bold);
 
       // Show/hide additional fonts based on taamim setting
       const rp = document.getElementById('readPreview');
@@ -4664,6 +4685,8 @@
         rp.style.fontFamily = 'var(--readFont),var(--readFontFallback)';
         rp.style.fontSize = (cfg.fntSize || 19) + 'px';
         rp.style.textAlign = cfg.align === 'center' ? 'center' : 'justify';
+        rp.style.fontWeight = cfg.bold ? '700' : '400';
+        rp.style.webkitTextStroke = cfg.bold ? '.3px currentColor' : '';
       }
       const showExtraFonts = !cfg.taamim;
       document.getElementById('tPFB').style.display = showExtraFonts ? '' : 'none';
@@ -4673,7 +4696,7 @@
       document.getElementById('tPFHD').style.display = showExtraFonts ? '' : 'none';
     }
     function t(id, on) { document.getElementById(id)?.classList.toggle('on', on); }
-    function sc(k, v) { cfg[k] = v; sv(); syncUI(); if ((k === 'hd' || k === 'cont') && rI >= 0 && cache[rI]) renderRead(rI, 0); }
+    function sc(k, v) { cfg[k] = v; if (k === 'bold') applyBold(); sv(); syncUI(); if ((k === 'hd' || k === 'cont') && rI >= 0 && cache[rI]) renderRead(rI, 0); }
     function setFnt(f) { cfg.fnt = f; cfg.fntSize = { sm: 17, md: 19, lg: 21 }[f] || 19; applyFnt(); sv(); syncUI(); }
     function stepFnt(d) { cfg.fntSize = Math.min(32, Math.max(14, (cfg.fntSize || 19) + d)); applyFnt(); sv(); syncUI(); }
     function setReadFnt(f) { cfg.readFnt = f; applyReadFnt(); sv(); syncUI(); }
@@ -4687,6 +4710,7 @@
     function setTaamim(t) { cfg.taamim = t; sv(); syncUI(); if (rI >= 0 && cache[rI]) renderRead(rI, 0); }
     function setAlign(a) { cfg.align = a; applyAlign(); sv(); syncUI(); }
     function applyAlign() { document.body.classList.toggle('align-justify', cfg.align === 'justify'); }
+    function applyBold() { document.body.classList.toggle('bold-text', !!cfg.bold); }
     function applyFnt() {
       const size = Math.min(32, Math.max(14, cfg.fntSize || { sm: 17, md: 19, lg: 21 }[cfg.fnt] || 19));
       document.documentElement.style.setProperty('--f1', size + 'px');
@@ -4740,7 +4764,7 @@
       - חץ מעגלי: איפוס התקדמות הפרשה</p>
       <p><strong>הגדרות</strong><br>
       בכפתור ההגדרות תוכל לשנות את המצב (כהה/בהיר), להסתיר פסוקים שסומנו, לבחור יישור טקסט ועוד. ההגדרות נפתחות כדף מלא ומחולקות למדורים — חשבון וסנכרון, תצוגה ואופליין — וכל מדור נפתח ונסגר בלחיצה על הכותרת שלו. כפתור החץ בראש הדף, או כפתור החזרה במכשיר, מחזירים למסך הקודם.<br>
-      - <strong>גודל גופן:</strong> מספר עם כפתורי + ו־− להגדלה והקטנה.<br>
+      - <strong>גודל גופן:</strong> מספר עם כפתורי + ו־− להגדלה והקטנה, ואפשר גם להציג את טקסט הקריאה במודגש.<br>
       - <strong>טעמים ופונט:</strong> קודם בוחרים אם להציג טעמי המקרא, ואז בוחרים פונט קריאה מתוך רשימה עם תצוגה מקדימה. חלק מהפונטים מופיעים רק בלי טעמים; הפונטים טעמי פרנק, עזרא, טעמי דוד וכתר עובדים גם עם טעמים.<br>
       - <strong>נוסח:</strong> חב"ד, אשכנזי או ספרדי — משפיע על ההפטרה המוצגת.</p>
       <p><strong>קריאה בלי אינטרנט ועדכונים</strong><br>
@@ -5074,7 +5098,7 @@
         if (r.cfg && (r.cfgTs || 0) > localCfgTs) {
           cfg = { ...cfg, ...r.cfg };
           localStorage.setItem('sm8_cfg_ts', String(r.cfgTs || Date.now()));
-          applyThm(); applyFnt(); applyReadFnt(); applyAlign(); syncUI();
+          applyThm(); applyFnt(); applyReadFnt(); applyAlign(); applyBold(); syncUI();
           changed = true;
         }
         sv();
