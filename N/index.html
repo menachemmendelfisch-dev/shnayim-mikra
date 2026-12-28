@@ -2306,6 +2306,7 @@
     .print-sheet .print-break{font-weight:700}
     .print-sheet.two-col .print-flow{column-count:2;column-gap:var(--pf-gap,8mm);column-rule:1px solid #d8c690;font-size:var(--pf-size2,13pt)}
     .print-sheet.two-col.no-col-rule .print-flow{column-rule:none}
+    .print-sheet .pf-divider{background:#cbb26a!important}
     .print-sheet.two-col .print-title,.print-sheet.two-col .print-sub,.print-sheet.two-col .print-aliya{column-span:all}
     .print-credit{margin-top:10mm;border:1.5px solid #c9a227;border-radius:4mm;background:linear-gradient(135deg,#fdf6e0,#f7ead0);padding:6mm;display:flex;align-items:center;gap:6mm;break-inside:avoid;page-break-inside:avoid}
     .print-credit .pc-logo{width:22mm;height:auto;flex:none}
@@ -2322,7 +2323,7 @@
       @page{size:A4;margin:16mm 14mm 18mm;@bottom-center{content:"שנים מקרא ואחד תרגום · עמוד " counter(page) " מתוך " counter(pages);font-family:'Heebo',sans-serif;font-size:9pt;color:#666}}
       html,body{background:#fff!important;height:auto!important;min-height:0!important;overflow:visible!important;margin:0!important;padding:0!important}
       body::before{display:none!important}
-      #printArea,#printArea *{background:transparent!important}#printArea .print-credit{background:#fdf6e0!important}#printArea .print-credit .pc-qr-box{background:#fff!important}
+      #printArea,#printArea *{background:transparent!important}#printArea .print-credit{background:linear-gradient(135deg,#fdf6e0,#f7ead0)!important}#printArea .print-credit .pc-qr-box{background:#fff!important}
       body>*{display:none!important}
       #printArea{display:block!important;position:static!important;width:auto!important;max-width:none!important;height:auto!important;max-height:none!important;overflow:visible!important;margin:0!important;padding:0!important;transform:none!important;direction:rtl;color:#111!important;font-family:'Heebo',sans-serif}
       #printArea .print-title,#printArea .print-flow{color:#111!important}
@@ -4050,20 +4051,26 @@
         };
         const rowHtml = (right, left, rowH) => {
           const col = (toks, side) => '<div class="print-flow" style="position:absolute;top:0;' + side + ':0;width:' + colW + 'px;column-count:1">' + toks.map(t => t.h).join('') + '</div>';
-          const divider = pcfg.rule ? '<div style="position:absolute;top:0;bottom:0;left:50%;width:1px;margin-left:-0.5px;background:#cbb26a"></div>' : '';
+          const divider = (pcfg.rule && pcfg.cols === 2) ? '<div class="pf-divider" style="position:absolute;top:0;bottom:0;left:50%;width:1px;margin-left:-0.5px"></div>' : '';
           return '<div style="position:relative;height:' + Math.ceil(rowH) + 'px">' + col(right, 'right') + divider + (left && left.length ? col(left, 'left') : '') + '</div>';
         };
         const pages = [[]];
         let used = 0;
         const newPage = () => { pages.push([]); used = 0; };
         const add = (html, h) => { pages[pages.length - 1].push(html); used += h; };
+        let prevMb = 0;
         for (const node of [...sheet.children]) {
           if (!node.classList.contains('print-flow')) {
-            let padTop = 0, padBottom = 0;
+            let mt = 0, padBottom = 0;
             if (node.classList.contains('print-title')) padBottom = 8;
             else if (node.classList.contains('print-sub')) padBottom = 23;
-            else if (node.classList.contains('print-aliya')) { padTop = 23; padBottom = 8; }
-            else if (node.classList.contains('print-credit')) padTop = 38;
+            else if (node.classList.contains('print-aliya')) { mt = 23; padBottom = 8; }
+            else if (node.classList.contains('print-credit')) mt = 38;
+            // Browser print collapses adjacent vertical margins
+            // (e.g. sub margin-bottom 6mm + aliya margin-top 6mm
+            // become one 6mm gap); mirror that instead of adding.
+            const padTop = Math.max(0, mt - prevMb);
+            prevMb = padBottom;
             const h = padTop + blockHeight(node) + padBottom;
             // Keep an aliyah heading with at least a few lines.
             const keep = node.classList.contains('print-aliya') ? h + 3 * lineH : h;
@@ -4071,6 +4078,7 @@
             add(fullBlock(node, padTop, padBottom), h);
             continue;
           }
+          prevMb = 0;
           const toks = tokensOf(node);
           let start = 0;
           while (start < toks.length) {
@@ -4118,11 +4126,11 @@
         // Render and capture each A4 page separately.
         wrap = document.createElement('div');
         wrap.style.cssText = 'position:fixed;left:-10000px;top:0;width:' + pageWpx + 'px;background:#fff';
-        pages.forEach(blocks => {
+        pages.forEach((blocks, pi) => {
           const pg = document.createElement('div');
           pg.className = sheetCls;
           pg.style.cssText = 'width:' + pageWpx + 'px;height:' + pageHpx + 'px;max-width:none;margin:0;padding:' + padT + 'px ' + padS + 'px ' + padB + 'px;box-sizing:border-box;box-shadow:none;background:#fff;overflow:hidden;position:relative';
-          pg.innerHTML = blocks.join('');
+          pg.innerHTML = blocks.join('') + '<div style="position:absolute;left:0;right:0;bottom:26px;text-align:center;font-family:Heebo,sans-serif;font-size:9pt;color:#666">שנים מקרא ואחד תרגום · עמוד ' + (pi + 1) + ' מתוך ' + pages.length + '</div>';
           wrap.appendChild(pg);
         });
         document.body.appendChild(wrap);
@@ -4132,9 +4140,7 @@
         for (let idx = 0; idx < pageEls.length; idx++) {
           const canvas = await html2canvas(pageEls[idx], { scale: 2, backgroundColor: '#ffffff', useCORS: true, logging: false, width: pageWpx, height: pageHpx, windowWidth: pageWpx });
           if (idx > 0) pdf.addPage();
-          pdf.addImage(canvas.toDataURL('image/jpeg', 0.85), 'JPEG', 0, 0, 210, 297);
-          pdf.setFontSize(9); pdf.setTextColor(102, 102, 102);
-          pdf.text((idx + 1) + ' / ' + pageEls.length, 105, 289, { align: 'center' });
+          pdf.addImage(canvas.toDataURL('image/jpeg', 0.92), 'JPEG', 0, 0, 210, 297);
         }
         return pdf.output('blob');
       } finally {
