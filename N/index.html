@@ -2270,6 +2270,25 @@
     .stats-bar i{display:block;height:100%;background:linear-gradient(90deg,#c9a227,#e6c65c);border-radius:1rem}
     .stats-bar-row .sb-pct{width:2.6rem;text-align:left}
     .done-share{margin-top:.6rem}
+    .ac7-est{font-size:.55rem;color:var(--mu);margin-top:.1rem;position:relative;z-index:1;white-space:nowrap}
+    body.lgt .ac7-est{color:#6b6b6b}
+    .ac7.full .ac7-est{color:var(--gd)}
+    #printArea{display:none}
+    @media print{
+      @page{size:A4;margin:16mm 14mm 18mm;@bottom-center{content:"שנים מקרא ואחד תרגום · עמוד " counter(page) " מתוך " counter(pages);font-family:'Heebo',sans-serif;font-size:9pt;color:#666}}
+      body{background:#fff!important}
+      body>*{display:none!important}
+      #printArea{display:block!important;direction:rtl;color:#111;font-family:'Heebo',sans-serif}
+      #printArea .print-title{text-align:center;font-size:26pt;font-weight:800;margin:0 0 2mm}
+      #printArea .print-sub{text-align:center;font-size:11pt;color:#555;margin-bottom:6mm}
+      #printArea .print-aliya{font-size:14pt;font-weight:800;color:#8a6a1a;margin:6mm 0 2mm;border-bottom:1px solid #d8c690;padding-bottom:1mm;break-after:avoid}
+      #printArea .print-flow{font-family:var(--readFont),var(--readFontFallback),serif;font-size:15pt;line-height:1.9;text-align:justify}
+      body.bold-text #printArea .print-flow{font-weight:700}
+      #printArea .print-vnum{font-size:.55em;color:#8a6a1a;font-weight:700;vertical-align:super;margin:0 .15em}
+      #printArea .print-chap{font-weight:800;color:#8a6a1a;margin:0 .3em}
+      #printArea .print-tg{color:#7a5c14;font-size:.94em}
+      #printArea .print-break{font-weight:700}
+    }
 </style>
 </head>
 
@@ -2486,6 +2505,9 @@
             <div class="spb-sub" id="spSub"></div>
           </div>
           <div class="spb-nav">
+            <button class="spb-nb" onclick="printParasha()" title="הדפסה / שמירה כ־PDF" aria-label="הדפסה / שמירה כ־PDF">
+              <svg class="spb-nb-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9V2h12v7"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
+            </button>
             <button class="spb-nb spb-nb-mark" onclick="markAll()" title="סימון כל הפרשה">
               <svg class="spb-nb-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
                 stroke-linecap="round" stroke-linejoin="round">
@@ -3707,6 +3729,96 @@
     }
 
     // ── HOME ──
+    // ── READING PACE / ESTIMATED TIME ──
+    // Unit = one reading segment (mikra 1, mikra 2, targum, or a haftarah
+    // verse). Pace is learned from intervals between individual marks;
+    // bulk marks (aliyah / mark-all / jumps) never count as samples.
+    const PACE_DEFAULT = 6; // units per minute until personal pace is learned
+    function paceData() { try { return JSON.parse(localStorage.getItem('sm8_pace') || '{}'); } catch (e) { return {}; } }
+    function pacePerMin() {
+      const d = paceData();
+      if (!d.ema || !d.count) return PACE_DEFAULT;
+      if (d.count >= 5) return d.ema;
+      return (PACE_DEFAULT * (5 - d.count) + d.ema * d.count) / 5;
+    }
+    function recordPace(delta) {
+      if (!delta || delta < 1) return;
+      const now = Date.now(), d = paceData();
+      if (d.last && delta <= 3) {
+        const dt = (now - d.last) / 1000;
+        if (dt >= 3 && dt <= 240) {
+          const inst = Math.min(24, Math.max(1.5, delta / (dt / 60)));
+          d.ema = d.ema ? d.ema * 0.75 + inst * 0.25 : inst;
+          d.count = (d.count || 0) + 1;
+        }
+      }
+      d.last = now;
+      try { localStorage.setItem('sm8_pace', JSON.stringify(d)); } catch (e) { }
+    }
+    function fmtEst(units) {
+      if (!units || units <= 0) return 'הושלם';
+      const min = units / pacePerMin();
+      if (min < 1.5) return 'כדקה';
+      if (min < 60) return 'כ־' + Math.round(min) + ' דק׳';
+      const h = Math.floor(min / 60), m = Math.round(min % 60);
+      return 'כ־' + h + (h === 1 ? ' שעה' : ' שעות') + (m ? ' ו־' + m + ' דק׳' : '');
+    }
+    function groupRemaining(ds, g) {
+      if (!g || !g.length) return 0;
+      const isH = typeof g[0] === 'string' && g[0].endsWith('_h');
+      if (isH) return g.reduce((a, v) => a + (ds.has(v) ? 0 : 1), 0);
+      return g.reduce((a, v) => a + (ds.has(v + '_1') ? 0 : 1) + (ds.has(v + '_2') ? 0 : 1) + (ds.has(v + '_3') ? 0 : 1), 0);
+    }
+    function totalRemaining(ds, groups, tv) {
+      if (groups && groups.length) return groups.reduce((a, g) => a + groupRemaining(ds, g), 0);
+      return Math.max(0, tv * 3 - [...ds].length);
+    }
+
+    // ── PRINT / PDF ──
+    async function printParasha() {
+      const i = rI;
+      if (!cache[i] || !cache[i].mk) { try { await loadP(i, 0); } catch (e) { } }
+      if (!cache[i] || !cache[i].mk) return;
+      if (!cache[i].groups) cache[i].groups = buildGrps(i);
+      const { mk, tg, groups } = cache[i];
+      const disp = t => { const [clean, brk] = splitBreak(t || ''); return [cfg.taamim ? clean : removeTaamim(clean), brk]; };
+      let html = `<div class="print-title">פרשת ${P[i].n}</div><div class="print-sub">${P[i].b} · פרקים ${P[i].ch} · נוסח ${NUSACH_HE[cfg.nusach] || ''} · שנים מקרא ואחד תרגום</div>`;
+      let lastCh = null;
+      groups.forEach((vs, gi) => {
+        const isH = vs.length > 0 && typeof vs[0] === 'string' && vs[0].endsWith('_h');
+        const haftIdx = isH ? parseInt(vs[0].split(':')[0]) || 0 : -1;
+        const hObj = isH ? (cache[i]?.haftarot?.[haftIdx] || {}) : null;
+        const lbl = isH ? ('הפטרת ' + (hObj.name || '')) : (AN[gi] || ('עליה ' + hebNum(gi + 1)));
+        html += `<div class="print-aliya">${lbl}${isH && hObj.ref ? ' · ' + hebRef(hObj.ref) : ''}</div><div class="print-flow">`;
+        if (isH) {
+          let lastChH = null;
+          vs.forEach(vKey => {
+            const verse = (hObj.verses || [])[parseInt(vKey.split(':')[1])];
+            if (!verse) return;
+            if (verse.ch !== lastChH) { html += `<span class="print-chap">פרק ${hebNum(verse.ch)}</span>`; lastChH = verse.ch; }
+            const [txt, brk] = disp(verse.t);
+            html += `<span class="print-vnum">${hebNum(verse.v)}</span>${txt} ` + (brk ? `<span class="print-break">${brk}</span>` + (brk === '{פ}' ? '<br>' : ' ') : '');
+          });
+        } else {
+          vs.forEach(vi => {
+            const m = mk[vi], t = tg[vi];
+            if (!m) return;
+            if (m.ch != null && m.ch !== lastCh) { html += `<span class="print-chap">פרק ${hebNum(m.ch)}</span>`; lastCh = m.ch; }
+            const [mt, brk] = disp(m.t);
+            const tt = t?.t ? (cfg.taamim ? t.t : removeTaamim(t.t)) : '';
+            html += `<span class="print-vnum">${hebNum(m.v)}</span>${mt} ${mt} ` + (tt ? `<span class="print-tg">${tt}</span> ` : '') + (brk ? `<span class="print-break">${brk}</span>` + (brk === '{פ}' ? '<br>' : ' ') : '');
+          });
+        }
+        html += '</div>';
+      });
+      document.getElementById('printArea').innerHTML = html;
+      const oldTitle = document.title;
+      document.title = 'פרשת ' + P[i].n + ' - שנים מקרא';
+      const restore = () => { document.title = oldTitle; window.removeEventListener('afterprint', restore); };
+      window.addEventListener('afterprint', restore);
+      setTimeout(() => window.print(), 60);
+    }
+
     function updHome() {
       const p = P[hI], ds = done[hI] || new Set();
       document.getElementById('hName').textContent = p.n;
@@ -3763,6 +3875,8 @@
       document.getElementById('hPct').textContent = pct + '%';
       document.getElementById('hPctF').style.width = pct + '%';
       document.getElementById('mainBtn').textContent = doneCount > 0 ? 'המשך קריאה' : 'התחל קריאה';
+      const remUnits = totalRemaining(ds, groups, tv);
+      document.getElementById('hCh').textContent = 'פרקים ' + p.ch + ' · ' + vC + ' פסוקים · ' + (remUnits > 0 ? (doneCount > 0 ? 'נותרו ' : 'זמן קריאה משוער ') + fmtEst(remUnits) : 'הושלמה');
 
       const heDateEl = document.getElementById('heDate');
       if (heDateEl) heDateEl.textContent = mkDate(viewDate);
@@ -3792,6 +3906,7 @@
         al.innerHTML += `<div class="ac7${full ? ' full' : ''}" style="--pct:${gpct}%" onclick="openReadAt(${gi})">
       <div class="ac7-lbl">${isHaftara ? 'הפטרה' : 'עליה'}</div>
       <div class="ac7-name">${AN[gi]}</div>
+      <div class="ac7-est">${gTot > 0 ? fmtEst(gTot - gDone) : ''}</div>
     </div>`;
       }
     }
@@ -4123,7 +4238,7 @@
         html += `<div class="asec${isc ? ' col' : ''}" id="as${gi}">
       <div class="ahrow">
         <div class="achip${gDone ? ' done' : ''}" id="ac${gi}">
-          <button class="atog" onclick="togCol(${gi})"><span class="aarr">▾</span>${lbl} (${cnt} פסוקים)</button>
+          <button class="atog" onclick="togCol(${gi})"><span class="aarr">▾</span>${lbl} (${cnt} פסוקים · ${fmtEst(groupRemaining(ds, vs))})</button>
           <div class="adiv"></div>
           <button class="amrk" onclick="togAliya(${gi},${i})"><div class="acir">${gDone ? '✓' : ''}</div></button>
         </div>
@@ -4237,7 +4352,7 @@
         const gDone = isHaftara ? vs.every(v => ds.has(v)) : vs.every(v => ds.has(v + '_1') && ds.has(v + '_2') && ds.has(v + '_3'));
         const lbl = isHaftara ? ('הפטרת ' + (cache[i]?.haftarot?.[haftIdx]?.name || '')) : (AN[gi] || ('עליה ' + hebNum(gi + 1)));
         const isc = colld[i]?.has(gi);
-        html += `<div class="asec${isc ? ' col' : ''}" id="as${gi}"><div class="ahrow"><div class="achip${gDone ? ' done' : ''}" id="ac${gi}"><button class="atog" onclick="togCol(${gi})"><span class="aarr">▾</span>${lbl} (${vs.length} פסוקים)</button><div class="adiv"></div><button class="amrk" onclick="togAliya(${gi},${i})"><div class="acir">${gDone ? '✓' : ''}</div></button></div></div><div class="avers"><div class="cont-flow">`;
+        html += `<div class="asec${isc ? ' col' : ''}" id="as${gi}"><div class="ahrow"><div class="achip${gDone ? ' done' : ''}" id="ac${gi}"><button class="atog" onclick="togCol(${gi})"><span class="aarr">▾</span>${lbl} (${vs.length} פסוקים · ${fmtEst(groupRemaining(ds, vs))})</button><div class="adiv"></div><button class="amrk" onclick="togAliya(${gi},${i})"><div class="acir">${gDone ? '✓' : ''}</div></button></div></div><div class="avers"><div class="cont-flow">`;
         if (isHaftara) {
           const hObj = cache[i]?.haftarot?.[haftIdx] || {};
           const hRefHe = hebRef(hObj.ref || '');
@@ -4377,7 +4492,8 @@
       document.getElementById('spPct').textContent = pct + '%';
       document.getElementById('spFill').style.width = pct + '%';
       document.getElementById('spName').textContent = 'פרשת ' + P[i].n;
-      document.getElementById('spSub').textContent = (curAl ? curAl + ' • ' : '') + curV + '/' + total + ' פסוקים';
+      const remU = totalRemaining(ds, groups, total);
+      document.getElementById('spSub').textContent = (curAl ? curAl + ' • ' : '') + curV + '/' + total + ' פסוקים' + (remU > 0 ? ' • נותרו ' + fmtEst(remU) : ' • הושלמה');
       // update home chips & progress
       if (cache[i]) cache[i].tv = total;
       if (i === hI) {
@@ -4509,13 +4625,15 @@
       const idx = keys.indexOf(key);
       if (idx < 0) return;
 
+      let _paceDelta = 0;
       if (ds.has(key)) {
         // UN-mark: remove this and everything after (sequentially)
         for (let k = idx; k < keys.length; k++)ds.delete(keys[k]);
       } else {
         // MARK: mark everything up to and including this segment
-        for (let k = 0; k <= idx; k++)ds.add(keys[k]);
+        for (let k = 0; k <= idx; k++) { if (!ds.has(keys[k])) _paceDelta++; ds.add(keys[k]); }
       }
+      recordPace(_paceDelta);
 
       sv();
       if (cfg.hd) renderRead(rI, 0);
@@ -4770,6 +4888,8 @@
       בעמוד הראשי תוכל לבחור את הפרשה שברצונך לקרוא מתוך רשימת כל הפרשות של השנה. לחץ על הכרטיס של הפרשה כדי להתחיל לקרוא. הפרשיות המחוברות (כמו חקת–בלק ותרומה–תצוה) מופיעות בתוך הספר שלהן, מיד אחרי הפרשה השנייה של הזוג, במסגרת מקווקוות ובתווית "מחוברות". לחיצה על כפתור התאריך העברי בראש העמוד פותחת לוח שנה — עברי או לועזי — ובחירת תאריך מציגה את פרשת השבוע של אותו תאריך; כפתור "חזרה לפרשת השבוע" מחזיר להיום.</p>
       <p><strong>קישור לכל פרשה ושיתוף</strong><br>
       לכל פרשה יש קישור משלה (למשל <span class="ltr">shnayim-mikra.web.app/parasha/vayechi</span>) שנכנס ישר לקריאתה — אפשר לשמור אותו במועדפים או לשתף. כפתור השיתוף בראש המסך משתף את האתר עצמו, ובתוך קריאת פרשה הוא משתף את אותה פרשה עם שמה.</p>
+      <p><strong>זמן קריאה משוער והדפסה</strong><br>
+      ליד הפרשה וכל עליה מופיע זמן קריאה משוער, שמתאים את עצמו לקצב הסימון האישי שלך. במסך הקריאה יש כפתור הדפסה — ממנו אפשר להדפיס את הפרשה עם ההפטרה או לשמור אותה כ־PDF, לפי הפונט, הטעמים והנוסח שבחרת.</p>
       <p><strong>מסך הקריאה</strong><br>
       לאחר בחירת פרשה, תועבר למסך הקריאה שבו תוצג הפרשה ב-7 עליות והפטרה כעליה 8.</p>
       <p><strong>סימון פסוקים</strong><br>
@@ -5391,6 +5511,7 @@
     init();
     initSync();
   </script>
+  <div id="printArea" aria-hidden="true"></div>
   <div class="share-toast" id="shareToast" role="status" aria-live="polite"></div>
 </body>
 
