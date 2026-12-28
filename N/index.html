@@ -3987,10 +3987,16 @@
       if (pcfg.cols === 2 && pcfg.rule) {
         const cctx = canvas.getContext('2d');
         const scaleY = canvas.height / cloneRect.height;
-        cctx.fillStyle = '#c9a227';
+        // html2canvas leaves a transform on the canvas context
+        // (scale + offset for the off-screen clone), so drawing
+        // without resetting it lands outside the canvas.
+        cctx.save();
+        cctx.setTransform(1, 0, 0, 1, 0, 0);
+        cctx.fillStyle = '#a87f14';
         flowRects.forEach(([t, b]) => {
-          cctx.fillRect(Math.floor(canvas.width / 2) - 1, Math.floor(t * scaleY), 2, Math.floor((b - t) * scaleY));
+          cctx.fillRect(Math.floor(canvas.width / 2) - 1, Math.floor(t * scaleY), 3, Math.floor((b - t) * scaleY));
         });
+        cctx.restore();
       }
       const pdf = new window.jspdf.jsPDF({ unit: 'mm', format: 'a4', orientation: 'portrait' });
       // Margins match @page print CSS: top 16mm, bottom 18mm.
