@@ -2130,7 +2130,7 @@
     .cal-toggle { display:flex; background:var(--s2); border:1px solid var(--bd); border-radius:999px; padding:3px; margin:0 auto .8rem; width:fit-content; }
     .cal-toggle button { border:none; background:transparent; color:var(--mu); font-family:'Heebo',sans-serif; font-weight:800; font-size:.85rem; padding:.32rem 1.1rem; border-radius:999px; cursor:pointer; }
     .cal-toggle button.on { background:linear-gradient(135deg, rgba(212,175,55,.95), rgba(212,175,55,.8)); color:#161314; }
-    .cal-grid { display:grid; grid-template-columns:repeat(7,1fr); gap:3px; direction:rtl; }
+    .cal-grid { display:grid; grid-template-columns:repeat(7,1fr); grid-template-rows:auto repeat(6,44px); gap:3px; direction:rtl; }
     .cal-wd { text-align:center; font-size:.72rem; font-weight:800; color:var(--mu); padding:.2rem 0; }
     .cal-day { background:var(--s2); border:1px solid transparent; border-radius:10px; padding:.32rem 0 .26rem; cursor:pointer; font-family:'Heebo',sans-serif; color:var(--t); display:flex; flex-direction:column; align-items:center; gap:0; min-height:44px; }
     .cal-day .cal-big { font-size:.95rem; font-weight:800; line-height:1.15; }
@@ -3495,7 +3495,7 @@
     async function cleanupStorage() {
       if (!('caches' in window)) return;
       try {
-        const keep = ['shnayim-mikra-cache-v42', TEXTS_CACHE];
+        const keep = ['shnayim-mikra-cache-v43', TEXTS_CACHE];
         for (const k of await caches.keys()) if (!keep.includes(k)) await caches.delete(k);
       } catch (e) { }
     }
@@ -3699,6 +3699,10 @@
         const cls = 'cal-day' + (sameDay(d, today) ? ' today' : '') + (sameDay(d, viewDate) ? ' sel' : '');
         html += '<button class="' + cls + '" onclick="pickCalDate(new Date(' + d.getFullYear() + ',' + d.getMonth() + ',' + d.getDate() + '))" aria-label="' + mkDate(d) + '"><span class="cal-big">' + big + '</span><span class="cal-small">' + small + '</span></button>';
       }
+      // Always 6 week rows: pad trailing blanks so calendar height is
+      // constant for every month, Hebrew and Gregorian alike.
+      const cells = 7 + days[0].getDay() + days.length;
+      for (let i = cells; i < 49; i++) html += '<div class="cal-blank"></div>';
       document.getElementById('calGrid').innerHTML = html;
     }
 
@@ -3913,7 +3917,7 @@
 
       try {
         try {
-        const core = await caches.open('shnayim-mikra-cache-v42');
+        const core = await caches.open('shnayim-mikra-cache-v43');
           await core.addAll(['/', '/index.html', '/fonts.css?v=5', '/manifest.json', '/robots.txt', '/sitemap.xml']);
         } catch (e) { console.error('core cache failed', e); }
         const cache = await caches.open(TEXTS_CACHE);
