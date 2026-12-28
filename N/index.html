@@ -2320,9 +2320,12 @@
     #printArea{display:none}
     @media print{
       @page{size:A4;margin:16mm 14mm 18mm;@bottom-center{content:"שנים מקרא ואחד תרגום · עמוד " counter(page) " מתוך " counter(pages);font-family:'Heebo',sans-serif;font-size:9pt;color:#666}}
-      html,body{background:#fff!important}#printArea,#printArea *{background:transparent!important}#printArea .print-credit{background:#fdf6e0!important}#printArea .print-credit .pc-qr-box{background:#fff!important}
+      html,body{background:#fff!important;height:auto!important;min-height:0!important;overflow:visible!important;margin:0!important;padding:0!important}
+      body::before{display:none!important}
+      #printArea,#printArea *{background:transparent!important}#printArea .print-credit{background:#fdf6e0!important}#printArea .print-credit .pc-qr-box{background:#fff!important}
       body>*{display:none!important}
-      #printArea{display:block!important;direction:rtl;color:#111;font-family:'Heebo',sans-serif}
+      #printArea{display:block!important;position:static!important;width:auto!important;max-width:none!important;height:auto!important;max-height:none!important;overflow:visible!important;margin:0!important;padding:0!important;transform:none!important;direction:rtl;color:#111!important;font-family:'Heebo',sans-serif}
+      #printArea .print-title,#printArea .print-flow{color:#111!important}
       #printArea .print-title{text-align:center;font-size:26pt;font-weight:800;margin:0 0 2mm}
       #printArea .print-sub{text-align:center;font-size:11pt;color:#555;margin-bottom:6mm}
       #printArea .print-aliya{font-size:14pt;font-weight:800;color:#8a6a1a;margin:6mm 0 2mm;border-bottom:1px solid #d8c690;padding-bottom:1mm;break-after:avoid}
