@@ -3495,7 +3495,7 @@
     async function cleanupStorage() {
       if (!('caches' in window)) return;
       try {
-        const keep = ['shnayim-mikra-cache-v41', TEXTS_CACHE];
+        const keep = ['shnayim-mikra-cache-v42', TEXTS_CACHE];
         for (const k of await caches.keys()) if (!keep.includes(k)) await caches.delete(k);
       } catch (e) { }
     }
@@ -3799,6 +3799,11 @@
       document.getElementById('vHome').style.display = 'block';
       document.body.classList.remove('inRead', 'showHdr');
       updShareBtn(); updHome(); buildGrid(bFlt);
+      // Reset scroll so home top (header + tabs) is fully visible, not
+      // left at the reading position with the top cut off.
+      _lastY = 0;
+      window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
+      requestAnimationFrame(() => window.scrollTo(0, 0));
     }
     function hnav(d) { hI = navStep(hI, d); sv(); updHome(); }
     function swTab(t) {
@@ -3908,7 +3913,7 @@
 
       try {
         try {
-        const core = await caches.open('shnayim-mikra-cache-v41');
+        const core = await caches.open('shnayim-mikra-cache-v42');
           await core.addAll(['/', '/index.html', '/fonts.css?v=5', '/manifest.json', '/robots.txt', '/sitemap.xml']);
         } catch (e) { console.error('core cache failed', e); }
         const cache = await caches.open(TEXTS_CACHE);
