@@ -2237,6 +2237,8 @@
     .install-banner-note{font-size:.72rem;opacity:.8;line-height:1.5;margin-top:.2rem}
     .install-banner-actions{flex-basis:100%;display:flex;align-items:center;gap:.55rem;flex-wrap:wrap}
     .install-banner-actions .install-btn{flex:1 1 auto}
+    .print-banner .print-ico{width:38px;height:38px;border-radius:10px;background:rgba(212,175,55,.25);display:flex;align-items:center;justify-content:center;color:var(--gd);flex:none}
+    .print-banner .print-ico svg{width:22px;height:22px}
     .install-later-btn{flex:1 1 auto;border:1px solid rgba(212,175,55,.65);border-radius:999px;padding:.5rem 1rem;font-family:inherit;font-size:.88rem;font-weight:800;cursor:pointer;color:var(--t);background:transparent;min-height:40px}
     .install-later-btn:active{opacity:.7;background:rgba(212,175,55,.15)}
     .install-never{display:flex;align-items:center;gap:.4rem;font-size:.82rem;font-weight:700;cursor:pointer;min-height:40px;padding:0 .2rem;user-select:none}
@@ -2474,6 +2476,7 @@
   <!-- ══════════════ HOME ══════════════ -->
   <div id="vHome">
     <div id="installBannerSlot"></div>
+    <div id="printBannerSlot"></div>
     <div class="htabs">
       <button class="htab on" id="tW" onclick="swTab('w')">פרשת השבוע</button>
       <button class="htab" id="tA" onclick="swTab('a')">כל הפרשיות</button>
@@ -4389,7 +4392,7 @@
       window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
       requestAnimationFrame(() => window.scrollTo(0, 0));
     }
-    function hnav(d) { hI = navStep(hI, d); sv(); updHome(); }
+    function hnav(d) { hI = navStep(hI, d); sv(); updHome(); renderPrintBanner(); }
     function swTab(t) {
       document.getElementById('tW').classList.toggle('on', t === 'w');
       document.getElementById('tA').classList.toggle('on', t === 'a');
@@ -5512,12 +5515,53 @@
       try { localStorage.setItem('sm8_install_banner', JSON.stringify({ count: count, until: Date.now() + days * 86400000 })); } catch (e) { }
       renderInstallUI();
     }
+    // Print feature banner (home only): one banner at a time — hidden
+    // while the install banner is showing. Snooze like install banner.
+    function printBannerSnoozed() {
+      try {
+        const raw = localStorage.getItem('sm8_print_banner');
+        if (!raw) return false;
+        const st = JSON.parse(raw);
+        if (st && st.never) return true;
+        return !!(st && st.until && Date.now() < st.until);
+      } catch (e) { return false; }
+    }
+    function dismissPrintBanner() {
+      const neverBox = document.querySelector('#printBannerSlot .install-never input');
+      if (neverBox && neverBox.checked) {
+        try { localStorage.setItem('sm8_print_banner', JSON.stringify({ never: true })); } catch (e) { }
+      } else {
+        let count = 0;
+        try { count = (JSON.parse(localStorage.getItem('sm8_print_banner') || '{}').count) || 0; } catch (e) { }
+        count += 1;
+        const days = count === 1 ? 3 : (count === 2 ? 14 : 30);
+        try { localStorage.setItem('sm8_print_banner', JSON.stringify({ count: count, until: Date.now() + days * 86400000 })); } catch (e) { }
+      }
+      renderPrintBanner();
+    }
+    function renderPrintBanner() {
+      const slot = document.getElementById('printBannerSlot');
+      if (!slot) return;
+      const installSlot = document.getElementById('installBannerSlot');
+      if ((installSlot && installSlot.innerHTML) || printBannerSnoozed()) { slot.innerHTML = ''; return; }
+      const pname = (typeof P !== 'undefined' && P[hI]) ? P[hI].n : '';
+      slot.innerHTML = '<div class="install-banner print-banner" role="region" aria-label="הדפסת הפרשה">' +
+        '<div class="print-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9V2h12v7"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg></div>' +
+        '<div class="install-meta"><div class="install-ttl">חדש: הדפסת הפרשה</div>' +
+        '<div class="install-sub">אפשר להדפיס את הפרשה וההפטרה על דפים, או לשמור כ־PDF ולשתף</div></div>' +
+        '<button type="button" class="install-x" onclick="dismissPrintBanner()" aria-label="סגירת הצעת ההדפסה">✕</button>' +
+        '<div class="install-banner-actions">' +
+        '<button type="button" class="install-btn" onclick="rI=hI;printParasha()">להדפסת פרשת ' + pname + '</button>' +
+        '<button type="button" class="install-later-btn" onclick="dismissPrintBanner()">אולי אחר כך</button>' +
+        '<label class="install-never"><input type="checkbox">אל תציג שוב</label>' +
+        '</div></div>';
+    }
     function renderInstallBanner() {
       const slot = document.getElementById('installBannerSlot');
       if (!slot) return;
       const mobileish = isIOSDevice() || /android/i.test(navigator.userAgent) ||
         window.matchMedia('(pointer: coarse)').matches || !!window.__deferredInstallPrompt;
-      if (appKnownInstalled() || isWebViewApp() || !mobileish || installBannerSnoozed()) { slot.innerHTML = ''; return; }
+      if (appKnownInstalled() || isWebViewApp() || !mobileish || installBannerSnoozed()) { slot.innerHTML = ''; renderPrintBanner(); return; }
       slot.innerHTML = '<div class="install-banner install-card-banner" role="region" aria-label="התקנת האפליקציה">' +
         '<img class="install-ico" src="/לוגו שנים מקרא.png" alt="">' +
         '<div class="install-meta"><div class="install-ttl">התקינו את האפליקציה</div>' +
@@ -5530,6 +5574,7 @@
         '<label class="install-never"><input type="checkbox">לא להציג שוב</label>' +
         '</div>' +
         '<div class="install-steps" hidden></div></div>';
+      renderPrintBanner();
     }
     function renderInstallUI() {
       renderInstallBanner();
