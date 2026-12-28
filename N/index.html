@@ -2286,7 +2286,7 @@
         <path d="M12 11v5" />
         <circle cx="12" cy="8" r=".85" fill="currentColor" stroke="none" />
       </svg></button>
-    <button class="ibtn" id="hdrShareBtn" onclick="shareSite()" title="שיתוף האתר" aria-label="שיתוף האתר"><svg class="ibtn-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="width:20px;height:20px"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.59 13.51 6.83 3.98M15.41 6.51l-6.82 3.98"/></svg></button>
+    <button class="ibtn" id="hdrShareBtn" onclick="shareHeader()" title="שיתוף האתר" aria-label="שיתוף האתר"><svg class="ibtn-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="width:20px;height:20px"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.59 13.51 6.83 3.98M15.41 6.51l-6.82 3.98"/></svg></button>
     <button class="ibtn" id="hdrSetBtn" onclick="openSet()" title="הגדרות" aria-label="הגדרות"><svg class="ibtn-ico"
         viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"
         stroke-linejoin="round" aria-hidden="true">
@@ -3161,6 +3161,20 @@
         'שניים מקרא ואחד תרגום — לימוד שבועי של פרשת השבוע: קריאת הפרשה פעמיים ותרגום אונקלוס פעם אחת, עם ניקוד וטעמי המקרא:',
         'https://shnayim-mikra.web.app/');
     }
+    function inReading() {
+      const vr = document.getElementById('vRead');
+      return rI >= 0 && vr && vr.style.display !== 'none' && !document.getElementById('pnl').classList.contains('on') && !document.getElementById('pnlInfo').classList.contains('on');
+    }
+    function updShareBtn() {
+      const b = document.getElementById('hdrShareBtn'); if (!b) return;
+      const lbl = inReading() ? 'שיתוף פרשת ' + P[rI].n : 'שיתוף האתר';
+      b.title = lbl; b.setAttribute('aria-label', lbl);
+    }
+    async function shareHeader() {
+      // Header share is context-aware: inside a parasha reading it shares
+      // that parasha; on home / settings / info it shares the site itself.
+      if (inReading()) await shareParasha(); else await shareSite();
+    }
     let hI = 0, wI = -1, rI = -1;
     const startOfDay = d => { const x = new Date(d); x.setHours(0, 0, 0, 0); return x; };
     const sameDay = (a, b) => startOfDay(a).getTime() === startOfDay(b).getTime();
@@ -3481,7 +3495,7 @@
     async function cleanupStorage() {
       if (!('caches' in window)) return;
       try {
-        const keep = ['shnayim-mikra-cache-v35', TEXTS_CACHE];
+        const keep = ['shnayim-mikra-cache-v41', TEXTS_CACHE];
         for (const k of await caches.keys()) if (!keep.includes(k)) await caches.delete(k);
       } catch (e) { }
     }
@@ -3784,7 +3798,7 @@
       document.getElementById('vRead').style.display = 'none';
       document.getElementById('vHome').style.display = 'block';
       document.body.classList.remove('inRead', 'showHdr');
-      updHome(); buildGrid(bFlt);
+      updShareBtn(); updHome(); buildGrid(bFlt);
     }
     function hnav(d) { hI = navStep(hI, d); sv(); updHome(); }
     function swTab(t) {
@@ -3850,7 +3864,7 @@
       setMeta(rI);
       document.getElementById('vHome').style.display = 'none';
       document.getElementById('vRead').style.display = 'block';
-      document.body.classList.add('inRead', 'showHdr');
+      document.body.classList.add('inRead', 'showHdr'); updShareBtn();
       const rt = document.getElementById('rTitle'); if (rt) rt.textContent = 'פרשת ' + P[rI].n;
       document.getElementById('spName').textContent = 'פרשת ' + P[rI].n;
       loadP(rI, gi);
@@ -3894,7 +3908,7 @@
 
       try {
         try {
-        const core = await caches.open('shnayim-mikra-cache-v35');
+        const core = await caches.open('shnayim-mikra-cache-v41');
           await core.addAll(['/', '/index.html', '/fonts.css?v=5', '/manifest.json', '/robots.txt', '/sitemap.xml']);
         } catch (e) { console.error('core cache failed', e); }
         const cache = await caches.open(TEXTS_CACHE);
@@ -4637,6 +4651,7 @@
       document.body.style.overflow = name ? 'hidden' : '';
       const el = name === 'settings' ? document.getElementById('pnl') : name === 'info' ? document.getElementById('pnlInfo') : null;
       if (el) el.scrollTop = 0;
+      updShareBtn();
       if (push) { try { history.pushState({ page: name }, '', location.pathname + location.search + '#' + name); } catch (e) { } }
     }
     function openSet(push = true) { initSetSecs(); renderInstallUI(); showPage('settings', push); syncUI(); renderStats(); syncReminderUI(); renderSyncArea(); renderDevices(); refreshOfflineInfo(); if (localStorage.getItem('sm8_sync_signed')) loadFirebase().catch(()=>{}); }
@@ -4745,7 +4760,7 @@
       <p><strong>בחירת פרשה</strong><br>
       בעמוד הראשי תוכל לבחור את הפרשה שברצונך לקרוא מתוך רשימת כל הפרשות של השנה. לחץ על הכרטיס של הפרשה כדי להתחיל לקרוא. הפרשיות המחוברות (כמו חקת–בלק ותרומה–תצוה) מופיעות בתוך הספר שלהן, מיד אחרי הפרשה השנייה של הזוג, במסגרת מקווקוות ובתווית "מחוברות". לחיצה על כפתור התאריך העברי בראש העמוד פותחת לוח שנה — עברי או לועזי — ובחירת תאריך מציגה את פרשת השבוע של אותו תאריך; כפתור "חזרה לפרשת השבוע" מחזיר להיום.</p>
       <p><strong>קישור לכל פרשה ושיתוף</strong><br>
-      לכל פרשה יש קישור משלה (למשל <span class="ltr">shnayim-mikra.web.app/parasha/vayechi</span>) שנכנס ישר לקריאתה — אפשר לשמור אותו במועדפים או לשתף. כפתור השיתוף בעמוד הראשי משתף את פרשת השבוע עם שמה, וכפתור השיתוף שליד כפתור המידע משתף את האתר עצמו.</p>
+      לכל פרשה יש קישור משלה (למשל <span class="ltr">shnayim-mikra.web.app/parasha/vayechi</span>) שנכנס ישר לקריאתה — אפשר לשמור אותו במועדפים או לשתף. כפתור השיתוף בראש המסך משתף את האתר עצמו, ובתוך קריאת פרשה הוא משתף את אותה פרשה עם שמה.</p>
       <p><strong>מסך הקריאה</strong><br>
       לאחר בחירת פרשה, תועבר למסך הקריאה שבו תוצג הפרשה ב-7 עליות והפטרה כעליה 8.</p>
       <p><strong>סימון פסוקים</strong><br>
