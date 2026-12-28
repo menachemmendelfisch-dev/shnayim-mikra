@@ -1554,10 +1554,10 @@
     }
 
     /* card upgrade: verse number side, mark buttons, targum separation */
-    .vcard .vcin { display:flex; gap:.5rem; align-items:stretch }
-    .vc-side { flex:0 0 2.6rem; display:flex; flex-direction:column; align-items:center; justify-content:flex-start; gap:.25rem; padding-top:.35rem; border-inline-end:1px solid rgba(212,175,55,.35) }
-    .vc-vbig { font-family:'Heebo',sans-serif; font-size:1.3rem; font-weight:800; line-height:1; color:var(--ac) }
-    .vc-vref { font-family:'Heebo',sans-serif; font-size:.58rem; line-height:1.5; color:var(--mu); text-align:center }
+    .vcard .vcin { display:flex; flex-direction:column }
+    .vc-head { display:flex; align-items:baseline; gap:.5rem; padding-bottom:.3rem; margin-bottom:.35rem; border-bottom:1px solid rgba(212,175,55,.35) }
+    .vc-vbig { font-family:'Heebo',sans-serif; font-size:1.15rem; font-weight:800; line-height:1; color:var(--ac) }
+    .vc-vref { font-family:'Heebo',sans-serif; font-size:.68rem; line-height:1.4; color:var(--mu) }
     .vc-body { flex:1; min-width:0 }
     .vcard .vsec { display:flex; align-items:center; gap:.45rem; transition:opacity .25s }
     .vrow-main { flex:1; min-width:0 }
@@ -4769,7 +4769,7 @@
               <div class="sw-r">✓</div>
               <div class="sw-l">✗</div>
               <div class="vcin">
-                <div class="vc-side"><div class="vc-vbig">${vH}</div><div class="vc-vref">${refLine}</div></div>
+                <div class="vc-head"><div class="vc-vbig">${vH}</div><div class="vc-vref">${refLine}</div></div>
                 <div class="vc-body">
                 <div class="vsec${verseDone ? ' done' : ''}" data-vi="${haftIdx}:${verseIdx}" data-sfx="h" onclick="hClick(event,'${haftIdx}:${verseIdx}','h')">
                   <button class="vmark${verseDone ? ' on' : ''}" aria-label="סימון פסוק ${vH} בהפטרה" aria-pressed="${verseDone}" onclick="event.stopPropagation();hClick(event,'${haftIdx}:${verseIdx}','h')">✓</button>
@@ -4929,7 +4929,7 @@
     <div class="sw-r">✓</div>
     <div class="sw-l">✗</div>
     <div class="vcin">
-      <div class="vc-side"><div class="vc-vbig">${vnumHe || ''}</div><div class="vc-vref">${refLine}</div></div>
+      <div class="vc-head"><div class="vc-vbig">${vnumHe || ''}</div><div class="vc-vref">${refLine}</div></div>
       <div class="vc-body">${parts.join('<div class="vsep"></div>')}</div>
     </div>
   </div>`;
