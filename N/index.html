@@ -2288,6 +2288,8 @@
       #printArea .print-chap{font-weight:800;color:#8a6a1a;margin:0 .3em}
       #printArea .print-tg{color:#7a5c14;font-size:.94em}
       #printArea .print-break{font-weight:700}
+      #printArea.two-col .print-flow{column-count:2;column-gap:8mm;column-rule:1px solid #d8c690;font-size:13pt}
+      #printArea.two-col .print-title,#printArea.two-col .print-sub,#printArea.two-col .print-aliya{column-span:all}
     }
 </style>
 </head>
@@ -3811,7 +3813,9 @@
         }
         html += '</div>';
       });
-      document.getElementById('printArea').innerHTML = html;
+      const twoCol = localStorage.getItem('sm8_print_cols') === '2';
+      const pa = document.getElementById('printArea');
+      pa.innerHTML = html; pa.classList.toggle('two-col', twoCol);
       const title = 'פרשת ' + P[i].n + ' - שנים מקרא';
       const cs = getComputedStyle(document.documentElement);
       const rf = (cs.getPropertyValue('--readFont') || "'Noto Serif Hebrew'").trim();
@@ -3838,16 +3842,23 @@
         '.print-chap{font-weight:800;color:#8a6a1a;margin:0 .3em}' +
         '.print-tg{color:#7a5c14;font-size:.94em}' +
         '.print-break{font-weight:700}' +
+        '.sheet.two-col .print-flow{column-count:2;column-gap:8mm;column-rule:1px solid #d8c690;font-size:13pt}' +
+        '.sheet.two-col .print-title,.sheet.two-col .print-sub,.sheet.two-col .print-aliya{column-span:all}' +
+        '.toolbar button.on{background:#8a6a1a;color:#fff}' +
         '@media print{@page{size:A4;margin:16mm 14mm 18mm;@bottom-center{content:"שנים מקרא ואחד תרגום · עמוד " counter(page) " מתוך " counter(pages);font-family:Heebo,sans-serif;font-size:9pt;color:#666}}' +
         'body{background:#fff}.toolbar{display:none!important}.sheet{max-width:none;margin:0;padding:0;box-shadow:none}}' +
         '</style></head><body>' +
         '<div class="toolbar"><b>' + title + '</b>' +
         '<button onclick="window.print()">הדפסה / שמירה כ־PDF</button>' +
-        '<button class="alt" onclick="dl()">הורדת קובץ</button>' +
-        '<button class="alt" id="shareBtn" onclick="shr()">שיתוף</button>' +
-        '<p>בטלפון: לחצו "הדפסה / שמירה כ־PDF" ובחרו שמירה כ־PDF. אם החלון לא נפתח, הורידו את הקובץ או שתפו אותו.</p></div>' +
-        '<div class="sheet">' + html + '</div>' +
+        '<button class="alt" id="col1" onclick="setCols(1)">טור אחד</button>' +
+        '<button class="alt" id="col2" onclick="setCols(2)">שני טורים</button>' +
+        '<button class="alt" onclick="dl()">הורדת קובץ HTML</button>' +
+        '<button class="alt" id="shareBtn" onclick="shr()">שיתוף קובץ HTML</button>' +
+        '<p>לקבלת PDF: לחצו "הדפסה / שמירה כ־PDF" ובחרו שמירה כ־PDF. הורדה ושיתוף שולחים קובץ HTML של דף ההדפסה, לא PDF — פותחים אותו בדפדפן ומדפיסים משם.</p></div>' +
+        '<div class="sheet' + (twoCol ? ' two-col' : '') + '" id="sheet">' + html + '</div>' +
         '<scr' + 'ipt>' +
+        'function setCols(n){document.getElementById("sheet").classList.toggle("two-col",n===2);document.getElementById("col1").classList.toggle("on",n===1);document.getElementById("col2").classList.toggle("on",n===2);try{localStorage.setItem("sm8_print_cols",String(n));}catch(e){}}' +
+        'setCols(' + (twoCol ? 2 : 1) + ');' +
         'function fileObj(){return new File(["<!DOCTYPE html>\\n"+document.documentElement.outerHTML],document.title+".html",{type:"text/html"});}' +
         'function dl(){var a=document.createElement("a");a.href=URL.createObjectURL(fileObj());a.download=document.title+".html";document.body.appendChild(a);a.click();setTimeout(function(){URL.revokeObjectURL(a.href);a.remove();},2000);}' +
         'async function shr(){try{var f=fileObj();if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title:document.title});return;}}catch(e){if(e&&e.name==="AbortError")return;}' +
@@ -4955,7 +4966,7 @@
       <p><strong>קישור לכל פרשה ושיתוף</strong><br>
       לכל פרשה יש קישור משלה (למשל <span class="ltr">shnayim-mikra.web.app/parasha/vayechi</span>) שנכנס ישר לקריאתה — אפשר לשמור אותו במועדפים או לשתף. כפתור השיתוף בראש המסך משתף את האתר עצמו, ובתוך קריאת פרשה הוא משתף את אותה פרשה עם שמה.</p>
       <p><strong>זמן קריאה משוער והדפסה</strong><br>
-      ליד הפרשה וכל עליה מופיע זמן קריאה משוער, שמתאים את עצמו לקצב הסימון האישי שלך. במסך הקריאה יש כפתור הדפסה — הוא פותח דף הדפסה נקי של הפרשה עם ההפטרה, וממנו אפשר להדפיס, לשמור כ־PDF, להוריד קובץ או לשתף, לפי הפונט, הטעמים והנוסח שבחרת. באפליקציה הקובץ נשלח לשיתוף או להורדה, ואפשר לפתוח אותו ב־Chrome כדי להדפיס.</p>
+      ליד הפרשה וכל עליה מופיע זמן קריאה משוער, שמתאים את עצמו לקצב הסימון האישי שלך. במסך הקריאה יש כפתור הדפסה — הוא פותח דף הדפסה נקי של הפרשה עם ההפטרה, וממנו אפשר להדפיס או לשמור כ־PDF דרך כפתור ההדפסה, לבחור פריסה בטור אחד או בשני טורים מימין לשמאל, ולהוריד או לשתף את דף ההדפסה כקובץ HTML, לפי הפונט, הטעמים והנוסח שבחרת. באפליקציה קובץ ה־HTML נשלח לשיתוף או להורדה, ואפשר לפתוח אותו ב־Chrome כדי להדפיס או לשמור כ־PDF.</p>
       <p><strong>מסך הקריאה</strong><br>
       לאחר בחירת פרשה, תועבר למסך הקריאה שבו תוצג הפרשה ב-7 עליות והפטרה כעליה 8.</p>
       <p><strong>סימון פסוקים</strong><br>
