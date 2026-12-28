@@ -3964,78 +3964,183 @@
       await ensurePdfLibs();
       if (document.fonts && document.fonts.ready) await document.fonts.ready;
       await Promise.all([...document.querySelectorAll('#printSheet img')].map(im => im.complete ? Promise.resolve() : new Promise(r => { im.onload = im.onerror = r; })));
-      // Render at true A4 width (210mm = 794px @96dpi), not phone
-      // width, so layout/font sizes match browser print export.
       const sheet = document.getElementById('printSheet');
-      const wrap = document.createElement('div');
-      wrap.style.cssText = 'position:fixed;left:-10000px;top:0;width:794px;background:#fff';
-      const clone = sheet.cloneNode(true);
-      clone.removeAttribute('id');
-      clone.style.cssText = 'width:794px;max-width:none;margin:0;padding:0 53px;box-sizing:border-box;box-shadow:none;background:#fff';
-      wrap.appendChild(clone); document.body.appendChild(wrap);
-      // Record flow rects so the column divider can be drawn on the
-      // canvas afterwards, only between the columns of text.
-      // (html2canvas renders neither column-rule nor calc() gradients,
-      // which is why the divider was missing from generated PDFs.)
-      const cloneRect = clone.getBoundingClientRect();
-      const flowRects = [...clone.querySelectorAll('.print-flow')]
-        .map(e => { const r = e.getBoundingClientRect(); return [r.top - cloneRect.top, r.bottom - cloneRect.top]; });
-      let canvas;
+      // Paginate FIRST, capture page by page. Capturing one tall
+      // multi-column element and slicing it vertically breaks the
+      // column flow: the right column would continue on the next
+      // page and only then return to the left column of page one.
+      // Instead the content is split into A4 pages up front, each
+      // page holding a right column followed by its left column,
+      // exactly like browser print fragmentation.
+      const MM = 96 / 25.4;
+      const pageWpx = 794, pageHpx = 1123;
+      const padT = Math.round(16 * MM), padB = Math.round(18 * MM), padS = Math.round(14 * MM);
+      const contentW = pageWpx - 2 * padS, contentH = pageHpx - padT - padB;
+      const gapPx = Math.round((pcfg.gap || 8) * MM);
+      const colW = pcfg.cols === 2 ? Math.floor((contentW - gapPx) / 2) : contentW;
+      const sheetCls = 'print-sheet' + (pcfg.cols === 2 ? ' two-col' : '') + (pcfg.bold ? ' pf-bold' : '');
+      // Hidden measurer with the same styles, for line/column fits.
+      const mwrap = document.createElement('div');
+      mwrap.className = sheetCls;
+      mwrap.style.cssText = 'position:fixed;left:-10000px;top:0;width:' + contentW + 'px;max-width:none;margin:0;padding:0;box-shadow:none;background:#fff;visibility:hidden';
+      const meas = document.createElement('div');
+      meas.className = 'print-flow';
+      meas.style.cssText = 'column-count:1';
+      const blockMeas = document.createElement('div');
+      mwrap.appendChild(meas); mwrap.appendChild(blockMeas);
+      document.body.appendChild(mwrap);
+      let wrap = null;
       try {
-        canvas = await html2canvas(clone, { scale: 2, backgroundColor: '#ffffff', useCORS: true, logging: false, width: 794, windowWidth: 794 });
-      } finally { wrap.remove(); }
-      if (pcfg.cols === 2 && pcfg.rule) {
-        const cctx = canvas.getContext('2d');
-        const scaleY = canvas.height / cloneRect.height;
-        // html2canvas leaves a transform on the canvas context
-        // (scale + offset for the off-screen clone), so drawing
-        // without resetting it lands outside the canvas.
-        cctx.save();
-        cctx.setTransform(1, 0, 0, 1, 0, 0);
-        cctx.fillStyle = '#a87f14';
-        flowRects.forEach(([t, b]) => {
-          cctx.fillRect(Math.floor(canvas.width / 2) - 1, Math.floor(t * scaleY), 3, Math.floor((b - t) * scaleY));
-        });
-        cctx.restore();
-      }
-      const pdf = new window.jspdf.jsPDF({ unit: 'mm', format: 'a4', orientation: 'portrait' });
-      // Margins match @page print CSS: top 16mm, bottom 18mm.
-      const pageW = 210, pageH = 297, marginTop = 16, marginBottom = 18;
-      const contentH = pageH - marginTop - marginBottom;
-      const pxPerMm = canvas.width / pageW;
-      const pagePx = Math.floor(contentH * pxPerMm);
-      const ctx = canvas.getContext('2d');
-      function whiteRow(yEnd) {
-        const from = Math.max(0, yEnd - Math.floor(pagePx * 0.07));
-        const img = ctx.getImageData(0, from, canvas.width, yEnd - from).data;
-        const rowBytes = canvas.width * 4;
-        for (let r = (yEnd - from) - 1; r >= 0; r--) {
-          const off = r * rowBytes; let white = true;
-          for (let x = 0; x < canvas.width; x += 4) {
-            const j = off + x * 4;
-            if (img[j] < 242 || img[j + 1] < 242 || img[j + 2] < 242) { white = false; break; }
+        const esc = s => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+        // Flatten a flow element into word tokens, keeping the
+        // wrapper spans (targum gold, verse numbers, chapter marks).
+        const tokensOf = el => {
+          const toks = [];
+          const walk = (node, cls) => {
+            node.childNodes.forEach(ch => {
+              if (ch.nodeType === 3) {
+                ch.textContent.split(/\s+/).forEach(w => {
+                  if (!w) return;
+                  let h = esc(w);
+                  for (let k = cls.length - 1; k >= 0; k--) h = '<span class="' + cls[k] + '">' + h + '</span>';
+                  toks.push({ h: h + ' ', k: cls.includes('print-vnum') ? 'vnum' : cls.includes('print-chap') ? 'chap' : 'w' });
+                });
+              } else if (ch.nodeType === 1) {
+                if (ch.tagName === 'BR') toks.push({ h: '<br>', k: 'br' });
+                else walk(ch, cls.concat(ch.className ? [ch.className] : []));
+              }
+            });
+          };
+          walk(el, []);
+          return toks;
+        };
+        const measureToks = (toks, width) => {
+          meas.style.width = width + 'px';
+          meas.innerHTML = toks.map(t => t.h).join('');
+          return meas.getBoundingClientRect().height;
+        };
+        // Largest prefix of toks that fits maxH at the given width.
+        const fitCount = (toks, maxH, width) => {
+          if (!toks.length) return 0;
+          if (measureToks(toks, width) <= maxH + 0.5) return toks.length;
+          let lo = 0, hi = toks.length;
+          while (lo < hi) {
+            const mid = Math.ceil((lo + hi) / 2);
+            if (measureToks(toks.slice(0, mid), width) <= maxH + 0.5) lo = mid; else hi = mid - 1;
           }
-          if (white) return from + r;
+          let cnt = lo;
+          // Never leave a verse/chapter number alone at a column end.
+          while (cnt > 0 && (toks[cnt - 1].k === 'vnum' || toks[cnt - 1].k === 'chap')) cnt--;
+          return cnt;
+        };
+        meas.style.width = colW + 'px'; meas.innerHTML = 'א';
+        const lineH = meas.getBoundingClientRect().height || 30;
+        const blockHeight = node => {
+          const c = node.cloneNode(true);
+          c.style.margin = '0';
+          blockMeas.innerHTML = ''; blockMeas.appendChild(c);
+          const h = c.getBoundingClientRect().height;
+          blockMeas.innerHTML = '';
+          return h;
+        };
+        const fullBlock = (node, padTop, padBottom) => {
+          const c = node.cloneNode(true);
+          c.style.margin = '0';
+          return '<div style="padding:' + padTop + 'px 0 ' + padBottom + 'px">' + c.outerHTML + '</div>';
+        };
+        const rowHtml = (right, left, rowH) => {
+          const col = (toks, side) => '<div class="print-flow" style="position:absolute;top:0;' + side + ':0;width:' + colW + 'px;column-count:1">' + toks.map(t => t.h).join('') + '</div>';
+          const divider = pcfg.rule ? '<div style="position:absolute;top:0;bottom:0;left:50%;width:1px;margin-left:-0.5px;background:#cbb26a"></div>' : '';
+          return '<div style="position:relative;height:' + Math.ceil(rowH) + 'px">' + col(right, 'right') + divider + (left && left.length ? col(left, 'left') : '') + '</div>';
+        };
+        const pages = [[]];
+        let used = 0;
+        const newPage = () => { pages.push([]); used = 0; };
+        const add = (html, h) => { pages[pages.length - 1].push(html); used += h; };
+        for (const node of [...sheet.children]) {
+          if (!node.classList.contains('print-flow')) {
+            let padTop = 0, padBottom = 0;
+            if (node.classList.contains('print-title')) padBottom = 8;
+            else if (node.classList.contains('print-sub')) padBottom = 23;
+            else if (node.classList.contains('print-aliya')) { padTop = 23; padBottom = 8; }
+            else if (node.classList.contains('print-credit')) padTop = 38;
+            const h = padTop + blockHeight(node) + padBottom;
+            // Keep an aliyah heading with at least a few lines.
+            const keep = node.classList.contains('print-aliya') ? h + 3 * lineH : h;
+            if (used > 0 && keep > contentH - used) newPage();
+            add(fullBlock(node, padTop, padBottom), h);
+            continue;
+          }
+          const toks = tokensOf(node);
+          let start = 0;
+          while (start < toks.length) {
+            while (start < toks.length && toks[start].k === 'br') start++;
+            if (start >= toks.length) break;
+            const R = contentH - used;
+            if (R < lineH * 1.5) { newPage(); continue; }
+            const rest = toks.slice(start);
+            if (pcfg.cols !== 2) {
+              const cnt = fitCount(rest, R, contentW);
+              if (!cnt) { newPage(); continue; }
+              const chunk = rest.slice(0, cnt);
+              add('<div class="print-flow" style="column-count:1">' + chunk.map(t => t.h).join('') + '</div>', measureToks(chunk, contentW));
+              start += cnt;
+              if (start < toks.length) newPage();
+              continue;
+            }
+            // Two columns: if the rest balances into the remaining
+            // height, place balanced columns; otherwise fill the
+            // right column to the page bottom, then the left, and
+            // continue on the next page — like print fragmentation.
+            const hTot = measureToks(rest, colW);
+            const lines = Math.max(1, Math.round(hTot / lineH));
+            const hBal = Math.ceil(lines / 2) * lineH;
+            let placed = false;
+            if (hBal <= R) {
+              const cntR = fitCount(rest, hBal, colW);
+              const right = rest.slice(0, cntR), left = rest.slice(cntR);
+              const rowH = Math.max(measureToks(right, colW), left.length ? measureToks(left, colW) : 0);
+              if (rowH <= R + 1) { add(rowHtml(right, left, rowH), rowH); start = toks.length; placed = true; }
+            }
+            if (!placed) {
+              const cntR = fitCount(rest, R, colW);
+              if (!cntR) { newPage(); continue; }
+              const right = rest.slice(0, cntR);
+              const cntL = fitCount(rest.slice(cntR), R, colW);
+              const left = rest.slice(cntR, cntR + cntL);
+              const rowH = Math.max(measureToks(right, colW), left.length ? measureToks(left, colW) : 0);
+              add(rowHtml(right, left, rowH), rowH);
+              start += cntR + cntL;
+              if (start < toks.length) newPage();
+            }
+          }
         }
-        return yEnd;
+        // Render and capture each A4 page separately.
+        wrap = document.createElement('div');
+        wrap.style.cssText = 'position:fixed;left:-10000px;top:0;width:' + pageWpx + 'px;background:#fff';
+        pages.forEach(blocks => {
+          const pg = document.createElement('div');
+          pg.className = sheetCls;
+          pg.style.cssText = 'width:' + pageWpx + 'px;height:' + pageHpx + 'px;max-width:none;margin:0;padding:' + padT + 'px ' + padS + 'px ' + padB + 'px;box-sizing:border-box;box-shadow:none;background:#fff;overflow:hidden;position:relative';
+          pg.innerHTML = blocks.join('');
+          wrap.appendChild(pg);
+        });
+        document.body.appendChild(wrap);
+        await Promise.all([...wrap.querySelectorAll('img')].map(im => im.complete ? Promise.resolve() : new Promise(r => { im.onload = im.onerror = r; })));
+        const pdf = new window.jspdf.jsPDF({ unit: 'mm', format: 'a4', orientation: 'portrait' });
+        const pageEls = [...wrap.children];
+        for (let idx = 0; idx < pageEls.length; idx++) {
+          const canvas = await html2canvas(pageEls[idx], { scale: 2, backgroundColor: '#ffffff', useCORS: true, logging: false, width: pageWpx, height: pageHpx, windowWidth: pageWpx });
+          if (idx > 0) pdf.addPage();
+          pdf.addImage(canvas.toDataURL('image/jpeg', 0.85), 'JPEG', 0, 0, 210, 297);
+          pdf.setFontSize(9); pdf.setTextColor(102, 102, 102);
+          pdf.text((idx + 1) + ' / ' + pageEls.length, 105, 289, { align: 'center' });
+        }
+        return pdf.output('blob');
+      } finally {
+        mwrap.remove();
+        if (wrap) wrap.remove();
       }
-      const slices = []; let y = 0;
-      while (y < canvas.height) {
-        let endY = Math.min(y + pagePx, canvas.height);
-        if (endY < canvas.height) endY = whiteRow(endY);
-        if (endY <= y) endY = Math.min(y + pagePx, canvas.height);
-        slices.push([y, endY]); y = endY;
-      }
-      slices.forEach((sl, idx) => {
-        const h = sl[1] - sl[0];
-        const c = document.createElement('canvas'); c.width = canvas.width; c.height = h;
-        c.getContext('2d').drawImage(canvas, 0, sl[0], canvas.width, h, 0, 0, canvas.width, h);
-        if (idx > 0) pdf.addPage();
-        pdf.addImage(c.toDataURL('image/jpeg', 0.85), 'JPEG', 0, marginTop, pageW, h / pxPerMm);
-        pdf.setFontSize(9); pdf.setTextColor(102, 102, 102);
-        pdf.text((idx + 1) + ' / ' + slices.length, pageW / 2, pageH - 8, { align: 'center' });
-      });
-      return pdf.output('blob');
     }
     // PDF is pre-generated in the background when the print screen
     // opens and after settings change, so a share tap calls
