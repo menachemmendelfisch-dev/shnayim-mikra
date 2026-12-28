@@ -3935,17 +3935,11 @@
     }
     function setPrintCols(n) { setPrintCfg('cols', n); }
     function doPrint(btn) {
-      // window.print() is a no-op in the APK WebView and in installed
-      // PWA standalone mode: there, share/download a real PDF instead.
-      const standalone = window.matchMedia && window.matchMedia('(display-mode: standalone)').matches;
-      if ((typeof isWebViewApp === 'function' && isWebViewApp()) || standalone || navigator.standalone) {
-        showShareToast('באפליקציה ההדפסה מתבצעת דרך קובץ PDF');
-        shrPrintPdf(btn || document.getElementById('printShareBtn'));
-        return;
-      }
+      // Native print dialog (printer / save as PDF) — always, in every
+      // context. PDF file generation lives only in download/share buttons.
       applyPrintCfg();
       const area = document.getElementById('printArea'), sheet = document.getElementById('printSheet');
-      if (area && sheet && !area.innerHTML) area.innerHTML = sheet.innerHTML;
+      if (area && sheet) area.innerHTML = sheet.innerHTML;
       const oldTitle = document.title;
       document.title = _printTitle;
       const restore = () => { document.title = oldTitle; window.removeEventListener('afterprint', restore); };
@@ -5165,7 +5159,7 @@
       <p><strong>קישור לכל פרשה ושיתוף</strong><br>
       לכל פרשה יש קישור משלה (למשל <span class="ltr">shnayim-mikra.web.app/parasha/vayechi</span>) שנכנס ישר לקריאתה — אפשר לשמור אותו במועדפים או לשתף. כפתור השיתוף בראש המסך משתף את האתר עצמו, ובתוך קריאת פרשה הוא משתף את אותה פרשה עם שמה.</p>
       <p><strong>זמן קריאה משוער והדפסה</strong><br>
-      ליד הפרשה וכל עליה מופיע זמן קריאה משוער, שמתאים את עצמו לקצב הסימון האישי שלך. במסך הקריאה יש כפתור הדפסה — הוא פותח מסך הדפסה בתוך האתר עם תצוגה מקדימה של הפרשה וההפטרה, וממנו אפשר להדפיס או לשמור כ־PDF דרך כפתור ההדפסה, ובאזור הגדרות הקובץ לבחור פריסה בטור אחד או בשני טורים מימין לשמאל, גודל וסוג פונט, מודגש, קו מפריד ורווחים בין טורים ושורות — הכול מתעדכן מיד בתצוגה המקדימה — ולהוריד או לשתף קובץ PDF אמיתי של הפרשה, לפי הפונט, הטעמים והנוסח שבחרת. גם באפליקציה מסך ההדפסה נפתח בתוך האתר, וה־PDF נשלח לשיתוף או להורדה.</p>
+      ליד הפרשה וכל עליה מופיע זמן קריאה משוער, שמתאים את עצמו לקצב הסימון האישי שלך. במסך הקריאה יש כפתור הדפסה — הוא פותח מסך הדפסה בתוך האתר עם תצוגה מקדימה של הפרשה וההפטרה, וממנו אפשר להדפיס או לשמור כ־PDF דרך כפתור ההדפסה, ובאזור הגדרות הקובץ לבחור פריסה בטור אחד או בשני טורים מימין לשמאל, גודל וסוג פונט, מודגש, קו מפריד ורווחים בין טורים ושורות — הכול מתעדכן מיד בתצוגה המקדימה — ולהוריד או לשתף קובץ PDF אמיתי של הפרשה, לפי הפונט, הטעמים והנוסח שבחרת. כפתור ההדפסה פותח את חלון ההדפסה של המכשיר, שממנו אפשר לשלוח למדפסת או לשמור כ־PDF.</p>
       <p><strong>מסך הקריאה</strong><br>
       לאחר בחירת פרשה, תועבר למסך הקריאה שבו תוצג הפרשה ב-7 עליות והפטרה כעליה 8.</p>
       <p><strong>סימון פסוקים</strong><br>
