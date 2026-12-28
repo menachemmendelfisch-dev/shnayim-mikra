@@ -2293,7 +2293,7 @@
     .ps-opts button.on{background:#8a6a1a;color:#fff}
     .ps-opts select{background:var(--bg);color:var(--t);border:1.5px solid #c9a227;border-radius:999px;padding:.4rem .7rem;font-family:'Heebo',sans-serif;font-size:.9rem;font-weight:700;min-height:38px}
     .ps-val{min-width:3.2rem;text-align:center;font-weight:800}
-    .print-sheet{max-width:190mm;margin:1rem auto;background:#fff;color:#111;padding:1.4rem 1rem;box-shadow:0 2px 16px rgba(0,0,0,.25);direction:rtl;font-family:'Heebo',sans-serif}
+    .print-sheet *{background:transparent!important}.print-sheet .print-credit,.print-sheet .print-credit *{background:revert!important}.print-sheet .print-credit{background:linear-gradient(135deg,#fdf6e0,#f7ead0)!important}.print-sheet .print-credit .pc-qr-box{background:#fff!important}.print-sheet{max-width:190mm;margin:1rem auto;background:#fff;color:#111;padding:1.4rem 1rem;box-shadow:0 2px 16px rgba(0,0,0,.25);direction:rtl;font-family:'Heebo',sans-serif}
     @media (min-width:700px){.print-sheet{padding:14mm 12mm}}
     .print-sheet .print-title{text-align:center;font-size:26pt;font-weight:800;margin:0 0 2mm}
     .print-sheet .print-sub{text-align:center;font-size:11pt;color:#555;margin-bottom:6mm}
@@ -2320,7 +2320,7 @@
     #printArea{display:none}
     @media print{
       @page{size:A4;margin:16mm 14mm 18mm;@bottom-center{content:"שנים מקרא ואחד תרגום · עמוד " counter(page) " מתוך " counter(pages);font-family:'Heebo',sans-serif;font-size:9pt;color:#666}}
-      body{background:#fff!important}
+      html,body{background:#fff!important}#printArea,#printArea *{background:transparent!important}#printArea .print-credit{background:#fdf6e0!important}#printArea .print-credit .pc-qr-box{background:#fff!important}
       body>*{display:none!important}
       #printArea{display:block!important;direction:rtl;color:#111;font-family:'Heebo',sans-serif}
       #printArea .print-title{text-align:center;font-size:26pt;font-weight:800;margin:0 0 2mm}
