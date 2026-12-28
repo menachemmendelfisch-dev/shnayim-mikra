@@ -2616,6 +2616,16 @@
         <button class="to" id="tContY" onclick="sc('cont',true)">רצוף</button>
       </div>
     </div>
+    <div class="sr">
+      <div>
+        <div class="sl">סימון כל הפרשה כולל הפטרה</div>
+        <div class="ss">כפתור הסימון ✓ בראש מסך הקריאה יסמן גם את ההפטרה</div>
+      </div>
+      <div class="tg">
+        <button class="to on" id="tMHY" onclick="sc('markHaft',true)">כולל הפטרה</button>
+        <button class="to" id="tMHN" onclick="sc('markHaft',false)">בלי הפטרה</button>
+      </div>
+    </div>
       <div class="read-preview">
         <div class="rp-label">תצוגה מקדימה</div>
         <div class="rp-verse" id="readPreview"></div>
@@ -2822,6 +2832,37 @@
       'פא', 'פב', 'פג', 'פד', 'פה', 'פו', 'פז', 'פח', 'פט', 'צ',
       'צא', 'צב', 'צג', 'צד', 'צה', 'צו', 'צז', 'צח', 'צט', 'ק',
       'קא', 'קב', 'קג', 'קד', 'קה', 'קו', 'קז', 'קח', 'קט', 'קי', 'קיא', 'קיב', 'קיג', 'קיד', 'קטו', 'קטז', 'קיז', 'קיח', 'קיט', 'קכ'];
+
+    // Hebrew numeral for chapter/verse refs (טו/טז exceptions; geresh on single letter)
+    function hebNum(n) {
+      n = parseInt(n); if (!n || n < 1) return String(n ?? '');
+      if (HN[n]) return HN[n].length === 1 ? HN[n] + '׳' : HN[n];
+      const ones = ['', 'א', 'ב', 'ג', 'ד', 'ה', 'ו', 'ז', 'ח', 'ט'];
+      const tens = ['', 'י', 'כ', 'ל', 'מ', 'נ', 'ס', 'ע', 'פ', 'צ'];
+      const hunds = ['', 'ק', 'ר', 'ש', 'ת'];
+      let out = '', r = n;
+      while (r >= 400) { out += 'ת'; r -= 400; }
+      out += hunds[Math.floor(r / 100)]; r %= 100;
+      if (r === 15) out += 'טו'; else if (r === 16) out += 'טז';
+      else { out += tens[Math.floor(r / 10)] + ones[r % 10]; }
+      return out.length === 1 ? out + '׳' : out;
+    }
+    // "Zechariah 2:14-4:7" -> "זכריה • פרק ב׳ פסוק יד – פרק ד׳ פסוק ז׳"
+    function hebRef(ref) {
+      if (!ref) return '';
+      let book = '', rest = ref.trim();
+      const m = rest.match(/^((?:I{1,2}\s)?[A-Za-z]+)\s+(.*)$/);
+      if (m && BOOK_NAMES_HE[m[1].trim()]) { book = BOOK_NAMES_HE[m[1].trim()]; rest = m[2]; }
+      const seg = rest.split(',').map(part => {
+        const mm = part.trim().match(/^(\d+):(\d+)(?:-(\d+):(\d+)|-(\d+))?$/);
+        if (!mm) return part.trim();
+        let out = 'פרק ' + hebNum(mm[1]) + ' פסוק ' + hebNum(mm[2]);
+        if (mm[3]) out += ' – פרק ' + hebNum(mm[3]) + ' פסוק ' + hebNum(mm[4]);
+        else if (mm[5]) out += '–' + hebNum(mm[5]);
+        return out;
+      }).join(', ');
+      return book ? book + ' • ' + seg : seg;
+    }
 
     const AN = ["ראשון", "שני", "שלישי", "רביעי", "חמישי", "שישי", "שביעי", "הפטרה", "הפטרה"];
     const CHAP_LENS = {
@@ -3105,7 +3146,7 @@
     const sameDay = (a, b) => startOfDay(a).getTime() === startOfDay(b).getTime();
     let viewDate = startOfDay(new Date()); // date whose week is shown on home
     let calMode = 'he', calCursor = new Date(viewDate);
-    let cfg = { thm: 'dark', fnt: 'md', fntSize: null, readFnt: 'frankreal', align: 'justify', hd: false, cont: false, taamim: true, nusach: 'chabad' };
+    let cfg = { thm: 'dark', fnt: 'md', fntSize: null, readFnt: 'frankreal', align: 'justify', hd: false, cont: false, taamim: true, nusach: 'chabad', markHaft: true };
     let cache = {}, done = {}, colld = {}, bFlt = null;
 
     // Keys: done[parshaIdx] = Set of "vi_1","vi_2","vi_3"
@@ -4033,7 +4074,7 @@
 
         const isc = colld[i]?.has(gi);
         const haftIdx = isHaftara ? parseInt(vs[0].split(':')[0]) || 0 : -1;
-        const lbl = isHaftara ? ('הפטרת ' + (cache[i]?.haftarot?.[haftIdx]?.name || '')) : (AN[gi] || ('עליה ' + (gi + 1)));
+        const lbl = isHaftara ? ('הפטרת ' + (cache[i]?.haftarot?.[haftIdx]?.name || '')) : (AN[gi] || ('עליה ' + hebNum(gi + 1)));
         const cnt = vs.length;
 
         html += `<div class="asec${isc ? ' col' : ''}" id="as${gi}">
@@ -4051,7 +4092,7 @@
           const hObj = cache[i]?.haftarot?.[haftIdx] || {};
           const haftara = hObj.verses || [];
           const haftaraBook = hObj.book || '';
-          const hRefHe = (hObj.ref || '').replace(/^([A-Za-z\s]+)/, m => BOOK_NAMES_HE[m.trim()] || m.trim());
+          const hRefHe = hebRef(hObj.ref || '');
           html += `<div class="chHdr">הפטרת ${hObj.name || ''} · נוסח ${NUSACH_HE[cfg.nusach] || ''}${hRefHe ? ' · ' + hRefHe : ''}</div>`;
           let lastChH = null;
           vs.forEach((vKey, idx) => {
@@ -4061,8 +4102,8 @@
 
             const ch = verse.ch;
             const v = verse.v;
-            const chH = HN[ch] || ch;
-            const vH = HN[v] || v;
+            const chH = hebNum(ch);
+            const vH = hebNum(v);
             const verseDone = ds.has(vKey);
             const hide = cfg.hd;
             const vb = BOOK_NAMES_HE[verse.b] || haftaraBook; const refLine = vb ? `${vb} • פרק ${chH} • פסוק ${vH}` : `פרק ${chH} • פסוק ${vH}`;
@@ -4094,9 +4135,9 @@
             const m = mk[vi], t = tg[vi];
             const mt = m?.t || ''; const tt = t?.t || '';
             const vnum = m?.v ?? (vi + 1);
-            const vnumHe = HN[vnum] || vnum;
+            const vnumHe = hebNum(vnum);
             const ch = m?.ch;
-            const chHe = HN[ch] || ch;
+            const chHe = hebNum(ch);
             const d1 = ds.has(vi + '_1'), d2 = ds.has(vi + '_2'), d3 = ds.has(vi + '_3');
 
             if (ch != null && ch !== lastChGlobal) {
@@ -4151,25 +4192,25 @@
         const isHaftara = vs.length > 0 && typeof vs[0] === 'string' && vs[0].endsWith('_h');
         const haftIdx = isHaftara ? parseInt(vs[0].split(':')[0]) || 0 : -1;
         const gDone = isHaftara ? vs.every(v => ds.has(v)) : vs.every(v => ds.has(v + '_1') && ds.has(v + '_2') && ds.has(v + '_3'));
-        const lbl = isHaftara ? ('הפטרת ' + (cache[i]?.haftarot?.[haftIdx]?.name || '')) : (AN[gi] || ('עליה ' + (gi + 1)));
+        const lbl = isHaftara ? ('הפטרת ' + (cache[i]?.haftarot?.[haftIdx]?.name || '')) : (AN[gi] || ('עליה ' + hebNum(gi + 1)));
         const isc = colld[i]?.has(gi);
         html += `<div class="asec${isc ? ' col' : ''}" id="as${gi}"><div class="ahrow"><div class="achip${gDone ? ' done' : ''}" id="ac${gi}"><button class="atog" onclick="togCol(${gi})"><span class="aarr">▾</span>${lbl} (${vs.length} פסוקים)</button><div class="adiv"></div><button class="amrk" onclick="togAliya(${gi},${i})"><div class="acir">${gDone ? '✓' : ''}</div></button></div></div><div class="avers"><div class="cont-flow">`;
         if (isHaftara) {
           const hObj = cache[i]?.haftarot?.[haftIdx] || {};
-          const hRefHe = (hObj.ref || '').replace(/^([A-Za-z\s]+)/, m => BOOK_NAMES_HE[m.trim()] || m.trim());
+          const hRefHe = hebRef(hObj.ref || '');
           html += `<div class="chHdr">הפטרת ${hObj.name || ''} · נוסח ${NUSACH_HE[cfg.nusach] || ''}${hRefHe ? ' · ' + hRefHe : ''}</div>`;
           let lastChH = null;
           vs.forEach(vKey => {
             const verseIdx = parseInt(vKey.split(':')[1]);
             const verse = (hObj.verses || [])[verseIdx]; if (!verse) return;
-            if (verse.ch !== lastChH) { html += `<span class="cchap">פרק ${HN[verse.ch] || verse.ch}</span>`; lastChH = verse.ch; }
+            if (verse.ch !== lastChH) { html += `<span class="cchap">פרק ${hebNum(verse.ch)}</span>`; lastChH = verse.ch; }
             const doneCls = ds.has(vKey) ? ' done' : '';
-            if (!cfg.hd || !ds.has(vKey)) { const [hvClean, hvBrk] = splitBreak(verse.t || ''); html += `<span class="cvnum">${HN[verse.v] || verse.v}</span><span class="cseg vsec s1${doneCls}" data-vi="${haftIdx}:${verseIdx}" data-sfx="h" onclick="hClick(event,'${haftIdx}:${verseIdx}','h')">${cfg.taamim ? hvClean : removeTaamim(hvClean)}</span> ` + breakHtml(hvBrk); }
+            if (!cfg.hd || !ds.has(vKey)) { const [hvClean, hvBrk] = splitBreak(verse.t || ''); html += `<span class="cvnum">${hebNum(verse.v)}</span><span class="cseg vsec s1${doneCls}" data-vi="${haftIdx}:${verseIdx}" data-sfx="h" onclick="hClick(event,'${haftIdx}:${verseIdx}','h')">${cfg.taamim ? hvClean : removeTaamim(hvClean)}</span> ` + breakHtml(hvBrk); }
           });
         } else {
           vs.forEach(vi => {
             const m = mk[vi], t = tg[vi]; if (!m) return;
-            if (m.ch != null && m.ch !== lastCh) { html += `<span class="cchap">פרק ${HN[m.ch] || m.ch}</span>`; lastCh = m.ch; }
+            if (m.ch != null && m.ch !== lastCh) { html += `<span class="cchap">פרק ${hebNum(m.ch)}</span>`; lastCh = m.ch; }
             const [mkClean, brk] = splitBreak(m.t || '');
             const mt = cfg.taamim ? mkClean : removeTaamim(mkClean);
             const seg = (sfx, cls, txt) => {
@@ -4177,7 +4218,7 @@
               if (cfg.hd && d) return '';
               return `<span class="cseg vsec ${cls}${d ? ' done' : ''}" data-vi="${vi}" data-sfx="${sfx}" onclick="hClick(event,${vi},'${sfx}')">${txt}</span> `;
             };
-            html += `<span class="cvnum">${HN[m.v] || m.v}</span>` + seg('1', 's1', mt) + seg('2', 's2', mt) + (t?.t ? seg('3', 's3', t.t) : '') + breakHtml(brk);
+            html += `<span class="cvnum">${hebNum(m.v)}</span>` + seg('1', 's1', mt) + seg('2', 's2', mt) + (t?.t ? seg('3', 's3', t.t) : '') + breakHtml(brk);
           });
         }
         html += '</div></div></div>';
@@ -4549,11 +4590,15 @@
     // ── MARK ALL / RESET ──
     async function markAll() {
       if (rI < 0) return;
-      const ok = await showConfirm('לסמן את כל פרשת ' + P[rI].n + ' כנקראה?');
+      const inclHaft = cfg.markHaft !== false;
+      const ok = await showConfirm('לסמן את כל פרשת ' + P[rI].n + (inclHaft ? ' וההפטרה' : '') + ' כנקראה?');
       if (!ok) return;
       if (!done[rI]) done[rI] = new Set();
       const ds = done[rI], groups = cache[rI]?.groups || [];
-      groups.forEach(g => g.forEach(v => { ds.add(v + '_1'); ds.add(v + '_2'); ds.add(v + '_3'); }));
+      groups.forEach(g => g.forEach(v => {
+        if (typeof v === 'string' && v.endsWith('_h')) { if (inclHaft) ds.add(v); }
+        else { ds.add(v + '_1'); ds.add(v + '_2'); ds.add(v + '_3'); }
+      }));
       sv(); renderRead(rI, 0);
     }
     async function resetP() {
@@ -4610,6 +4655,7 @@
       t('tAC', cfg.align === 'center'); t('tAJ', cfg.align === 'justify');
       t('tHY', cfg.hd); t('tHN', !cfg.hd);
       t('tContY', !!cfg.cont); t('tContN', !cfg.cont);
+      t('tMHY', cfg.markHaft !== false); t('tMHN', cfg.markHaft === false);
 
       // Show/hide additional fonts based on taamim setting
       const rp = document.getElementById('readPreview');
