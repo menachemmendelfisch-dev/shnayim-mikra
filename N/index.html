@@ -2243,6 +2243,7 @@
     .cont-flow .cvnum{font-size:.55em;color:var(--gold,#c9a227);font-weight:700;vertical-align:super;margin:0 .15em}
     .cont-flow .cchap{font-weight:800;color:var(--gold,#c9a227);margin:0 .3em}
     .cont-flow .cseg .vc-check{display:none}
+    .cont-flow .csetuma-gap{display:inline-block;width:2.5em}
     .asec{scroll-margin-top:90px} .achip{scroll-margin-top:90px}
 
     /* personal statistics */
@@ -4163,7 +4164,7 @@
             const verse = (hObj.verses || [])[verseIdx]; if (!verse) return;
             if (verse.ch !== lastChH) { html += `<span class="cchap">פרק ${HN[verse.ch] || verse.ch}</span>`; lastChH = verse.ch; }
             const doneCls = ds.has(vKey) ? ' done' : '';
-            if (!cfg.hd || !ds.has(vKey)) html += `<span class="cvnum">${HN[verse.v] || verse.v}</span><span class="cseg vsec s1${doneCls}" data-vi="${haftIdx}:${verseIdx}" data-sfx="h" onclick="hClick(event,'${haftIdx}:${verseIdx}','h')">${cfg.taamim ? verse.t : removeTaamim(verse.t)}</span> `;
+            if (!cfg.hd || !ds.has(vKey)) { const [hvClean, hvBrk] = splitBreak(verse.t || ''); html += `<span class="cvnum">${HN[verse.v] || verse.v}</span><span class="cseg vsec s1${doneCls}" data-vi="${haftIdx}:${verseIdx}" data-sfx="h" onclick="hClick(event,'${haftIdx}:${verseIdx}','h')">${cfg.taamim ? hvClean : removeTaamim(hvClean)}</span> ` + breakHtml(hvBrk); }
           });
         } else {
           vs.forEach(vi => {
@@ -4176,7 +4177,7 @@
               if (cfg.hd && d) return '';
               return `<span class="cseg vsec ${cls}${d ? ' done' : ''}" data-vi="${vi}" data-sfx="${sfx}" onclick="hClick(event,${vi},'${sfx}')">${txt}</span> `;
             };
-            html += `<span class="cvnum">${HN[m.v] || m.v}</span>` + seg('1', 's1', mt) + seg('2', 's2', mt) + (t?.t ? seg('3', 's3', t.t) : '') + (brk ? `<span class="cbreak">${brk}</span> ` : '');
+            html += `<span class="cvnum">${HN[m.v] || m.v}</span>` + seg('1', 's1', mt) + seg('2', 's2', mt) + (t?.t ? seg('3', 's3', t.t) : '') + breakHtml(brk);
           });
         }
         html += '</div></div></div>';
@@ -4185,10 +4186,22 @@
       if (_startAtNext) setTimeout(() => { goNextUnread(); _startAtNext = false; }, 300);
       else if (jgi > 0) setTimeout(() => scrollToAliya(jgi), 400);
     }
-    // Petucha/setuma marker {פ}/{ס} sits at end of mikra text; show it after targum
+    // Petucha/setuma marker sits at end of mikra text, embedded as
+    // &nbsp;<span class="mam-spi-pe">{פ}</span><br> or
+    // <span class="mam-spi-samekh">{ס}</span>&nbsp;&nbsp;... ; strip it
+    // (with its <br>/spacing) so it can be shown after the targum instead.
     function splitBreak(text) {
-      const m = (text || '').match(/\s*(\{[פס]\})\s*$/);
-      return m ? [text.slice(0, m.index).trimEnd(), m[1]] : [text || '', ''];
+      const t = text || '';
+      const m = t.match(/\s*(?:&nbsp;)*<span class="mam-spi-(?:pe|samekh)">(\{[פס]\})<\/span>(?:<br\s*\/?>|(?:&nbsp;)+)?\s*$/)
+        || t.match(/\s*(\{[פס]\})\s*$/);
+      return m ? [t.slice(0, m.index).trimEnd(), m[1]] : [t, ''];
+    }
+    // Break AFTER targum+marker: petucha = new line, setuma = wide gap
+    function breakHtml(brk) {
+      if (!brk) return '';
+      return brk === '{פ}'
+        ? `<span class="cbreak">${brk}</span><br>`
+        : `<span class="cbreak">${brk}</span><span class="csetuma-gap"></span>`;
     }
     function removeTaamim(text) {
       // Remove only cantillation marks (teamim) but keep nikud and other characters
