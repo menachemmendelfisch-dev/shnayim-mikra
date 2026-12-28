@@ -3924,6 +3924,7 @@
     function setPrintCfg(key, val) {
       const c = printCfg(); c[key] = val;
       try { localStorage.setItem('sm8_print_cfg', JSON.stringify(c)); localStorage.setItem('sm8_print_cols', String(c.cols)); } catch (e) { }
+      _pdfReady = null;
       applyPrintCfg();
     }
     function stepPrintCfg(key, delta) {
@@ -3933,13 +3934,13 @@
       else if (key === 'lh') setPrintCfg('lh', Math.round(Math.min(2.4, Math.max(1.4, c.lh + delta)) * 10) / 10);
     }
     function setPrintCols(n) { setPrintCfg('cols', n); }
-    function doPrint() {
+    function doPrint(btn) {
       // window.print() is a no-op in the APK WebView and in installed
       // PWA standalone mode: there, share/download a real PDF instead.
       const standalone = window.matchMedia && window.matchMedia('(display-mode: standalone)').matches;
       if ((typeof isWebViewApp === 'function' && isWebViewApp()) || standalone || navigator.standalone) {
         showShareToast('באפליקציה ההדפסה מתבצעת דרך קובץ PDF');
-        shrPrintPdf(document.getElementById('printShareBtn'));
+        shrPrintPdf(btn || document.getElementById('printShareBtn'));
         return;
       }
       applyPrintCfg();
@@ -3951,7 +3952,7 @@
       window.addEventListener('afterprint', restore);
       setTimeout(() => { window.print(); setTimeout(restore, 1500); }, 50);
     }
-    function loadPdfScript(src) { return new Promise((res, rej) => { const sc = document.createElement('script'); sc.src = src; sc.onload = res; sc.onerror = rej; document.head.appendChild(sc); }); }
+    function loadPdfScript(src) { return new Promise((res, rej) => { const sc = document.createElement('script'); sc.src = src; const t = setTimeout(() => rej(new Error('timeout')), 20000); sc.onload = () => { clearTimeout(t); res(); }; sc.onerror = e => { clearTimeout(t); rej(e); }; document.head.appendChild(sc); }); }
     async function ensurePdfLibs() {
       if (!window.html2canvas) await loadPdfScript('https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js');
       if (!window.jspdf) await loadPdfScript('https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js');
@@ -4012,12 +4013,33 @@
       });
       return pdf.output('blob');
     }
-    async function withPrintPdf(btn, fn) {
-      const old = btn ? btn.textContent : '';
-      if (btn) { btn.disabled = true; btn.textContent = 'מייצר PDF…'; }
-      try { const blob = await makePrintPdfBlob(); await fn(blob); }
-      catch (e) { showShareToast('יצירת ה־PDF נכשלה — בדקו חיבור לאינטרנט ונסו שוב, או השתמשו בכפתור ההדפסה'); }
-      if (btn) { btn.disabled = false; btn.textContent = old; }
+    // Generated PDF is cached: navigator.share() after long async
+    // generation loses the user-gesture activation and is blocked
+    // silently by Chrome, and anchor download is a no-op in the APK
+    // WebView. So: first tap generates, button becomes "ready", the
+    // second tap shares immediately within the gesture.
+    let _pdfReady = null;
+    function pdfCacheKey() {
+      const sheet = document.getElementById('printSheet');
+      return _printTitle + '|' + JSON.stringify(printCfg()) + '|' + (sheet ? sheet.innerHTML.length : 0);
+    }
+    function resetPdfBtn(btn) {
+      if (btn && btn.dataset && btn.dataset.label) { btn.disabled = false; btn.textContent = btn.dataset.label; }
+    }
+    async function generatePrintPdf(btn) {
+      if (btn) { if (!btn.dataset.label) btn.dataset.label = btn.textContent; btn.disabled = true; btn.textContent = 'מייצר PDF…'; }
+      try {
+        const blob = await Promise.race([
+          makePrintPdfBlob(),
+          new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), 90000))
+        ]);
+        _pdfReady = { key: pdfCacheKey(), blob };
+        return blob;
+      } catch (e) {
+        showShareToast('יצירת ה־PDF נכשלה — בדקו חיבור לאינטרנט ונסו שוב');
+        resetPdfBtn(btn);
+        return null;
+      }
     }
     function downloadPrintPdf(blob) {
       const a = document.createElement('a');
@@ -4025,17 +4047,42 @@
       document.body.appendChild(a); a.click();
       setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 3000);
     }
-    function dlPrintPdf(btn) { withPrintPdf(btn, blob => { downloadPrintPdf(blob); showShareToast('ה־PDF ירד למכשיר'); }); }
-    function shrPrintPdf(btn) {
-      withPrintPdf(btn, async blob => {
-        const file = new File([blob], _printTitle + '.pdf', { type: 'application/pdf' });
-        if (navigator.canShare && navigator.canShare({ files: [file] })) {
-          try { await navigator.share({ files: [file], title: _printTitle }); return; }
-          catch (e) { if (e && e.name === 'AbortError') return; }
-        }
-        downloadPrintPdf(blob);
-        showShareToast('ה־PDF ירד למכשיר');
-      });
+    function shareReadyPdf(btn, blob) {
+      const file = new File([blob], _printTitle + '.pdf', { type: 'application/pdf' });
+      if (navigator.canShare && navigator.canShare({ files: [file] })) {
+        navigator.share({ files: [file], title: _printTitle })
+          .then(() => { showShareToast('ה־PDF שותף'); resetPdfBtn(btn); })
+          .catch(e => {
+            if (e && e.name === 'AbortError') { showShareToast('השיתוף בוטל'); resetPdfBtn(btn); return; }
+            downloadPrintPdf(blob);
+            showShareToast('השיתוף לא זמין כאן — ה־PDF ירד למכשיר');
+            resetPdfBtn(btn);
+          });
+        return;
+      }
+      downloadPrintPdf(blob);
+      showShareToast('ה־PDF ירד למכשיר');
+      resetPdfBtn(btn);
+    }
+    async function shrPrintPdf(btn) {
+      if (_pdfReady && _pdfReady.key === pdfCacheKey()) { shareReadyPdf(btn, _pdfReady.blob); return; }
+      const blob = await generatePrintPdf(btn);
+      if (!blob) return;
+      if (btn) { btn.disabled = false; btn.textContent = 'ה־PDF מוכן — לחצו לשיתוף'; }
+      showShareToast('ה־PDF מוכן — לחצו שוב על הכפתור לשיתוף');
+    }
+    async function dlPrintPdf(btn) {
+      if (typeof isWebViewApp === 'function' && isWebViewApp()) {
+        showShareToast('באפליקציה ההורדה מתבצעת דרך שיתוף הקובץ');
+        shrPrintPdf(btn);
+        return;
+      }
+      if (_pdfReady && _pdfReady.key === pdfCacheKey()) { downloadPrintPdf(_pdfReady.blob); showShareToast('ה־PDF ירד למכשיר'); return; }
+      const blob = await generatePrintPdf(btn);
+      if (!blob) return;
+      downloadPrintPdf(blob);
+      showShareToast('ה־PDF ירד למכשיר');
+      resetPdfBtn(btn);
     }
 
     function updHome() {
@@ -5735,7 +5782,7 @@
     <div class="page-hdr"><button type="button" class="page-back" onclick="closePrint()" aria-label="חזרה">→</button><div class="page-ttl" id="printScreenTtl">הדפסה</div></div>
     <div class="print-toolbar">
       <div class="print-actions">
-        <button type="button" onclick="doPrint()">הדפסה</button>
+        <button type="button" onclick="doPrint(this)">הדפסה</button>
         <button type="button" class="alt" onclick="dlPrintPdf(this)">הורדת PDF</button>
         <button type="button" class="alt" id="printShareBtn" onclick="shrPrintPdf(this)">שיתוף PDF</button>
       </div>
