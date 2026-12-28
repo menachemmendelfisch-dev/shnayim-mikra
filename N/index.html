@@ -3830,20 +3830,58 @@
         async function makePdfBlob(){
           await ensurePdfLibs();
           if(document.fonts&&document.fonts.ready) await document.fonts.ready;
+          // Render at true A4 width (210mm = 794px @96dpi), not phone
+          // width, so layout/font sizes match browser print export.
           var sheet=document.getElementById("sheet");
-          var canvas=await html2canvas(sheet,{scale:1.6,backgroundColor:"#ffffff",useCORS:true,logging:false});
+          var wrap=document.createElement("div");
+          wrap.style.cssText="position:fixed;left:-10000px;top:0;width:794px;background:#fff";
+          var clone=sheet.cloneNode(true);
+          clone.removeAttribute("id");
+          clone.style.cssText="width:794px;max-width:none;margin:0;padding:0 53px;box-sizing:border-box;box-shadow:none;background:#fff";
+          wrap.appendChild(clone);document.body.appendChild(wrap);
+          var canvas;
+          try{
+            canvas=await html2canvas(clone,{scale:2,backgroundColor:"#ffffff",useCORS:true,logging:false,width:794,windowWidth:794});
+          }finally{wrap.remove();}
           var pdf=new window.jspdf.jsPDF({unit:"mm",format:"a4",orientation:"portrait"});
-          var pageW=210,pageH=297,margin=10,imgW=pageW-margin*2,contentH=pageH-margin*2;
-          var pxPerMm=canvas.width/imgW, pagePx=Math.floor(contentH*pxPerMm);
-          var y=0,first=true;
-          while(y<canvas.height){
-            var h=Math.min(pagePx,canvas.height-y);
-            var c=document.createElement("canvas");c.width=canvas.width;c.height=h;
-            c.getContext("2d").drawImage(canvas,0,y,canvas.width,h,0,0,canvas.width,h);
-            if(!first) pdf.addPage();
-            pdf.addImage(c.toDataURL("image/jpeg",0.92),"JPEG",margin,margin,imgW,h/pxPerMm);
-            first=false;y+=h;
+          // Margins match @page print CSS: top 16mm, bottom 18mm.
+          var pageW=210,pageH=297,marginTop=16,marginBottom=18;
+          var contentH=pageH-marginTop-marginBottom;
+          var pxPerMm=canvas.width/pageW;
+          var pagePx=Math.floor(contentH*pxPerMm);
+          var ctx=canvas.getContext("2d");
+          // Find a near-white row near the page boundary so slicing
+          // never cuts through a text line.
+          function whiteRow(yEnd){
+            var from=Math.max(0,yEnd-Math.floor(pagePx*0.07));
+            var img=ctx.getImageData(0,from,canvas.width,yEnd-from).data;
+            var rowBytes=canvas.width*4;
+            for(var r=(yEnd-from)-1;r>=0;r--){
+              var off=r*rowBytes,white=true;
+              for(var x=0;x<canvas.width;x+=4){
+                var i=off+x*4;
+                if(img[i]<242||img[i+1]<242||img[i+2]<242){white=false;break;}
+              }
+              if(white) return from+r;
+            }
+            return yEnd;
           }
+          var slices=[],y=0;
+          while(y<canvas.height){
+            var endY=Math.min(y+pagePx,canvas.height);
+            if(endY<canvas.height) endY=whiteRow(endY);
+            if(endY<=y) endY=Math.min(y+pagePx,canvas.height);
+            slices.push([y,endY]);y=endY;
+          }
+          slices.forEach(function(sl,idx){
+            var h=sl[1]-sl[0];
+            var c=document.createElement("canvas");c.width=canvas.width;c.height=h;
+            c.getContext("2d").drawImage(canvas,0,sl[0],canvas.width,h,0,0,canvas.width,h);
+            if(idx>0) pdf.addPage();
+            pdf.addImage(c.toDataURL("image/jpeg",0.85),"JPEG",0,marginTop,pageW,h/pxPerMm);
+            pdf.setFontSize(9);pdf.setTextColor(102,102,102);
+            pdf.text((idx+1)+" / "+slices.length,pageW/2,pageH-8,{align:"center"});
+          });
           return pdf.output("blob");
         }
         async function withPdf(btn,fn){
