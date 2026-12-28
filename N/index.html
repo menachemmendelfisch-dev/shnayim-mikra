@@ -3969,6 +3969,15 @@
       const clone = sheet.cloneNode(true);
       clone.removeAttribute('id');
       clone.style.cssText = 'width:794px;max-width:none;margin:0;padding:0 53px;box-sizing:border-box;box-shadow:none;background:#fff';
+      // html2canvas does not render column-rule: draw the divider as a
+      // centered gradient line on the flow instead (PDF only).
+      const pcfg = printCfg();
+      if (pcfg.cols === 2 && pcfg.rule) {
+        clone.querySelectorAll('.print-flow').forEach(f => {
+          f.style.backgroundImage = 'linear-gradient(to right, transparent calc(50% - 0.5px), #d8c690 calc(50% - 0.5px), #d8c690 calc(50% + 0.5px), transparent calc(50% + 0.5px))';
+        });
+        clone.querySelectorAll('.print-title,.print-sub,.print-aliya').forEach(e => { e.style.background = '#fff'; });
+      }
       wrap.appendChild(clone); document.body.appendChild(wrap);
       let canvas;
       try {
