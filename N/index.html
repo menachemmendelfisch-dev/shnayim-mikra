@@ -2275,24 +2275,37 @@
     .ac7.full .ac7-est{color:var(--gd)}
     /* in-site print screen */
     #pnlPrint>*{max-width:900px}
-    .print-toolbar{position:sticky;top:64px;z-index:5;background:var(--bg);padding:.4rem 0 .8rem;text-align:center}
+    .print-toolbar{padding:.4rem 0 .8rem;text-align:center}
+    .print-actions{position:sticky;top:64px;z-index:5;background:var(--bg);padding:.4rem 0}
     .print-toolbar button{background:#c9a227;color:#1a1405;border:0;border-radius:999px;padding:.65rem 1.1rem;margin:.15rem;font-family:'Heebo',sans-serif;font-size:.95rem;font-weight:800;cursor:pointer;min-height:44px}
     .print-toolbar button.alt{background:transparent;border:1.5px solid #c9a227;color:var(--t)}
     .print-toolbar button.on{background:#8a6a1a;color:#fff}
     .print-toolbar button:disabled{opacity:.6}
     .print-note{margin:.35rem 0 0;font-size:.82rem;opacity:.75;text-align:center}
+    .print-actions{display:flex;gap:.4rem;justify-content:center;flex-wrap:wrap}
+    .print-settings{max-width:640px;margin:.6rem auto 0;background:var(--s);border:1px solid var(--bd);border-radius:14px;padding:.8rem 1rem;text-align:right}
+    .print-settings h3{margin:0 0 .6rem;font-size:1rem;color:var(--gd)}
+    .ps-row{display:flex;align-items:center;justify-content:space-between;gap:.6rem;padding:.45rem 0;border-top:1px solid var(--bd);flex-wrap:wrap}
+    .ps-row:first-of-type{border-top:0}
+    .ps-lbl{font-weight:700;font-size:.92rem}
+    .ps-opts{display:flex;gap:.35rem;align-items:center;flex-wrap:wrap}
+    .ps-opts button{background:transparent;border:1.5px solid #c9a227;color:var(--t);border-radius:999px;padding:.35rem .8rem;font-family:'Heebo',sans-serif;font-size:.88rem;font-weight:700;cursor:pointer;min-height:38px;margin:0}
+    .ps-opts button.on{background:#8a6a1a;color:#fff}
+    .ps-opts select{background:var(--bg);color:var(--t);border:1.5px solid #c9a227;border-radius:999px;padding:.4rem .7rem;font-family:'Heebo',sans-serif;font-size:.9rem;font-weight:700;min-height:38px}
+    .ps-val{min-width:3.2rem;text-align:center;font-weight:800}
     .print-sheet{max-width:190mm;margin:1rem auto;background:#fff;color:#111;padding:1.4rem 1rem;box-shadow:0 2px 16px rgba(0,0,0,.25);direction:rtl;font-family:'Heebo',sans-serif}
     @media (min-width:700px){.print-sheet{padding:14mm 12mm}}
     .print-sheet .print-title{text-align:center;font-size:26pt;font-weight:800;margin:0 0 2mm}
     .print-sheet .print-sub{text-align:center;font-size:11pt;color:#555;margin-bottom:6mm}
     .print-sheet .print-aliya{font-size:14pt;font-weight:800;color:#8a6a1a;margin:6mm 0 2mm;border-bottom:1px solid #d8c690;padding-bottom:1mm;break-after:avoid}
-    .print-sheet .print-flow{font-family:var(--readFont),var(--readFontFallback),serif;font-size:15pt;line-height:1.9;text-align:justify}
-    body.bold-text .print-sheet .print-flow{font-weight:700}
+    .print-sheet .print-flow{font-family:var(--pf-font,var(--readFont)),var(--readFontFallback),serif;font-size:var(--pf-size,15pt);line-height:var(--pf-lh,1.9);text-align:justify}
+    .print-sheet.pf-bold .print-flow{font-weight:700}
     .print-sheet .print-vnum{font-size:.55em;color:#8a6a1a;font-weight:700;vertical-align:super;margin:0 .15em}
     .print-sheet .print-chap{font-weight:800;color:#8a6a1a;margin:0 .3em}
     .print-sheet .print-tg{color:#7a5c14;font-size:.94em}
     .print-sheet .print-break{font-weight:700}
-    .print-sheet.two-col .print-flow{column-count:2;column-gap:8mm;column-rule:1px solid #d8c690;font-size:13pt}
+    .print-sheet.two-col .print-flow{column-count:2;column-gap:var(--pf-gap,8mm);column-rule:1px solid #d8c690;font-size:var(--pf-size2,13pt)}
+    .print-sheet.two-col.no-col-rule .print-flow{column-rule:none}
     .print-sheet.two-col .print-title,.print-sheet.two-col .print-sub,.print-sheet.two-col .print-aliya{column-span:all}
     .print-credit{margin-top:10mm;border:1.5px solid #c9a227;border-radius:4mm;background:linear-gradient(135deg,#fdf6e0,#f7ead0);padding:6mm;display:flex;align-items:center;gap:6mm;break-inside:avoid;page-break-inside:avoid}
     .print-credit .pc-logo{width:22mm;height:auto;flex:none}
@@ -2313,13 +2326,14 @@
       #printArea .print-title{text-align:center;font-size:26pt;font-weight:800;margin:0 0 2mm}
       #printArea .print-sub{text-align:center;font-size:11pt;color:#555;margin-bottom:6mm}
       #printArea .print-aliya{font-size:14pt;font-weight:800;color:#8a6a1a;margin:6mm 0 2mm;border-bottom:1px solid #d8c690;padding-bottom:1mm;break-after:avoid}
-      #printArea .print-flow{font-family:var(--readFont),var(--readFontFallback),serif;font-size:15pt;line-height:1.9;text-align:justify}
-      body.bold-text #printArea .print-flow{font-weight:700}
+      #printArea .print-flow{font-family:var(--pf-font,var(--readFont)),var(--readFontFallback),serif;font-size:var(--pf-size,15pt);line-height:var(--pf-lh,1.9);text-align:justify}
+      #printArea.pf-bold .print-flow{font-weight:700}
       #printArea .print-vnum{font-size:.55em;color:#8a6a1a;font-weight:700;vertical-align:super;margin:0 .15em}
       #printArea .print-chap{font-weight:800;color:#8a6a1a;margin:0 .3em}
       #printArea .print-tg{color:#7a5c14;font-size:.94em}
       #printArea .print-break{font-weight:700}
-      #printArea.two-col .print-flow{column-count:2;column-gap:8mm;column-rule:1px solid #d8c690;font-size:13pt}
+      #printArea.two-col .print-flow{column-count:2;column-gap:var(--pf-gap,8mm);column-rule:1px solid #d8c690;font-size:var(--pf-size2,13pt)}
+      #printArea.two-col.no-col-rule .print-flow{column-rule:none}
       #printArea.two-col .print-title,#printArea.two-col .print-sub,#printArea.two-col .print-aliya{column-span:all}
       #printArea .print-credit{margin-top:10mm;border:1.5px solid #c9a227;border-radius:4mm;background:#fdf6e0;padding:6mm;display:flex;align-items:center;gap:6mm;break-inside:avoid;page-break-inside:avoid;-webkit-print-color-adjust:exact;print-color-adjust:exact}
       #printArea .print-credit .pc-logo{width:22mm;height:auto;flex:none}
@@ -3870,26 +3884,72 @@
       _printBuilt = true;
       const sb = document.getElementById('printShareBtn');
       if (sb) sb.style.display = navigator.share ? '' : 'none';
-      setPrintCols(twoCol ? 2 : 1);
+      applyPrintCfg();
       showPage('print', push);
     }
     function closePrint() { if (history.state && history.state.page === 'print') history.back(); else showPage(null, false); }
-    function setPrintCols(n) {
-      document.getElementById('printSheet').classList.toggle('two-col', n === 2);
-      document.getElementById('printArea').classList.toggle('two-col', n === 2);
-      document.getElementById('printCol1').classList.toggle('on', n === 1);
-      document.getElementById('printCol2').classList.toggle('on', n === 2);
-      try { localStorage.setItem('sm8_print_cols', String(n)); } catch (e) { }
+    const PRINT_FONTS = { taameyfrank: "'TaameyFrankCLM'", ezra: "'Ezra SIL'", taameydavid: "'TaameyDavidCLM'", keter: "'KeterYG'", frankruhl: "'Frank Ruhl Libre'", noto: "'Noto Serif Hebrew'", frankreal: "'FBFrankReal'", ashkenazi: "'FBAshkenazi'", hadasa: "'FBHadasaNew'" };
+    let _pcfg = null;
+    function printCfg() {
+      if (_pcfg) return _pcfg;
+      let saved = {};
+      try { saved = JSON.parse(localStorage.getItem('sm8_print_cfg') || '{}'); } catch (e) { }
+      _pcfg = Object.assign({ cols: localStorage.getItem('sm8_print_cols') === '2' ? 2 : 1, size: null, font: '', bold: null, rule: true, gap: 8, lh: 1.9 }, saved);
+      if (_pcfg.bold === null) _pcfg.bold = !!cfg.bold;
+      return _pcfg;
     }
+    function effPrintSize() { const c = printCfg(); return c.size || (c.cols === 2 ? 13 : 15); }
+    function applyPrintCfg() {
+      const c = printCfg(), root = document.documentElement.style;
+      root.setProperty('--pf-size', effPrintSize() + 'pt');
+      root.setProperty('--pf-size2', effPrintSize() + 'pt');
+      root.setProperty('--pf-gap', c.gap + 'mm');
+      root.setProperty('--pf-lh', String(c.lh));
+      if (c.font && PRINT_FONTS[c.font]) root.setProperty('--pf-font', PRINT_FONTS[c.font]); else root.removeProperty('--pf-font');
+      ['printSheet', 'printArea'].forEach(id => {
+        const el = document.getElementById(id); if (!el) return;
+        el.classList.toggle('two-col', c.cols === 2);
+        el.classList.toggle('no-col-rule', !c.rule);
+        el.classList.toggle('pf-bold', !!c.bold);
+      });
+      const t = (id, on) => { const el = document.getElementById(id); if (el) el.classList.toggle('on', !!on); };
+      t('printCol1', c.cols === 1); t('printCol2', c.cols === 2);
+      t('psBoldOn', c.bold); t('psBoldOff', !c.bold);
+      t('psRuleOn', c.rule); t('psRuleOff', !c.rule);
+      const sv = document.getElementById('psSizeVal'); if (sv) sv.textContent = effPrintSize() + 'pt';
+      const gv = document.getElementById('psGapVal'); if (gv) gv.textContent = c.gap + ' מ״מ';
+      const lv = document.getElementById('psLhVal'); if (lv) lv.textContent = c.lh.toFixed(1);
+      const fs = document.getElementById('psFontSel'); if (fs) fs.value = c.font || '';
+    }
+    function setPrintCfg(key, val) {
+      const c = printCfg(); c[key] = val;
+      try { localStorage.setItem('sm8_print_cfg', JSON.stringify(c)); localStorage.setItem('sm8_print_cols', String(c.cols)); } catch (e) { }
+      applyPrintCfg();
+    }
+    function stepPrintCfg(key, delta) {
+      const c = printCfg();
+      if (key === 'size') setPrintCfg('size', Math.min(22, Math.max(10, effPrintSize() + delta)));
+      else if (key === 'gap') setPrintCfg('gap', Math.min(20, Math.max(2, c.gap + delta)));
+      else if (key === 'lh') setPrintCfg('lh', Math.round(Math.min(2.4, Math.max(1.4, c.lh + delta)) * 10) / 10);
+    }
+    function setPrintCols(n) { setPrintCfg('cols', n); }
     function doPrint() {
-      // In the APK WebView window.print() does nothing: share/download a real PDF.
-      if (typeof isWebViewApp === 'function' && isWebViewApp()) { shrPrintPdf(document.getElementById('printShareBtn')); return; }
+      // window.print() is a no-op in the APK WebView and in installed
+      // PWA standalone mode: there, share/download a real PDF instead.
+      const standalone = window.matchMedia && window.matchMedia('(display-mode: standalone)').matches;
+      if ((typeof isWebViewApp === 'function' && isWebViewApp()) || standalone || navigator.standalone) {
+        showShareToast('באפליקציה ההדפסה מתבצעת דרך קובץ PDF');
+        shrPrintPdf(document.getElementById('printShareBtn'));
+        return;
+      }
+      applyPrintCfg();
+      const area = document.getElementById('printArea'), sheet = document.getElementById('printSheet');
+      if (area && sheet && !area.innerHTML) area.innerHTML = sheet.innerHTML;
       const oldTitle = document.title;
       document.title = _printTitle;
       const restore = () => { document.title = oldTitle; window.removeEventListener('afterprint', restore); };
       window.addEventListener('afterprint', restore);
-      window.print();
-      setTimeout(restore, 1000);
+      setTimeout(() => { window.print(); setTimeout(restore, 1500); }, 50);
     }
     function loadPdfScript(src) { return new Promise((res, rej) => { const sc = document.createElement('script'); sc.src = src; sc.onload = res; sc.onerror = rej; document.head.appendChild(sc); }); }
     async function ensurePdfLibs() {
@@ -5049,7 +5109,7 @@
       <p><strong>קישור לכל פרשה ושיתוף</strong><br>
       לכל פרשה יש קישור משלה (למשל <span class="ltr">shnayim-mikra.web.app/parasha/vayechi</span>) שנכנס ישר לקריאתה — אפשר לשמור אותו במועדפים או לשתף. כפתור השיתוף בראש המסך משתף את האתר עצמו, ובתוך קריאת פרשה הוא משתף את אותה פרשה עם שמה.</p>
       <p><strong>זמן קריאה משוער והדפסה</strong><br>
-      ליד הפרשה וכל עליה מופיע זמן קריאה משוער, שמתאים את עצמו לקצב הסימון האישי שלך. במסך הקריאה יש כפתור הדפסה — הוא פותח מסך הדפסה בתוך האתר עם תצוגה מקדימה של הפרשה וההפטרה, וממנו אפשר להדפיס או לשמור כ־PDF דרך כפתור ההדפסה, לבחור פריסה בטור אחד או בשני טורים מימין לשמאל, ולהוריד או לשתף קובץ PDF אמיתי של הפרשה, לפי הפונט, הטעמים והנוסח שבחרת. גם באפליקציה מסך ההדפסה נפתח בתוך האתר, וה־PDF נשלח לשיתוף או להורדה.</p>
+      ליד הפרשה וכל עליה מופיע זמן קריאה משוער, שמתאים את עצמו לקצב הסימון האישי שלך. במסך הקריאה יש כפתור הדפסה — הוא פותח מסך הדפסה בתוך האתר עם תצוגה מקדימה של הפרשה וההפטרה, וממנו אפשר להדפיס או לשמור כ־PDF דרך כפתור ההדפסה, ובאזור הגדרות הקובץ לבחור פריסה בטור אחד או בשני טורים מימין לשמאל, גודל וסוג פונט, מודגש, קו מפריד ורווחים בין טורים ושורות — הכול מתעדכן מיד בתצוגה המקדימה — ולהוריד או לשתף קובץ PDF אמיתי של הפרשה, לפי הפונט, הטעמים והנוסח שבחרת. גם באפליקציה מסך ההדפסה נפתח בתוך האתר, וה־PDF נשלח לשיתוף או להורדה.</p>
       <p><strong>מסך הקריאה</strong><br>
       לאחר בחירת פרשה, תועבר למסך הקריאה שבו תוצג הפרשה ב-7 עליות והפטרה כעליה 8.</p>
       <p><strong>סימון פסוקים</strong><br>
@@ -5674,12 +5734,48 @@
     <div class="pnl" id="pnlPrint" role="dialog" aria-label="הדפסה">
     <div class="page-hdr"><button type="button" class="page-back" onclick="closePrint()" aria-label="חזרה">→</button><div class="page-ttl" id="printScreenTtl">הדפסה</div></div>
     <div class="print-toolbar">
-      <button type="button" onclick="doPrint()">הדפסה / שמירה כ־PDF</button>
-      <button type="button" class="alt" id="printCol1" onclick="setPrintCols(1)">טור אחד</button>
-      <button type="button" class="alt" id="printCol2" onclick="setPrintCols(2)">שני טורים</button>
-      <button type="button" class="alt" onclick="dlPrintPdf(this)">הורדת PDF</button>
-      <button type="button" class="alt" id="printShareBtn" onclick="shrPrintPdf(this)">שיתוף PDF</button>
-      <p class="print-note">הורדה ושיתוף יוצרים קובץ PDF אמיתי של הפרשה. אפשר גם להדפיס ישירות בכפתור ההדפסה.</p>
+      <div class="print-actions">
+        <button type="button" onclick="doPrint()">הדפסה</button>
+        <button type="button" class="alt" onclick="dlPrintPdf(this)">הורדת PDF</button>
+        <button type="button" class="alt" id="printShareBtn" onclick="shrPrintPdf(this)">שיתוף PDF</button>
+      </div>
+      <div class="print-settings">
+        <h3>הגדרות הקובץ</h3>
+        <div class="ps-row"><span class="ps-lbl">פריסה</span><span class="ps-opts">
+          <button type="button" id="printCol1" onclick="setPrintCfg('cols',1)">טור אחד</button>
+          <button type="button" id="printCol2" onclick="setPrintCfg('cols',2)">שני טורים</button></span></div>
+        <div class="ps-row"><span class="ps-lbl">גודל פונט</span><span class="ps-opts">
+          <button type="button" onclick="stepPrintCfg('size',-1)" aria-label="הקטנת פונט">−</button>
+          <span class="ps-val" id="psSizeVal"></span>
+          <button type="button" onclick="stepPrintCfg('size',1)" aria-label="הגדלת פונט">+</button></span></div>
+        <div class="ps-row"><span class="ps-lbl">סוג פונט</span><span class="ps-opts">
+          <select id="psFontSel" onchange="setPrintCfg('font',this.value)">
+            <option value="">לפי הגדרות האתר</option>
+            <option value="taameyfrank">טעמי פרנק</option>
+            <option value="ezra">עזרא</option>
+            <option value="taameydavid">טעמי דוד</option>
+            <option value="keter">כתר</option>
+            <option value="frankruhl">Frank Ruhl</option>
+            <option value="noto">Noto Serif</option>
+            <option value="frankreal">Frank Real</option>
+            <option value="ashkenazi">אשכנזי</option>
+            <option value="hadasa">הדסה</option>
+          </select></span></div>
+        <div class="ps-row"><span class="ps-lbl">טקסט מודגש</span><span class="ps-opts">
+          <button type="button" id="psBoldOff" onclick="setPrintCfg('bold',false)">רגיל</button>
+          <button type="button" id="psBoldOn" onclick="setPrintCfg('bold',true)">מודגש</button></span></div>
+        <div class="ps-row"><span class="ps-lbl">קו מפריד בין טורים</span><span class="ps-opts">
+          <button type="button" id="psRuleOn" onclick="setPrintCfg('rule',true)">עם קו</button>
+          <button type="button" id="psRuleOff" onclick="setPrintCfg('rule',false)">בלי קו</button></span></div>
+        <div class="ps-row"><span class="ps-lbl">רווח בין טורים</span><span class="ps-opts">
+          <button type="button" onclick="stepPrintCfg('gap',-2)" aria-label="הקטנת רווח">−</button>
+          <span class="ps-val" id="psGapVal"></span>
+          <button type="button" onclick="stepPrintCfg('gap',2)" aria-label="הגדלת רווח">+</button></span></div>
+        <div class="ps-row"><span class="ps-lbl">רווח בין שורות</span><span class="ps-opts">
+          <button type="button" onclick="stepPrintCfg('lh',-0.1)" aria-label="הקטנת רווח שורות">−</button>
+          <span class="ps-val" id="psLhVal"></span>
+          <button type="button" onclick="stepPrintCfg('lh',0.1)" aria-label="הגדלת רווח שורות">+</button></span></div>
+      </div>
     </div>
     <div id="printSheet" class="print-sheet"></div>
   </div>
