@@ -3975,10 +3975,10 @@
       // exactly like browser print fragmentation.
       const MM = 96 / 25.4;
       const pageWpx = 794, pageHpx = 1123;
-      const padT = Math.round(16 * MM), padB = Math.round(18 * MM), padS = Math.round(14 * MM);
+      const padT = 16 * MM, padB = 18 * MM, padS = 14 * MM;
       const contentW = pageWpx - 2 * padS, contentH = pageHpx - padT - padB;
-      const gapPx = Math.round((pcfg.gap || 8) * MM);
-      const colW = pcfg.cols === 2 ? Math.floor((contentW - gapPx) / 2) : contentW;
+      const gapPx = (pcfg.gap || 8) * MM;
+      const colW = pcfg.cols === 2 ? (contentW - gapPx) / 2 : contentW;
       const sheetCls = 'print-sheet' + (pcfg.cols === 2 ? ' two-col' : '') + (pcfg.bold ? ' pf-bold' : '');
       // Hidden measurer with the same styles, for line/column fits.
       const mwrap = document.createElement('div');
@@ -4038,8 +4038,10 @@
           while (cnt > 0 && (toks[cnt - 1].k === 'vnum' || toks[cnt - 1].k === 'chap')) cnt--;
           return cnt;
         };
-        meas.style.width = colW + 'px'; meas.innerHTML = 'א';
-        const lineH = meas.getBoundingClientRect().height || lineHpx;
+        // Exact line height, not the measured rect: the rect rounds
+        // up (32.93px -> 33px at 13pt/1.9), which silently stole a
+        // whole line from every page vs browser print.
+        const lineH = lineHpx;
         const blockHeight = node => {
           const c = node.cloneNode(true);
           c.style.margin = '0';
@@ -4066,10 +4068,10 @@
         for (const node of [...sheet.children]) {
           if (!node.classList.contains('print-flow')) {
             let mt = 0, padBottom = 0;
-            if (node.classList.contains('print-title')) padBottom = 8;
-            else if (node.classList.contains('print-sub')) padBottom = 23;
-            else if (node.classList.contains('print-aliya')) { mt = 23; padBottom = 8; }
-            else if (node.classList.contains('print-credit')) mt = 38;
+            if (node.classList.contains('print-title')) padBottom = 2 * MM;
+            else if (node.classList.contains('print-sub')) padBottom = 6 * MM;
+            else if (node.classList.contains('print-aliya')) { mt = 6 * MM; padBottom = 2 * MM; }
+            else if (node.classList.contains('print-credit')) mt = 10 * MM;
             // Browser print collapses adjacent vertical margins
             // (e.g. sub margin-bottom 6mm + aliya margin-top 6mm
             // become one 6mm gap); mirror that instead of adding.
@@ -4077,7 +4079,7 @@
             prevMb = padBottom;
             const h = padTop + blockHeight(node) + padBottom;
             // Keep an aliyah heading with at least a few lines.
-            const keep = node.classList.contains('print-aliya') ? h + 3 * lineH : h;
+            const keep = node.classList.contains('print-aliya') ? h + 2 * lineH : h;
             if (used > 0 && keep > contentH - used) newPage();
             add(fullBlock(node, padTop, padBottom), h);
             continue;
@@ -4088,11 +4090,11 @@
           while (start < toks.length) {
             while (start < toks.length && toks[start].k === 'br') start++;
             if (start >= toks.length) break;
-            // Whole lines only, with a safety reserve above the
-            // footer: a partial last line at the page bottom was
-            // clipped in the generated file, and free-height fills
-            // left the two column bottoms on different baselines.
-            const availLines = Math.floor((contentH - used - 6) / lineH);
+            // Whole lines only, on the exact print content height
+            // (263mm): no extra safety reserve — the 18mm bottom
+            // margin already clears the footer, and the reserve
+            // plus rounded line height cost a page vs print.
+            const availLines = Math.floor((contentH - used + 1) / lineH);
             if (availLines < 2) { newPage(); continue; }
             const R = availLines * lineH;
             const rest = toks.slice(start);
@@ -4100,7 +4102,7 @@
               const cnt = fitCount(rest, R, contentW);
               if (!cnt) { newPage(); continue; }
               const chunk = rest.slice(0, cnt);
-              add('<div class="print-flow" style="column-count:1;line-height:' + lineHpx + 'px">' + chunk.map(t => t.h).join('') + '</div>', Math.ceil(measureToks(chunk, contentW) / lineH) * lineH);
+              add('<div class="print-flow" style="column-count:1;line-height:' + lineHpx + 'px">' + chunk.map(t => t.h).join('') + '</div>', measureToks(chunk, contentW));
               start += cnt;
               if (start < toks.length) newPage();
               continue;
@@ -4126,7 +4128,7 @@
                 if (c > 0 && c < rest.length && (rest[c - 1].k === 'vnum' || rest[c - 1].k === 'chap')) continue;
                 const hR = measureToks(rest.slice(0, c), colW);
                 const hL = c < rest.length ? measureToks(rest.slice(c), colW) : 0;
-                const rowH = Math.ceil(Math.max(hR, hL) / lineH) * lineH;
+                const rowH = Math.max(hR, hL);
                 if (rowH > R) continue;
                 const diff = Math.abs(hR - hL);
                 if (!best || diff < best.diff) best = { c, rowH, diff };
