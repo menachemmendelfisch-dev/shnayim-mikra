@@ -3545,11 +3545,16 @@
       document.getElementById('heDate').textContent = mkDate();
       updHome(); buildGrid(null);
       fetchCal();
-      if (_openRead) { openReadAt(0, { push: false }); try { history.replaceState({ parasha: hI }, '', parashaPath(hI)); } catch (e) { } }
+      // Capture hash BEFORE replaceState: rewriting to the clean parasha
+      // path used to strip #print/#settings/#info, so a direct link like
+      // /parasha/bo#print landed in reading instead of the print screen.
+      const _initHash = location.hash;
+      const _initPage = _initHash === '#print' ? 'print' : _initHash === '#settings' ? 'settings' : _initHash === '#info' ? 'info' : null;
+      if (_openRead) { openReadAt(0, { push: false }); try { history.replaceState({ parasha: hI, page: _initPage, directPage: !!_initPage }, '', parashaPath(hI) + (_initPage ? _initHash : '')); } catch (e) { } }
       else setMeta(null);
-      if (location.hash === '#settings') openSet(false);
-      else if (location.hash === '#info') openInfo(false);
-      else if (location.hash === '#print') { if (!_openRead) rI = hI; printParasha(false); }
+      if (_initPage === 'settings') openSet(false);
+      else if (_initPage === 'info') openInfo(false);
+      else if (_initPage === 'print') { rI = hI; printParasha(false); }
       setTimeout(checkWelcome, 500);
       setTimeout(checkOfflineUpdate, 900);
       checkOfflineStatus();
@@ -3982,7 +3987,7 @@
       applyPrintCfg();
       showPage('print', false); // already shown above; don't push history twice
     }
-    function closePrint() { if (history.state && history.state.page === 'print') history.back(); else showPage(null, false); }
+    function closePrint() { if (history.state && history.state.page === 'print' && !history.state.directPage) history.back(); else { showPage(null, false); try { history.replaceState({ parasha: rI }, '', parashaPath(rI)); } catch (e) { } } }
     const PRINT_FONTS = { taameyfrank: "'TaameyFrankCLM'", ezra: "'Ezra SIL'", taameydavid: "'TaameyDavidCLM'", keter: "'KeterYG'", frankruhl: "'Frank Ruhl Libre'", noto: "'Noto Serif Hebrew'", frankreal: "'FBFrankReal'", ashkenazi: "'FBAshkenazi'", hadasa: "'FBHadasaNew'" };
     let _pcfg = null;
     function printCfg() {
@@ -5378,7 +5383,7 @@
       if (push) { try { history.pushState({ page: name }, '', location.pathname + location.search + '#' + name); } catch (e) { } }
     }
     function openSet(push = true) { initSetSecs(); renderInstallUI(); showPage('settings', push); syncUI(); renderStats(); syncReminderUI(); renderSyncArea(); renderDevices(); refreshOfflineInfo(); if (localStorage.getItem('sm8_sync_signed')) loadFirebase().catch(()=>{}); }
-    function closeSet() { if (history.state && history.state.page === 'settings') history.back(); else showPage(null, false); }
+    function closeSet() { if (history.state && history.state.page === 'settings' && !history.state.directPage) history.back(); else { showPage(null, false); try { history.replaceState(history.state && history.state.parasha != null ? { parasha: history.state.parasha } : {}, '', location.pathname); } catch (e) { } } }
     // ── SETTINGS ACCORDION ──
     function setSecState() { try { return JSON.parse(localStorage.getItem('sm8_set_open') || 'null'); } catch (e) { return null; } }
     function applySetSec(sec, open) {
@@ -5754,7 +5759,7 @@
       showPage('info', push);
       swInfoTab(0);
     }
-    function closeInfo() { if (history.state && history.state.page === 'info') history.back(); else showPage(null, false); }
+    function closeInfo() { if (history.state && history.state.page === 'info' && !history.state.directPage) history.back(); else { showPage(null, false); try { history.replaceState(history.state && history.state.parasha != null ? { parasha: history.state.parasha } : {}, '', location.pathname); } catch (e) { } } }
 
     // ── SYNC (Firebase email-link + Firestore, optional, local-first) ──
     const FB_CONFIG = { apiKey: "AIzaSyBWyxQ2KMpVD_KtnaeBa86I_iBjf2yJroU", authDomain: "shnayim-mikra.firebaseapp.com", projectId: "shnayim-mikra", storageBucket: "shnayim-mikra.firebasestorage.app", messagingSenderId: "89633966778", appId: "1:89633966778:web:1138eec4c3696c90731083" };
