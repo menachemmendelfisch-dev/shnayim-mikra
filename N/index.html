@@ -277,6 +277,7 @@
     }
 
     body.inRead .hdr-title { display: none; }
+    @media(max-width:480px){.hdr{gap:.4rem;padding:0 .6rem}.hdr-title{font-size:1.02rem}.ibtn{width:36px;height:36px}}
     #hdrHomeBtn { display: none; }
     body.inRead #hdrHomeBtn { display: flex; margin-left: auto; margin-right: 0; }
 
@@ -2309,6 +2310,9 @@
     .print-toolbar button:disabled{opacity:.6}
     .print-note{margin:.35rem 0 0;font-size:.82rem;opacity:.75;text-align:center}
     .print-toolbar button.print-main{font-size:1.1rem;padding:.85rem 1.8rem;min-height:54px}
+    .print-chooser{max-width:640px;margin:.6rem auto 0;background:var(--s);border:1px solid var(--bd);border-radius:14px;padding:.8rem 1rem;text-align:right;display:flex;align-items:center;gap:.7rem;flex-wrap:wrap}
+    .print-chooser label{font-weight:800;color:var(--gd)}
+    .print-chooser select{flex:1;min-width:180px;background:var(--bg);color:var(--t);border:1.5px solid #c9a227;border-radius:999px;padding:.55rem .9rem;font-family:'Heebo',sans-serif;font-size:1rem;font-weight:700;min-height:44px}
     .print-how{max-width:640px;margin:.6rem auto 0;background:var(--s);border:1px solid var(--bd);border-radius:14px;padding:.8rem 1rem;text-align:right}
     .print-how h3{margin:0 0 .5rem;font-size:1rem;color:var(--gd)}
     .print-how ol{margin:0;padding-inline-start:1.4rem;line-height:1.75;font-size:.95rem}
@@ -2408,6 +2412,7 @@
         <path d="M12 11v5" />
         <circle cx="12" cy="8" r=".85" fill="currentColor" stroke="none" />
       </svg></button>
+    <button class="ibtn" id="hdrPrintBtn" onclick="openPrintChooser()" title="הדפסת פרשה" aria-label="הדפסת פרשה"><svg class="ibtn-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="width:20px;height:20px"><path d="M6 9V2h12v7"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg></button>
     <button class="ibtn" id="hdrShareBtn" onclick="shareHeader()" title="שיתוף האתר" aria-label="שיתוף האתר"><svg class="ibtn-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="width:20px;height:20px"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.59 13.51 6.83 3.98M15.41 6.51l-6.82 3.98"/></svg></button>
     <button class="ibtn" id="hdrSetBtn" onclick="openSet()" title="הגדרות" aria-label="הגדרות"><svg class="ibtn-ico"
         viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"
@@ -3521,7 +3526,7 @@
       const pg = e.state && e.state.page;
       if (pg === 'settings') { openSet(false); return; }
       if (pg === 'info') { openInfo(false); return; }
-      if (pg === 'print') { if (_printBuilt) showPage('print', false); else printParasha(false); return; }
+      if (pg === 'print') { if (e.state && e.state.parasha != null) rI = e.state.parasha; if (_printBuilt && _printIdx === rI) { syncPrintChooser(rI); showPage('print', false); } else printParasha(false); return; }
       if (_pageOpen) { showPage(null, false); return; }
       const pi = slugFromPath();
       if (pi >= 0) { hI = pi; sv(); updHome(); openReadAt(0, { push: false }); }
@@ -3560,6 +3565,7 @@
         // Wait for the calendar first — otherwise a first visit would
         // print Bereshit (the default) and a returning visit whatever
         // parasha happened to be stored on the device.
+        buildPrintChooser(hI);
         showPage('print', false);
         const sheetEl = document.getElementById('printSheet');
         if (sheetEl) sheetEl.innerHTML = '<div class="loading"><div class="spin"></div><span>טוען את פרשת השבוע...</span></div>';
@@ -3934,21 +3940,61 @@
     }
 
     // ── PRINT / PDF ──
-    let _printBuilt = false, _printTitle = '';
+    let _printBuilt = false, _printTitle = '', _printIdx = -1, _printReq = 0;
+    function buildPrintChooser(selected) {
+      const sel = document.getElementById('printParashaSel');
+      if (!sel) return;
+      sel.innerHTML = BOOKS.map(bk => '<optgroup label="ספר ' + bk + '">' +
+        NAV_ORDER.filter(i => P[i].b === bk).map(i =>
+          '<option value="' + i + '">פרשת ' + P[i].n + (P[i].comb ? ' (מחוברות)' : '') + (i === wI ? ' — פרשת השבוע' : '') + '</option>').join('') +
+        '</optgroup>').join('');
+      if (selected >= 0 && selected < P.length) sel.value = String(selected);
+    }
+    function syncPrintChooser(i) {
+      const sel = document.getElementById('printParashaSel');
+      if (!sel || !sel.options.length) { buildPrintChooser(i); return; }
+      // Rebuild so the weekly marker appears once the calendar is known.
+      if (wI >= 0 && !sel.querySelector('option[value="' + wI + '"]')?.textContent.includes('פרשת השבוע')) buildPrintChooser(i);
+      else sel.value = String(i);
+    }
+    function setPrintParasha(val) {
+      const i = +val;
+      if (!(i >= 0 && i < P.length)) return;
+      rI = i;
+      try { history.replaceState({ page: 'print', parasha: i, directPage: !!(history.state && history.state.directPage) }, '', parashaPath(i) + '#print'); } catch (e) { }
+      printParasha(false);
+    }
+    async function openPrintChooser() {
+      // Header print button (next to info): choose a parasha to print,
+      // weekly parasha selected by default.
+      buildPrintChooser(inReading() ? rI : (wI >= 0 ? wI : hI));
+      showPage('print', false);
+      const sheetEl = document.getElementById('printSheet');
+      if (sheetEl && !_printBuilt) sheetEl.innerHTML = '<div class="loading"><div class="spin"></div><span>טוען את פרשת השבוע...</span></div>';
+      if (!inReading() && wI < 0) { try { await fetchCal(); } catch (e) { } }
+      if (!inReading()) rI = (wI >= 0 ? wI : hI);
+      if (!(rI >= 0 && rI < P.length)) rI = 0;
+      try { history.pushState({ page: 'print', parasha: rI }, '', parashaPath(rI) + '#print'); } catch (e) { }
+      printParasha(false);
+    }
     async function printParasha(push = true) {
       const i = (rI >= 0 ? rI : hI);
       rI = i;
+      const req = ++_printReq;
+      syncPrintChooser(i);
       // Open the print screen right away (also on refresh at #print):
       // never sit on the reading spinner while texts load.
       _printTitle = 'פרשת ' + P[i].n + ' - שנים מקרא';
       const ttlEl = document.getElementById('printScreenTtl');
       if (ttlEl) ttlEl.textContent = _printTitle;
-      if (!_printBuilt) {
+      if (!_printBuilt || _printIdx !== i) {
         const sheetEl = document.getElementById('printSheet');
         if (sheetEl) sheetEl.innerHTML = '<div class="loading"><div class="spin"></div><span>טוען פרשת ' + P[i].n + '...</span></div>';
       }
-      showPage('print', push);
+      if (push) { try { history.pushState({ page: 'print', parasha: i }, '', parashaPath(i) + '#print'); } catch (e) { } }
+      showPage('print', false);
       if (!cache[i] || !cache[i].mk) { try { await loadP(i, 0); } catch (e) { } }
+      if (req !== _printReq) return; // a newer chooser selection superseded this load
       if (!cache[i] || !cache[i].mk) {
         const sheetEl = document.getElementById('printSheet');
         if (sheetEl) sheetEl.innerHTML =
@@ -4000,7 +4046,7 @@
       document.getElementById('printScreenTtl').textContent = _printTitle;
       document.getElementById('printSheet').innerHTML = html;
       document.getElementById('printArea').innerHTML = html;
-      _printBuilt = true;
+      _printBuilt = true; _printIdx = i;
       applyPrintCfg();
       showPage('print', false); // already shown above; don't push history twice
     }
@@ -5507,7 +5553,7 @@
       <p><strong>קישור לכל פרשה ושיתוף</strong><br>
       לכל פרשה יש קישור משלה (למשל <span class="ltr">shnayim-mikra.web.app/parasha/vayechi</span>) שנכנס ישר לקריאתה — אפשר לשמור אותו במועדפים או לשתף. כפתור השיתוף בראש המסך משתף את האתר עצמו, ובתוך קריאת פרשה הוא משתף את אותה פרשה עם שמה.</p>
       <p><strong>זמן קריאה משוער והדפסה</strong><br>
-      ליד הפרשה וכל עליה מופיע זמן קריאה משוער, שמתאים את עצמו לקצב הסימון האישי שלך. במסך הקריאה יש כפתור הדפסה — הוא פותח מסך הדפסה בתוך האתר עם תצוגה מקדימה של הפרשה וההפטרה, וממנו אפשר להדפיס או לשמור כ־PDF דרך כפתור ההדפסה, ובאזור הגדרות הקובץ לבחור פריסה בטור אחד או בשני טורים מימין לשמאל, גודל וסוג פונט, מודגש, קו מפריד ורווחים בין טורים ושורות — הכול מתעדכן מיד בתצוגה המקדימה — לפי הפונט, הטעמים והנוסח שבחרת. כפתור ההדפסה פותח את חלון ההדפסה של המכשיר: בוחרים מדפסת להדפסה על דפים, או שמירה כ־PDF לשמירת קובץ במכשיר. אחרי השמירה היכנסו לתיקיית ההורדות בטלפון או במחשב, פתחו משם את הקובץ, ומשם אפשר גם לשתף אותו.</p>
+      ליד הפרשה וכל עליה מופיע זמן קריאה משוער, שמתאים את עצמו לקצב הסימון האישי שלך. בראש המסך, ליד כפתור המידע, ובמסך הקריאה יש כפתור הדפסה — הוא פותח מסך הדפסה בתוך האתר, שבו בוחרים איזו פרשה להדפיס (כברירת מחדל נבחרת פרשת השבוע, וגם פרשיות מחוברות נמצאות ברשימה לפי ספר) עם תצוגה מקדימה של הפרשה וההפטרה, וממנו אפשר להדפיס או לשמור כ־PDF דרך כפתור ההדפסה, ובאזור הגדרות הקובץ לבחור פריסה בטור אחד או בשני טורים מימין לשמאל, גודל וסוג פונט, מודגש, קו מפריד ורווחים בין טורים ושורות — הכול מתעדכן מיד בתצוגה המקדימה — לפי הפונט, הטעמים והנוסח שבחרת. כפתור ההדפסה פותח את חלון ההדפסה של המכשיר: בוחרים מדפסת להדפסה על דפים, או שמירה כ־PDF לשמירת קובץ במכשיר. אחרי השמירה היכנסו לתיקיית ההורדות בטלפון או במחשב, פתחו משם את הקובץ, ומשם אפשר גם לשתף אותו.</p>
       <p><strong>מסך הקריאה</strong><br>
       לאחר בחירת פרשה, תועבר למסך הקריאה שבו תוצג הפרשה ב-7 עליות והפטרה כעליה 8.</p>
       <p><strong>סימון פסוקים</strong><br>
@@ -6182,12 +6228,17 @@
     <div class="pnl" id="pnlPrint" role="dialog" aria-label="הדפסה">
     <div class="page-hdr"><button type="button" class="page-back" onclick="closePrint()" aria-label="חזרה">→</button><div class="page-ttl" id="printScreenTtl">הדפסה</div></div>
     <div class="print-toolbar">
+      <div class="print-chooser">
+        <label for="printParashaSel">איזו פרשה להדפיס?</label>
+        <select id="printParashaSel" onchange="setPrintParasha(this.value)" aria-label="בחירת פרשה להדפסה"></select>
+      </div>
       <div class="print-actions">
         <button type="button" class="print-main" onclick="doPrint(this)">הדפסה / שמירה כ־PDF</button>
       </div>
       <div class="print-how">
         <h3>איך מדפיסים או שומרים כ־PDF?</h3>
         <ol>
+          <li>בחרו למעלה איזו פרשה להדפיס — כברירת מחדל נבחרת פרשת השבוע.</li>
           <li>לחצו על כפתור <strong>הדפסה / שמירה כ־PDF</strong> למעלה.</li>
           <li>בחלון שנפתח בחרו <strong>מדפסת</strong> להדפסה על דפים, או <strong>שמירה כ־PDF</strong> לשמירת קובץ במכשיר.</li>
           <li>אחרי השמירה היכנסו ל<strong>תיקיית ההורדות</strong> בטלפון או במחשב, פתחו משם את קובץ ה־PDF, ומשם אפשר גם <strong>לשתף אותו</strong>, למשל בוואטסאפ או במייל.</li>
