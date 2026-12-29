@@ -3554,7 +3554,24 @@
       else setMeta(null);
       if (_initPage === 'settings') openSet(false);
       else if (_initPage === 'info') openInfo(false);
-      else if (_initPage === 'print') { rI = hI; printParasha(false); }
+      else if (_initPage === 'print' && _openRead) { rI = hI; printParasha(false); }
+      else if (_initPage === 'print') {
+        // /#print or /parasha/#print (no slug): print the weekly parasha.
+        // Wait for the calendar first — otherwise a first visit would
+        // print Bereshit (the default) and a returning visit whatever
+        // parasha happened to be stored on the device.
+        showPage('print', false);
+        const sheetEl = document.getElementById('printSheet');
+        if (sheetEl) sheetEl.innerHTML = '<div class="loading"><div class="spin"></div><span>טוען את פרשת השבוע...</span></div>';
+        (async () => {
+          try { await fetchCal(); } catch (e) { }
+          if (wI >= 0) hI = wI;
+          if (!(hI >= 0 && hI < P.length)) hI = 0;
+          rI = hI;
+          try { history.replaceState({ parasha: hI, page: 'print', directPage: true }, '', parashaPath(hI) + '#print'); } catch (e) { }
+          printParasha(false);
+        })();
+      }
       setTimeout(checkWelcome, 500);
       setTimeout(checkOfflineUpdate, 900);
       checkOfflineStatus();
