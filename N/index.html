@@ -3607,11 +3607,20 @@
         tg: datas.flatMap(d => d.tg),
       };
     }
+    // Current app-shell cache: newest shnayim-mikra-cache-vN present.
+    // (A hard-coded old version here once deleted the live shell cache,
+    // breaking offline navigation with ERR_FAILED.)
+    async function currentAppCacheName() {
+      const names = await caches.keys();
+      const app = names.filter(k => /^shnayim-mikra-cache-v\d+$/.test(k))
+        .sort((a, b) => parseInt(b.split('-v')[1]) - parseInt(a.split('-v')[1]));
+      return app[0] || 'shnayim-mikra-cache-v73';
+    }
     // One-time cleanup: drop legacy app caches and the old external-API cache.
     async function cleanupStorage() {
       if (!('caches' in window)) return;
       try {
-        const keep = ['shnayim-mikra-cache-v44', TEXTS_CACHE];
+        const keep = [await currentAppCacheName(), TEXTS_CACHE];
         for (const k of await caches.keys()) if (!keep.includes(k)) await caches.delete(k);
       } catch (e) { }
     }
@@ -4524,8 +4533,11 @@
 
       try {
         try {
-        const core = await caches.open('shnayim-mikra-cache-v44');
-          await core.addAll(['/', '/index.html', '/fonts.css?v=5', '/manifest.json', '/robots.txt', '/sitemap.xml']);
+        const core = await caches.open(await currentAppCacheName());
+          await Promise.allSettled(['/', '/index.html', '/fonts.css?v=5', '/manifest.json', '/robots.txt', '/sitemap.xml'].map(async (u) => {
+            const res = await fetch(u, { cache: 'no-cache' });
+            if (res.ok) await core.put(u, res);
+          }));
         } catch (e) { console.error('core cache failed', e); }
         const cache = await caches.open(TEXTS_CACHE);
         // 54 single-parasha files (combined compose from them) + calendar

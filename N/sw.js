@@ -1,5 +1,6 @@
 // Service Worker for Shnayim Mikra PWA
-const CACHE_NAME = 'shnayim-mikra-cache-v72';
+const CACHE_NAME = 'shnayim-mikra-cache-v73';
+const TEXTS_CACHE = 'sm-texts-v1';
 const CORE_ASSETS = [
   '/',
   '/index.html',
@@ -10,47 +11,72 @@ const CORE_ASSETS = [
   '/%D7%9C%D7%95%D7%92%D7%95%20%D7%A9%D7%A0%D7%99%D7%9D%20%D7%9E%D7%A7%D7%A8%D7%90.png'
 ];
 
+async function precacheCore() {
+  const cache = await caches.open(CACHE_NAME);
+  // Cache each asset independently: one failure must not lose the shell.
+  await Promise.allSettled(CORE_ASSETS.map(async (asset) => {
+    const response = await fetch(asset, { cache: 'no-cache', credentials: 'same-origin' });
+    if (response && response.ok) await cache.put(asset, response);
+  }));
+}
+
 self.addEventListener('install', (event) => {
-  event.waitUntil(
-    caches.open(CACHE_NAME)
-      .then((cache) => cache.addAll(CORE_ASSETS))
-      .catch((err) => console.error('core cache failed', err))
-  );
-  self.skipWaiting();
+  // skipWaiting only after precaching, so activation never deletes the
+  // previous shell before the new one is safely stored.
+  event.waitUntil(precacheCore().then(() => self.skipWaiting()));
 });
 
 self.addEventListener('activate', (event) => {
-  event.waitUntil(
-    caches.keys().then((keyList) => Promise.all(
-      keyList.map((key) => {
-        // keep the bundled-texts offline cache; drop old app/API caches
-        if (key !== CACHE_NAME && key !== 'sm-texts-v1') return caches.delete(key);
-      })
-    ))
-  );
-  self.clients.claim();
+  event.waitUntil((async () => {
+    const keyList = await caches.keys();
+    await Promise.all(keyList.map((key) => {
+      // keep the bundled-texts offline cache; drop old app/API caches
+      if (key !== CACHE_NAME && key !== TEXTS_CACHE) return caches.delete(key);
+    }));
+    await self.clients.claim();
+  })());
 });
+
+function offlineFallback() {
+  return new Response('<!doctype html><html lang="he" dir="rtl"><meta charset="utf-8"><title>שנים מקרא</title><body style="font-family:sans-serif;text-align:center;padding:40px"><h1>שנים מקרא ואחד תרגום</h1><p>אין חיבור לאינטרנט והאתר עדיין לא נשמר במכשיר. פתחו את האתר פעם אחת עם אינטרנט, ואז הוא יעבוד גם באופליין.</p></body></html>',
+    { headers: { 'Content-Type': 'text/html; charset=utf-8' } });
+}
 
 self.addEventListener('fetch', (event) => {
   const { request } = event;
   if (request.method !== 'GET') return;
   const url = new URL(request.url);
 
-  // Navigation: network first, fall back to cached app shell offline
+  // Navigation: network first, fall back to cached app shell offline.
+  // Successful navigations refresh the cached shell, so it self-heals
+  // even if precaching was interrupted.
   if (request.mode === 'navigate') {
-    event.respondWith(
-      fetch(request.url, { cache: 'no-cache', credentials: 'same-origin' }).catch(async () =>
-        (await caches.match(request)) ||
-        (await caches.match('/index.html')) ||
-        (await caches.match('/')))
-    );
+    event.respondWith((async () => {
+      try {
+        const response = await fetch(request.url, { cache: 'no-cache', credentials: 'same-origin' });
+        if (response && response.ok && url.origin === self.location.origin) {
+          const cache = await caches.open(CACHE_NAME);
+          await cache.put('/index.html', response.clone());
+          await cache.put('/', response.clone());
+        }
+        return response;
+      } catch (err) {
+        return (await caches.match(request, { ignoreSearch: true })) ||
+          (await caches.match('/index.html')) ||
+          (await caches.match('/')) ||
+          offlineFallback();
+      }
+    })());
     return;
   }
 
-  // Manifest: network only, never cache — a stale cached manifest froze
-  // the installed PWA start_url on a deleted page (404 on launch)
+  // Manifest: network first, cached copy offline (never reject)
   if (url.origin === self.location.origin && url.pathname === '/manifest.json') {
-    event.respondWith(fetch(request, { cache: 'no-store' }));
+    event.respondWith(
+      fetch(request, { cache: 'no-store' }).catch(async () =>
+        (await caches.match('/manifest.json')) ||
+        new Response('{}', { headers: { 'Content-Type': 'application/json' } }))
+    );
     return;
   }
 
@@ -60,29 +86,33 @@ self.addEventListener('fetch', (event) => {
 
   // Same-origin assets (incl. fonts.css): stale-while-revalidate
   if (url.origin === self.location.origin) {
-    event.respondWith(
-      caches.open(CACHE_NAME).then(async (cache) => {
-        const cached = await cache.match(request);
-        const network = fetch(request).then((response) => {
-          if (response && response.ok) cache.put(request, response.clone());
-          return response;
-        }).catch(() => cached);
-        return cached || network;
-      })
-    );
+    event.respondWith((async () => {
+      const cache = await caches.open(CACHE_NAME);
+      const cached = await cache.match(request);
+      const network = fetch(request).then(async (response) => {
+        if (response && response.ok) await cache.put(request, response.clone());
+        return response;
+      }).catch(() => cached || new Response('', { status: 504, statusText: 'Offline' }));
+      return cached || network;
+    })());
     return;
   }
 
   // Other cross-origin (fonts/SDK): cache first, then network
-  event.respondWith(
-    caches.match(request).then((cached) => cached || fetch(request).then((response) => {
+  event.respondWith((async () => {
+    const cached = await caches.match(request);
+    if (cached) return cached;
+    try {
+      const response = await fetch(request);
       if (response && response.ok) {
-        const clone = response.clone();
-        caches.open(CACHE_NAME).then((cache) => cache.put(request, clone));
+        const cache = await caches.open(CACHE_NAME);
+        await cache.put(request, response.clone());
       }
       return response;
-    }))
-  );
+    } catch (err) {
+      return new Response('', { status: 504, statusText: 'Offline' });
+    }
+  })());
 });
 
 self.addEventListener('notificationclick', (event) => {
