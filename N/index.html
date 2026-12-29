@@ -2417,14 +2417,13 @@
     .hero{position:relative;overflow:hidden;background:linear-gradient(165deg,rgba(212,175,55,.14),rgba(255,255,255,.035) 46%,rgba(255,255,255,.02));border:1px solid rgba(212,175,55,.34);border-radius:22px;padding:1.25rem 1.15rem 1.15rem}
     .hero::before{content:'';position:absolute;inset:0 0 auto;height:3px;background:linear-gradient(90deg,transparent,#d4af37,#f8e4a0,#d4af37,transparent)}
     body.lgt .hero{background:linear-gradient(165deg,#fff8df,#fff 52%,#fdfaf0);border-color:rgba(170,138,55,.38)}
-    .hero-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:.5rem;margin:.85rem auto .15rem;max-width:520px}
-    .hstat{background:rgba(0,0,0,.22);border:1px solid rgba(212,175,55,.28);border-radius:14px;padding:.58rem .3rem .52rem;text-align:center;min-width:0}
-    body.lgt .hstat{background:#fffdf4;border-color:rgba(170,138,55,.3);box-shadow:0 3px 10px rgba(120,90,20,.06)}
-    .hstat-lbl{font-size:.58rem;font-weight:700;letter-spacing:.08em;color:var(--mu);margin-bottom:.16rem}
-    .hstat-val{font-size:.98rem;font-weight:800;color:var(--t);line-height:1.15;white-space:nowrap}
+    .hero-stats{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:center;gap:.28rem .55rem;margin:.7rem auto .1rem;max-width:560px;line-height:1.5}
+    .hstat{display:inline-flex;align-items:baseline;gap:.32rem;white-space:nowrap}
+    .hstat-lbl{font-size:.72rem;font-weight:600;color:var(--mu)}
+    .hstat-val{font-size:.9rem;font-weight:800;color:var(--t)}
     .hstat-val.gold{color:var(--ac)}
-    .hstat-sub{font-size:.6rem;color:var(--mu);margin-top:.12rem;white-space:nowrap}
-    @media(max-width:400px){.hero{padding:1.05rem .8rem 1rem}.hero-stats{gap:.38rem}.hstat{padding:.5rem .15rem}.hstat-val{font-size:.86rem}.hstat-sub{font-size:.55rem}}
+    .hstat-dot{color:var(--ac);opacity:.55;font-size:.7rem}
+    @media(max-width:400px){.hero{padding:1.05rem .8rem 1rem}.hero-stats{gap:.22rem .42rem}.hstat-val{font-size:.84rem}.hstat-lbl{font-size:.68rem}}
     /* ─── LANDSCAPE / ROTATION ─── */
     @media (orientation:landscape) and (max-height:540px){
       body{min-height:100dvh}
@@ -4555,12 +4554,21 @@
       resetPdfBtn(btn);
     }
 
+    function fmtEstShort(units) {
+      if (!units || units <= 0) return 'הושלמה ✓';
+      const min = Math.round(units / pacePerMin());
+      if (min < 2) return 'כדקה';
+      if (min < 60) return 'כ־' + min + ' דק׳';
+      const h = Math.floor(min / 60), m = min % 60;
+      return 'כ־<bdi dir="ltr">' + h + ':' + String(m).padStart(2, '0') + '</bdi> שעות';
+    }
     function heroStats(p, vC, timeLbl, timeVal) {
       const chLbl = p.ch.includes('–') ? 'פרקים' : 'פרק';
+      const dot = '<span class="hstat-dot" aria-hidden="true">·</span>';
       return `<div class="hero-stats">
-        <div class="hstat"><div class="hstat-lbl">${chLbl}</div><div class="hstat-val">${p.ch}</div><div class="hstat-sub">ספר ${p.b}</div></div>
-        <div class="hstat"><div class="hstat-lbl">פסוקים</div><div class="hstat-val">${vC}</div><div class="hstat-sub">מקרא ×2 + תרגום</div></div>
-        <div class="hstat"><div class="hstat-lbl">${timeLbl}</div><div class="hstat-val gold">${timeVal}</div><div class="hstat-sub">לפי הקצב שלך</div></div>
+        <span class="hstat"><span class="hstat-lbl">ספר ${p.b} · ${chLbl}</span><span class="hstat-val">${p.ch}</span></span>${dot}
+        <span class="hstat"><span class="hstat-val">${vC}</span><span class="hstat-lbl">פסוקים</span></span>${dot}
+        <span class="hstat"><span class="hstat-lbl">${timeLbl}</span><span class="hstat-val gold">${timeVal}</span></span>
       </div>`;
     }
     function updHome() {
@@ -4568,7 +4576,7 @@
       document.getElementById('hName').textContent = p.n;
       const spl = document.getElementById('shareParashaLbl'); if (spl) spl.textContent = 'שתף את פרשת ' + p.n;
       const vC = cache[hI]?.mk?.length || getParshaVerseCount(hI) || 0;
-      document.getElementById('hCh').innerHTML = heroStats(p, vC, 'זמן קריאה', fmtEst(vC * 3));
+      document.getElementById('hCh').innerHTML = heroStats(p, vC, 'זמן קריאה', fmtEstShort(vC * 3));
       document.getElementById('hBookBtn').textContent = p.b;
       const pr = P[navStep(hI, -1)], nx = P[navStep(hI, 1)];
       document.getElementById('aPrN').textContent = pr.n;
@@ -4620,7 +4628,7 @@
       document.getElementById('hPctF').style.width = pct + '%';
       document.getElementById('mainBtn').textContent = doneCount > 0 ? 'המשך קריאה' : 'התחל קריאה';
       const remUnits = totalRemaining(ds, groups, tv);
-      document.getElementById('hCh').innerHTML = heroStats(p, vC, remUnits > 0 ? (doneCount > 0 ? 'נותרו לקריאה' : 'זמן קריאה משוער') : 'הקריאה', remUnits > 0 ? fmtEst(remUnits) : 'הושלמה ✓');
+      document.getElementById('hCh').innerHTML = heroStats(p, vC, remUnits > 0 ? (doneCount > 0 ? 'נותרו לקריאה' : 'זמן קריאה משוער') : 'הקריאה', remUnits > 0 ? fmtEstShort(remUnits) : 'הושלמה ✓');
 
       const heDateEl = document.getElementById('heDate');
       if (heDateEl) heDateEl.textContent = mkDate(viewDate);
