@@ -8,7 +8,7 @@
   "display": "standalone",
   "background_color": "#070707",
   "theme_color": "#070707",
-  "orientation": "portrait",
+  "orientation": "any",
   "lang": "he",
   "dir": "rtl",
   "related_applications": [
