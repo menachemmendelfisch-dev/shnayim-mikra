@@ -1,5 +1,5 @@
 // Service Worker for Shnayim Mikra PWA
-const CACHE_NAME = 'shnayim-mikra-cache-v75';
+const CACHE_NAME = 'shnayim-mikra-cache-v76';
 const TEXTS_CACHE = 'sm-texts-v1';
 const CORE_ASSETS = [
   '/',
@@ -53,7 +53,14 @@ self.addEventListener('fetch', (event) => {
   if (request.mode === 'navigate') {
     event.respondWith((async () => {
       try {
-        const response = await fetch(request.url, { cache: 'no-cache', credentials: 'same-origin' });
+        // Time-bound the network: a stalled connection on refresh must
+        // fall back to the cached shell, not load forever.
+        const ctl = new AbortController();
+        const timer = setTimeout(() => ctl.abort(), 8000);
+        let response;
+        try {
+          response = await fetch(request.url, { cache: 'no-cache', credentials: 'same-origin', signal: ctl.signal });
+        } finally { clearTimeout(timer); }
         if (response && response.ok && url.origin === self.location.origin) {
           const cache = await caches.open(CACHE_NAME);
           await cache.put('/index.html', response.clone());

@@ -3549,7 +3549,7 @@
       else setMeta(null);
       if (location.hash === '#settings') openSet(false);
       else if (location.hash === '#info') openInfo(false);
-      else if (location.hash === '#print' && _openRead) printParasha(false);
+      else if (location.hash === '#print') { if (!_openRead) rI = hI; printParasha(false); }
       setTimeout(checkWelcome, 500);
       setTimeout(checkOfflineUpdate, 900);
       checkOfflineStatus();
@@ -3584,24 +3584,46 @@
     // Downloaded files live in a dedicated cache that survives app updates.
     const TEXTS_CACHE = 'sm-texts-v1';
     const _textData = {};
-    async function fetchTextFile(name) {
-      if (_textData[name]) return _textData[name];
+    const _textInFlight = {};
+    // Every step is time-bounded: a stalled cache lookup or network fetch
+    // must never leave the reading/print screen on an endless spinner
+    // (seen on refresh inside a parasha / the print page).
+    function withTimeout(promise, ms, label) {
+      return Promise.race([
+        promise,
+        new Promise((_, reject) => setTimeout(() => reject(new Error(label || 'timeout')), ms))
+      ]);
+    }
+    async function fetchTextFileOnce(name) {
       const url = '/texts/' + name + '.json';
-      let r = null;
+      let cache = null, r = null;
       if ('caches' in window) {
-        const cache = await caches.open(TEXTS_CACHE);
-        r = await cache.match(url);
-        if (!r) {
-          r = await fetch(url);
-          if (r.ok) { try { await cache.put(url, r.clone()); } catch (e) { } }
-        }
-      } else {
-        r = await fetch(url);
+        try {
+          cache = await withTimeout(caches.open(TEXTS_CACHE), 3000, 'cache-timeout');
+          r = await withTimeout(cache.match(url), 3000, 'cache-timeout');
+        } catch (e) { cache = null; r = null; }
+      }
+      if (!r) {
+        const ctl = ('AbortController' in window) ? new AbortController() : null;
+        const timer = ctl ? setTimeout(() => ctl.abort(), 15000) : null;
+        try {
+          r = await fetch(url, ctl ? { signal: ctl.signal } : undefined);
+        } finally { if (timer) clearTimeout(timer); }
+        if (r.ok && cache) { try { await withTimeout(cache.put(url, r.clone()), 3000, 'cache-timeout'); } catch (e) { } }
       }
       if (!r.ok) throw new Error('HTTP ' + r.status);
-      const d = await r.json();
-      _textData[name] = d;
-      return d;
+      return withTimeout(r.json(), 10000, 'parse-timeout');
+    }
+    function fetchTextFile(name) {
+      if (_textData[name]) return Promise.resolve(_textData[name]);
+      if (_textInFlight[name]) return _textInFlight[name];
+      const p = (async () => {
+        try { return await fetchTextFileOnce(name); }
+        catch (e) { return fetchTextFileOnce(name); } // one retry, then surface the error
+      })().then(d => { _textData[name] = d; return d; })
+        .finally(() => { delete _textInFlight[name]; });
+      _textInFlight[name] = p;
+      return p;
     }
     // Single parasha: one file. Combined: compose from the two single files.
     async function parashaDatas(i) {
@@ -3892,9 +3914,28 @@
     // ── PRINT / PDF ──
     let _printBuilt = false, _printTitle = '';
     async function printParasha(push = true) {
-      const i = rI;
+      const i = (rI >= 0 ? rI : hI);
+      rI = i;
+      // Open the print screen right away (also on refresh at #print):
+      // never sit on the reading spinner while texts load.
+      _printTitle = 'פרשת ' + P[i].n + ' - שנים מקרא';
+      const ttlEl = document.getElementById('printScreenTtl');
+      if (ttlEl) ttlEl.textContent = _printTitle;
+      if (!_printBuilt) {
+        const sheetEl = document.getElementById('printSheet');
+        if (sheetEl) sheetEl.innerHTML = '<div class="loading"><div class="spin"></div><span>טוען פרשת ' + P[i].n + '...</span></div>';
+      }
+      showPage('print', push);
       if (!cache[i] || !cache[i].mk) { try { await loadP(i, 0); } catch (e) { } }
-      if (!cache[i] || !cache[i].mk) return;
+      if (!cache[i] || !cache[i].mk) {
+        const sheetEl = document.getElementById('printSheet');
+        if (sheetEl) sheetEl.innerHTML =
+          '<div class="errb">לא הצלחנו לטעון את פרשת ' + P[i].n + ' להדפסה. בדקו את החיבור לאינטרנט ונסו שוב.' +
+          '<div style="margin-top:1rem;display:flex;gap:.6rem;justify-content:center;flex-wrap:wrap">' +
+          '<button type="button" class="pb pb-p" onclick="printParasha(false)">נסה שוב</button>' +
+          '<button type="button" class="pb" onclick="closePrint()">חזרה</button></div></div>';
+        return;
+      }
       if (!cache[i].groups) cache[i].groups = buildGrps(i);
       const { mk, tg, groups } = cache[i];
       const disp = t => { const [clean, brk] = splitBreak(t || ''); return [cfg.taamim ? clean : removeTaamim(clean), brk]; };
@@ -3939,7 +3980,7 @@
       document.getElementById('printArea').innerHTML = html;
       _printBuilt = true;
       applyPrintCfg();
-      showPage('print', push);
+      showPage('print', false); // already shown above; don't push history twice
     }
     function closePrint() { if (history.state && history.state.page === 'print') history.back(); else showPage(null, false); }
     const PRINT_FONTS = { taameyfrank: "'TaameyFrankCLM'", ezra: "'Ezra SIL'", taameydavid: "'TaameyDavidCLM'", keter: "'KeterYG'", frankruhl: "'Frank Ruhl Libre'", noto: "'Noto Serif Hebrew'", frankreal: "'FBFrankReal'", ashkenazi: "'FBAshkenazi'", hadasa: "'FBHadasaNew'" };
@@ -4509,7 +4550,16 @@
     function closeRead() { goHome(); }
 
     // ── FETCH & LOAD ──
-    async function loadP(i, jgi) {
+    const _loadInFlight = {};
+    function loadP(i, jgi) {
+      // Reading + print refresh both ask for the same parasha at once;
+      // share one load instead of racing two renders.
+      if (_loadInFlight[i]) return _loadInFlight[i];
+      const p = loadPInner(i, jgi).finally(() => { delete _loadInFlight[i]; });
+      _loadInFlight[i] = p;
+      return p;
+    }
+    async function loadPInner(i, jgi) {
       document.getElementById('rContent').innerHTML = '<div class="loading"><div class="spin"></div><span>טוען פרשת ' + P[i].n + '...</span></div>';
       try {
         if (!cache[i] || !cache[i].mk) {
@@ -4527,7 +4577,11 @@
         updHome(); buildGrid(bFlt);
         renderRead(i, jgi);
       } catch (e) {
-        document.getElementById('rContent').innerHTML = '<div class="errb">שגיאה: ' + e.message + '</div>';
+        document.getElementById('rContent').innerHTML =
+          '<div class="errb">לא הצלחנו לטעון את פרשת ' + P[i].n + '. בדקו את החיבור לאינטרנט ונסו שוב.' +
+          '<div style="margin-top:1rem;display:flex;gap:.6rem;justify-content:center;flex-wrap:wrap">' +
+          '<button type="button" class="pb pb-p" onclick="loadP(' + i + ',' + (jgi || 0) + ')">נסה שוב</button>' +
+          '<button type="button" class="pb" onclick="goHome()">חזרה לדף הבית</button></div></div>';
       }
     }
 
@@ -5314,9 +5368,9 @@
     let _pageOpen = null;
     function showPage(name, push) {
       _pageOpen = name;
-      document.getElementById('pnl').classList.toggle('on', name === 'settings');
-      document.getElementById('pnlInfo').classList.toggle('on', name === 'info');
-      document.getElementById('pnlPrint').classList.toggle('on', name === 'print');
+      document.getElementById('pnl')?.classList.toggle('on', name === 'settings');
+      document.getElementById('pnlInfo')?.classList.toggle('on', name === 'info');
+      document.getElementById('pnlPrint')?.classList.toggle('on', name === 'print');
       document.body.style.overflow = name ? 'hidden' : '';
       const el = name === 'settings' ? document.getElementById('pnl') : name === 'info' ? document.getElementById('pnlInfo') : name === 'print' ? document.getElementById('pnlPrint') : null;
       if (el) el.scrollTop = 0;
@@ -6092,8 +6146,16 @@
       if (localStorage.getItem('sm8_sync_signed')) loadFirebase().catch(() => { });
     }
 
-    init();
-    initSync();
+    // The print panel markup sits after this script, so wait for the full
+    // DOM before init routes a refresh (e.g. /parasha/x#print) into it.
+    function bootApp() {
+      try { init(); } catch (e) {
+        try { goHome({ push: false }); } catch (e2) { }
+      }
+      try { initSync(); } catch (e) { }
+    }
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', bootApp, { once: true });
+    else bootApp();
   </script>
     <div class="pnl" id="pnlPrint" role="dialog" aria-label="הדפסה">
     <div class="page-hdr"><button type="button" class="page-back" onclick="closePrint()" aria-label="חזרה">→</button><div class="page-ttl" id="printScreenTtl">הדפסה</div></div>
