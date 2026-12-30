@@ -1,10 +1,15 @@
 {
   "hosting": {
-    "public": "N",
+    "public": ".",
     "ignore": [
       "firebase.json",
       "**/.*",
-      "**/node_modules/**"
+      "**/node_modules/**",
+      "worker/**",
+      "README.md",
+      ".github/**",
+      "N/**",
+      "icons-to-upload/**"
     ],
     "redirects": [
       {
