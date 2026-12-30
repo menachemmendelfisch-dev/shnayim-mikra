@@ -2193,10 +2193,10 @@
     .pnl{position:fixed;inset:0;left:0;transform:none;width:100%;max-width:none;height:100dvh;max-height:none;border:none;border-radius:0;padding:0 1.1rem 3.5rem;overflow-y:auto;background:var(--bg);z-index:501}
     body.lgt .pnl{background:var(--bg)}
     .pnl>*{max-width:640px;margin-inline:auto}
-    .page-hdr{position:sticky;top:0;z-index:6;display:flex;align-items:center;gap:.75rem;padding:.95rem 0 .85rem;background:var(--bg);border-bottom:1px solid rgba(212,175,55,.25);margin-bottom:1.1rem}
+    .page-hdr{position:sticky;top:0;z-index:6;display:flex;flex-wrap:wrap;align-items:center;gap:.55rem .75rem;padding:.95rem 0 .85rem;background:var(--bg);border-bottom:1px solid rgba(212,175,55,.25);margin-bottom:1.1rem}
     .page-back{flex:none;width:42px;height:42px;border-radius:50%;border:1px solid rgba(212,175,55,.45);background:rgba(212,175,55,.1);color:var(--ac);font-size:1.25rem;font-weight:900;cursor:pointer;display:flex;align-items:center;justify-content:center;font-family:inherit;line-height:1}
     .page-back:active{opacity:.7}
-    .page-ttl{font-size:1.25rem;font-weight:900;color:var(--t)}
+    .page-ttl{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:1.25rem;font-weight:900;color:var(--t)}
     .off-row{display:flex;align-items:center;justify-content:space-between;gap:.8rem;padding:.65rem 0;border-bottom:1px solid rgba(212,175,55,.14)}
     .off-row:last-child{border-bottom:none}
     .off-btn{margin:0!important;padding:.45rem 1rem!important;font-size:.78rem!important;width:auto!important;flex:none}
@@ -2427,9 +2427,9 @@
     @media(max-width:400px){.hero{padding:1.05rem .8rem 1rem}.hero-stats{gap:.22rem .42rem}.hstat-val{font-size:.84rem}.hstat-lbl{font-size:.68rem}}
 
     /* ─── SIDE PANEL (wide screens): settings/info beside reading ─── */
-    .print-expand{display:none;align-items:center;gap:.3rem;border:1px solid rgba(212,175,55,.45);background:transparent;color:var(--t);border-radius:999px;padding:.32rem .65rem;font-family:inherit;font-weight:800;font-size:.78rem;cursor:pointer;white-space:nowrap}
-    .side-tabs{display:none;margin-inline-start:auto;gap:.3rem;flex-wrap:wrap;justify-content:flex-end}
-    .side-tabs button{border:1px solid rgba(212,175,55,.45);background:transparent;color:var(--t);border-radius:999px;padding:.32rem .65rem;font-family:inherit;font-weight:800;font-size:.78rem;cursor:pointer;white-space:nowrap}
+    .print-expand{display:none;flex:none;align-items:center;justify-content:center;width:42px;height:42px;border-radius:50%;border:1px solid rgba(212,175,55,.45);background:rgba(212,175,55,.1);color:var(--ac);font-family:inherit;font-weight:900;font-size:1.05rem;cursor:pointer;line-height:1}
+    .side-tabs{display:flex;flex-basis:100%;order:3;gap:.35rem}
+    .side-tabs button{flex:1;min-width:0;border:1px solid rgba(212,175,55,.45);background:transparent;color:var(--t);border-radius:999px;padding:.45rem .2rem;font-family:inherit;font-weight:800;font-size:.85rem;cursor:pointer;white-space:nowrap;text-align:center}
     .side-tabs button:hover{background:rgba(212,175,55,.16)}
     .side-tabs button.on{background:rgba(212,175,55,.9);color:#161314}
     /* home banner/tabs aligned to the home card column, not full width */
@@ -5661,7 +5661,7 @@
     }
     window.addEventListener('resize', () => { if (_pageOpen) showPage(_pageOpen, false); });
     window._printFull = false;
-    function togglePrintFull() { window._printFull = !window._printFull; document.body.classList.toggle('print-full', window._printFull); const b=document.getElementById('printExpandBtn'); if(b) b.textContent = window._printFull ? '⤡ חלונית צד' : '⤢ חלון גדול'; showPage('print', false); }
+    function togglePrintFull() { window._printFull = !window._printFull; document.body.classList.toggle('print-full', window._printFull); const b=document.getElementById('printExpandBtn'); if(b){b.textContent = window._printFull ? '⤡' : '⤢'; const t=window._printFull?'חלונית צד':'חלון גדול'; b.title=t; b.setAttribute('aria-label',t);} showPage('print', false); }
     function openSet(push = true) { initSetSecs(); renderInstallUI(); showPage('settings', push); syncUI(); renderStats(); syncReminderUI(); renderSyncArea(); renderDevices(); refreshOfflineInfo(); if (localStorage.getItem('sm8_sync_signed')) loadFirebase().catch(()=>{}); }
     function closeSet() { if (history.state && history.state.page === 'settings' && !history.state.directPage) history.back(); else { showPage(null, false); try { history.replaceState(history.state && history.state.parasha != null ? { parasha: history.state.parasha } : {}, '', location.pathname); } catch (e) { } } }
     // ── SETTINGS ACCORDION ──
@@ -6452,7 +6452,7 @@
     else bootApp();
   </script>
     <div class="pnl" id="pnlPrint" role="dialog" aria-label="הדפסה">
-    <div class="page-hdr"><button type="button" class="page-back" onclick="closePrint()" aria-label="סגירה" title="סגירה">✕</button><div class="page-ttl" id="printScreenTtl">הדפסה</div><button type="button" class="print-expand" id="printExpandBtn" onclick="togglePrintFull()">⤢ חלון גדול</button><div class="side-tabs"><button type="button" onclick="openSet()">הגדרות</button><button type="button" onclick="openInfo()">מידע</button><button type="button" class="on">הדפסה</button><button type="button" onclick="shareHeader()">שיתוף</button></div></div>
+    <div class="page-hdr"><button type="button" class="page-back" onclick="closePrint()" aria-label="סגירה" title="סגירה">✕</button><div class="page-ttl" id="printScreenTtl">הדפסה</div><button type="button" class="print-expand" id="printExpandBtn" onclick="togglePrintFull()" aria-label="חלון גדול" title="חלון גדול">⤢</button><div class="side-tabs"><button type="button" onclick="openSet()">הגדרות</button><button type="button" onclick="openInfo()">מידע</button><button type="button" class="on">הדפסה</button><button type="button" onclick="shareHeader()">שיתוף</button></div></div>
     <div class="print-toolbar">
       <div class="print-chooser">
         <span id="printParashaLbl" style="font-weight:800;color:var(--gd)">איזו פרשה להדפיס?</span>
