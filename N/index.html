@@ -15,6 +15,7 @@
   <meta name="theme-color" content="#070707">
   <!-- PWA Manifest -->
   <link rel="manifest" href="/manifest.json">
+  <link rel="icon" type="image/svg+xml" href="/icon.svg">
   <script>
     // Capture the PWA install prompt as early as possible; the install
     // buttons in Info / Settings use it when the user taps them.
@@ -2426,6 +2427,7 @@
     @media(max-width:400px){.hero{padding:1.05rem .8rem 1rem}.hero-stats{gap:.22rem .42rem}.hstat-val{font-size:.84rem}.hstat-lbl{font-size:.68rem}}
 
     /* ─── SIDE PANEL (wide screens): settings/info beside reading ─── */
+    .print-expand{display:none;align-items:center;gap:.3rem;border:1px solid rgba(212,175,55,.45);background:transparent;color:var(--t);border-radius:999px;padding:.32rem .65rem;font-family:inherit;font-weight:800;font-size:.78rem;cursor:pointer;white-space:nowrap}
     .side-tabs{display:none;margin-inline-start:auto;gap:.3rem;flex-wrap:wrap;justify-content:flex-end}
     .side-tabs button{border:1px solid rgba(212,175,55,.45);background:transparent;color:var(--t);border-radius:999px;padding:.32rem .65rem;font-family:inherit;font-weight:800;font-size:.78rem;cursor:pointer;white-space:nowrap}
     .side-tabs button:hover{background:rgba(212,175,55,.16)}
@@ -2455,6 +2457,13 @@
       body.side-open .rmain,body.side-open .hcon{max-width:min(720px,100%)}
       #pnl,#pnlInfo{width:var(--side-w);right:auto;left:0;border-inline-start:1px solid rgba(212,175,55,.35);box-shadow:18px 0 40px rgba(0,0,0,.35)}
       #pnl>*,#pnlInfo>*{max-width:none}
+      /* print in side panel (wide screens), expandable to full window */
+      body.side-open.print-side{padding-left:min(560px,48vw)}
+      body.side-open.print-side.inRead .hdr,body.side-open.print-side .spb{left:min(560px,48vw)}
+      body:not(.print-full) #pnlPrint{width:min(560px,48vw);right:auto;left:0;border-inline-start:1px solid rgba(212,175,55,.35);box-shadow:18px 0 40px rgba(0,0,0,.35)}
+      body:not(.print-full) #pnlPrint>*{max-width:none}
+      body:not(.print-full) #pnlPrint .print-sheet{padding:1rem .8rem}
+      .print-expand{display:inline-flex}
       .side-tabs{display:flex}
     }
 
@@ -5641,15 +5650,18 @@
       document.getElementById('pnl')?.classList.toggle('on', name === 'settings');
       document.getElementById('pnlInfo')?.classList.toggle('on', name === 'info');
       document.getElementById('pnlPrint')?.classList.toggle('on', name === 'print');
-      const _side = (name === 'settings' || name === 'info') && window.matchMedia('(min-width:1024px)').matches;
+      const _side = (name === 'settings' || name === 'info' || (name === 'print' && !window._printFull)) && window.matchMedia('(min-width:1024px)').matches;
       document.body.classList.toggle('side-open', _side);
+      document.body.classList.toggle('print-side', _side && name === 'print');
       document.body.style.overflow = name && !_side ? 'hidden' : '';
       const el = name === 'settings' ? document.getElementById('pnl') : name === 'info' ? document.getElementById('pnlInfo') : name === 'print' ? document.getElementById('pnlPrint') : null;
       if (el) el.scrollTop = 0;
       updShareBtn();
       if (push) { try { history.pushState({ page: name }, '', location.pathname + location.search + '#' + name); } catch (e) { } }
     }
-    window.addEventListener('resize', () => { if (_pageOpen === 'settings' || _pageOpen === 'info') { const _side = window.matchMedia('(min-width:1024px)').matches; document.body.classList.toggle('side-open', _side); document.body.style.overflow = _side ? '' : 'hidden'; } });
+    window.addEventListener('resize', () => { if (_pageOpen) showPage(_pageOpen, false); });
+    window._printFull = false;
+    function togglePrintFull() { window._printFull = !window._printFull; document.body.classList.toggle('print-full', window._printFull); const b=document.getElementById('printExpandBtn'); if(b) b.textContent = window._printFull ? '⤡ חלונית צד' : '⤢ חלון גדול'; showPage('print', false); }
     function openSet(push = true) { initSetSecs(); renderInstallUI(); showPage('settings', push); syncUI(); renderStats(); syncReminderUI(); renderSyncArea(); renderDevices(); refreshOfflineInfo(); if (localStorage.getItem('sm8_sync_signed')) loadFirebase().catch(()=>{}); }
     function closeSet() { if (history.state && history.state.page === 'settings' && !history.state.directPage) history.back(); else { showPage(null, false); try { history.replaceState(history.state && history.state.parasha != null ? { parasha: history.state.parasha } : {}, '', location.pathname); } catch (e) { } } }
     // ── SETTINGS ACCORDION ──
@@ -6440,7 +6452,7 @@
     else bootApp();
   </script>
     <div class="pnl" id="pnlPrint" role="dialog" aria-label="הדפסה">
-    <div class="page-hdr"><button type="button" class="page-back" onclick="closePrint()" aria-label="סגירה" title="סגירה">✕</button><div class="page-ttl" id="printScreenTtl">הדפסה</div><div class="side-tabs"><button type="button" onclick="openSet()">הגדרות</button><button type="button" onclick="openInfo()">מידע</button><button type="button" class="on">הדפסה</button><button type="button" onclick="shareHeader()">שיתוף</button></div></div>
+    <div class="page-hdr"><button type="button" class="page-back" onclick="closePrint()" aria-label="סגירה" title="סגירה">✕</button><div class="page-ttl" id="printScreenTtl">הדפסה</div><button type="button" class="print-expand" id="printExpandBtn" onclick="togglePrintFull()">⤢ חלון גדול</button><div class="side-tabs"><button type="button" onclick="openSet()">הגדרות</button><button type="button" onclick="openInfo()">מידע</button><button type="button" class="on">הדפסה</button><button type="button" onclick="shareHeader()">שיתוף</button></div></div>
     <div class="print-toolbar">
       <div class="print-chooser">
         <span id="printParashaLbl" style="font-weight:800;color:var(--gd)">איזו פרשה להדפיס?</span>
