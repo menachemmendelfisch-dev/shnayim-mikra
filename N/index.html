@@ -41,7 +41,7 @@
   <link rel="stylesheet" href="/fonts.css?v=6">
   <!-- Service Worker for PWA -->
   <script>
-    window.SITE_VERSION = 107; // keep in sync with CACHE_NAME in sw.js AND N/version.json (bump all three every deploy)
+    window.SITE_VERSION = 108; // keep in sync with CACHE_NAME in sw.js AND N/version.json (bump all three every deploy)
     // Reliable update detection: poll /version.json (no-store) while the
     // site is open. SW update events alone proved unreliable on some
     // devices, so the server version file is the source of truth.
@@ -4255,7 +4255,7 @@
         (P[i].comb ? ' <span class="dd-badge soft">מחוברות</span>' : '') +
         (i === wI ? ' <span class="dd-badge">פרשת השבוע</span>' : '');
     }
-    const PRINT_FONT_OPTS = [['', 'לפי הגדרות האתר'], ['ezra', 'עזרא'], ['taameydavid', 'טעמי דוד'], ['frankruhl', 'Frank Ruhl'], ['noto', 'Noto Serif'], ['frankreal', 'Frank Real'], ['ashkenazi', 'אשכנזי'], ['hadasa', 'הדסה']];
+    const PRINT_FONT_OPTS = [['noto', 'Noto Serif'], ['ezra', 'עזרא'], ['taameydavid', 'טעמי דוד']]; // print: taamim-supporting fonts only
     function buildPrintFontDD() {
       const menu = document.getElementById('printFontMenu');
       if (!menu || menu.children.length) return;
@@ -4382,14 +4382,14 @@
       try { history.replaceState(reading ? { parasha: rI } : {}, '', reading ? parashaPath(rI) : '/'); } catch (e) { }
     }
     function closePrint() { closePanelOnly(); }
-    const PRINT_FONTS = { ezra: "'Ezra SIL'", taameydavid: "'TaameyDavidCLM'", frankruhl: "'Frank Ruhl Libre'", noto: "'Noto Serif Hebrew'", frankreal: "'FBFrankReal'", ashkenazi: "'FBAshkenazi'", hadasa: "'FBHadasaNew'" };
+    const PRINT_FONTS = { ezra: "'Ezra SIL'", taameydavid: "'TaameyDavidCLM'", noto: "'Noto Serif Hebrew'" };
     let _pcfg = null;
     function printCfg() {
       if (_pcfg) return _pcfg;
       let saved = {};
       try { saved = JSON.parse(localStorage.getItem('sm8_print_cfg') || '{}'); } catch (e) { }
-      _pcfg = Object.assign({ cols: localStorage.getItem('sm8_print_cols') === '2' ? 2 : 1, size: null, font: '', bold: null, rule: true, gap: 8, lh: 1.9 }, saved);
-      if (_pcfg.font === 'keter' || _pcfg.font === 'taameyfrank') _pcfg.font = 'noto';
+      _pcfg = Object.assign({ cols: localStorage.getItem('sm8_print_cols') === '2' ? 2 : 1, size: null, font: 'noto', bold: null, rule: true, gap: 8, lh: 1.9 }, saved);
+      if (!PRINT_FONTS[_pcfg.font]) _pcfg.font = 'noto'; // migrate non-taamim/removed print fonts
       if (_pcfg.bold === null) _pcfg.bold = !!cfg.bold;
       return _pcfg;
     }
@@ -4414,7 +4414,7 @@
       const sv = document.getElementById('psSizeVal'); if (sv) sv.textContent = effPrintSize() + 'pt';
       const gv = document.getElementById('psGapVal'); if (gv) gv.textContent = c.gap + ' מ״מ';
       const lv = document.getElementById('psLhVal'); if (lv) lv.textContent = c.lh.toFixed(1);
-      syncPrintFontDD(c.font || '');
+      syncPrintFontDD(c.font || 'noto');
     }
     function setPrintCfg(key, val) {
       const c = printCfg(); c[key] = val;
@@ -6906,7 +6906,7 @@
           <button type="button" onclick="stepPrintCfg('size',1)" aria-label="הגדלת פונט">+</button></span></div>
         <div class="ps-row"><span class="ps-lbl">סוג פונט</span><span class="ps-opts">
           <div class="dd dd-font" id="printFontDD">
-            <button type="button" class="dd-btn" aria-haspopup="listbox" aria-expanded="false" aria-label="סוג פונט להדפסה" onclick="ddToggle('printFontDD')" onkeydown="ddKey(event,'printFontDD')"><span class="dd-val" id="printFontVal">לפי הגדרות האתר</span><span class="dd-chev" aria-hidden="true">▾</span></button>
+            <button type="button" class="dd-btn" aria-haspopup="listbox" aria-expanded="false" aria-label="סוג פונט להדפסה" onclick="ddToggle('printFontDD')" onkeydown="ddKey(event,'printFontDD')"><span class="dd-val" id="printFontVal">Noto Serif</span><span class="dd-chev" aria-hidden="true">▾</span></button>
             <div class="dd-menu" id="printFontMenu" role="listbox" aria-label="בחירת פונט להדפסה" hidden onkeydown="ddKey(event,'printFontDD')"></div>
           </div></span></div>
         <div class="ps-row"><span class="ps-lbl">טקסט מודגש</span><span class="ps-opts">

@@ -1,6 +1,6 @@
 // Service Worker for Shnayim Mikra PWA
-const CACHE_NAME = 'shnayim-mikra-cache-v107';
-const SW_VERSION = 107; // keep in sync with SITE_VERSION in index.html AND N/version.json
+const CACHE_NAME = 'shnayim-mikra-cache-v108';
+const SW_VERSION = 108; // keep in sync with SITE_VERSION in index.html AND N/version.json
 const TEXTS_CACHE = 'sm-texts-v1';
 const CORE_ASSETS = [
   '/',
