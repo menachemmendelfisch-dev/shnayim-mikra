@@ -41,7 +41,7 @@
   <link rel="stylesheet" href="/fonts.css?v=6">
   <!-- Service Worker for PWA -->
   <script>
-    window.SITE_VERSION = 116; // keep in sync with CACHE_NAME in sw.js AND version.json (bump all three every deploy)
+    window.SITE_VERSION = 117; // keep in sync with CACHE_NAME in sw.js AND version.json (bump all three every deploy)
     // Reliable update detection: poll /version.json (no-store) while the
     // site is open. SW update events alone proved unreliable on some
     // devices, so the server version file is the source of truth.
@@ -2643,23 +2643,6 @@
     /* no blue tap/selection flash on touch */
     *{-webkit-tap-highlight-color:transparent!important}
 
-    /* ── palettes (theme picker) — muted, accent-led like hayom.app ── */
-    body[data-palette="blue"]{--bg:#0a101d;--bg2:#0e1626;--s:#111b2e;--s2:#16233a;--s3:#1d2d49;--bd:#24365a;--bd2:#33507e;--t:#e8eef7;--t2:#b8c7dd;--mu:#8499b8;--ac:#6ea8e8;--ac-rgb:110,168,232;--ac2:#4f8fd6;--acd:rgba(110,168,232,.18);--gn:#33507e;--gnd:#132540;--gnb:#24365a;--gd:#8fbcf2}
-    body.lgt[data-palette="blue"]{--bg:#f4f7fb;--bg2:#e8eff7;--s:#fff;--s2:#eef3f9;--s3:#e1eaf4;--bd:#d3deeb;--bd2:#b4c6dc;--t:#17263c;--t2:#3d5474;--mu:#7186a3;--ac:#2f6fb4;--ac-rgb:47,111,180;--ac2:#255d96;--acd:#e0ebf7;--gnd:#e4eef8;--gnb:#2f6fb4;--gd:#2f6fb4}
-    body[data-palette="green"]{--bg:#0a130e;--bg2:#0e1a13;--s:#122019;--s2:#182a20;--s3:#203729;--bd:#274435;--bd2:#38604c;--t:#e6f2ea;--t2:#b9d4c2;--mu:#86a892;--ac:#6fbf8f;--ac-rgb:111,191,143;--ac2:#4da36e;--acd:rgba(111,191,143,.18);--gn:#38604c;--gnd:#152a1e;--gnb:#274435;--gd:#8fd3a9}
-    body.lgt[data-palette="green"]{--bg:#f4f8f5;--bg2:#e7f0ea;--s:#fff;--s2:#eef4f0;--s3:#e0ece3;--bd:#d2e0d6;--bd2:#aec7b6;--t:#173125;--t2:#3d5c4a;--mu:#718c7c;--ac:#2e7d52;--ac-rgb:46,125,82;--ac2:#256845;--acd:#e0efe5;--gnd:#e4f0e8;--gnb:#2e7d52;--gd:#2e7d52}
-    body[data-palette="sefer"]{--bg:#14100a;--bg2:#1a140c;--s:#201910;--s2:#292013;--s3:#352918;--bd:#4a3a20;--bd2:#6b552e;--t:#f0e4c8;--t2:#d3bf96;--mu:#a68f63;--ac:#c8a45c;--ac-rgb:200,164,92;--ac2:#a98742;--acd:rgba(200,164,92,.2);--gn:#6b552e;--gnd:#2a2012;--gnb:#4a3a20;--gd:#dcbc7d}
-    body.lgt[data-palette="sefer"]{--bg:#f7f1e2;--bg2:#efe5cf;--s:#fffdf6;--s2:#f5edd9;--s3:#eadfc2;--bd:#ddd0ae;--bd2:#c3ad7c;--t:#332a18;--t2:#5d4f30;--mu:#8d7c55;--ac:#96742e;--ac-rgb:150,116,46;--ac2:#7d5f24;--acd:#f0e4c4;--gnd:#f0e6ca;--gnb:#96742e;--gd:#96742e}
-    .pal-grid{display:grid;grid-template-columns:1fr 1fr;gap:.55rem}
-    .pal-card{border:1.5px solid var(--bd);border-radius:16px;background:var(--s);color:var(--t);padding:.65rem;cursor:pointer;font-family:inherit;font-size:.85rem;font-weight:800;display:flex;flex-direction:column;align-items:stretch;gap:.55rem;text-align:right;transition:border-color .18s,box-shadow .18s,transform .18s}
-    .pal-card:hover{transform:translateY(-1px)}
-    .pal-card.on{border-color:var(--ac);box-shadow:0 0 0 2px var(--acd)}
-    .pal-card .pal-check{opacity:0;color:var(--ac);font-weight:900}
-    .pal-card.on .pal-check{opacity:1}
-    .pal-name{display:flex;align-items:center;justify-content:space-between;gap:.4rem}
-    .pal-sw{height:52px;border-radius:11px;border:1px solid rgba(0,0,0,.14);position:relative;overflow:hidden}
-    .pal-sw::before{content:'';position:absolute;top:9px;inset-inline:10px;height:8px;border-radius:99px;background:currentColor;opacity:.85}
-    .pal-sw::after{content:'';position:absolute;top:24px;inset-inline:10px;height:18px;border-radius:6px;background:rgba(255,255,255,.75);box-shadow:inset 0 0 0 1px rgba(0,0,0,.06)}
     /* yearly calendar */
     .yc-head{display:flex;align-items:center;justify-content:space-between;gap:.6rem;margin:.4rem 0 .8rem}
     .yc-title{font-family:'Rubik',serif;font-size:1.15rem;font-weight:800;color:var(--t);text-align:center;flex:1}
@@ -2920,7 +2903,7 @@
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12l7 7 7-7"/></svg>
       <span>הפסוק הבא</span>
     </button>
-    <button type="button" class="float-auto" id="floatAuto" onclick="toggleAutoScroll()" title="גלילה אוטומטית" aria-label="גלילה אוטומטית" aria-pressed="false"><span id="floatAutoIco">▶</span><span>גלילה</span></button>
+    <button type="button" class="float-auto" id="floatAuto" onclick="toggleAutoScroll()" title="גלילה אוטומטית" aria-label="גלילה אוטומטית" aria-pressed="false"><span id="floatAutoIco">▶</span><span id="floatAutoLbl">גלילה</span></button>
   </div>
 
   <!-- settings panel -->
@@ -3005,15 +2988,6 @@
       <div class="tg">
         <button class="to on" id="tDK" onclick="setThm('dark')">כהה</button>
         <button class="to" id="tDL" onclick="setThm('light')">בהיר</button>
-      </div>
-    </div>
-    <div class="sr" style="display:block">
-      <div class="sl" style="margin-bottom:.5rem">ערכת נושא</div>
-      <div class="pal-grid">
-        <button class="pal-card" id="palGold" onclick="setPalette('gold')"><span class="pal-sw" style="background:#f7efdb;color:#c9a227"></span><span class="pal-name">זהב וקרם<span class="pal-check">✓</span></span></button>
-        <button class="pal-card" id="palBlue" onclick="setPalette('blue')"><span class="pal-sw" style="background:#eef3f9;color:#2f6fb4"></span><span class="pal-name">כחול־לבן<span class="pal-check">✓</span></span></button>
-        <button class="pal-card" id="palGreen" onclick="setPalette('green')"><span class="pal-sw" style="background:#eef4f0;color:#2e7d52"></span><span class="pal-name">ירוק<span class="pal-check">✓</span></span></button>
-        <button class="pal-card" id="palSefer" onclick="setPalette('sefer')"><span class="pal-sw" style="background:#f5edd9;color:#96742e"></span><span class="pal-name">ספר תורה<span class="pal-check">✓</span></span></button>
       </div>
     </div>
     <div class="sr">
@@ -3638,7 +3612,7 @@
     const sameDay = (a, b) => startOfDay(a).getTime() === startOfDay(b).getTime();
     let viewDate = startOfDay(new Date()); // date whose week is shown on home
     let calMode = 'he', calCursor = new Date(viewDate);
-    let cfg = { thm: 'dark', fnt: 'md', fntSize: 20, readFnt: 'noto', align: 'justify', hd: false, cont: false, bold: false, taamim: true, nusach: 'chabad', palette: 'gold', autoSpeed: 3 };
+    let cfg = { thm: 'dark', fnt: 'md', fntSize: 20, readFnt: 'noto', align: 'justify', hd: false, cont: false, bold: false, taamim: true, nusach: 'chabad', autoSpeed: 3 };
     let cache = {}, done = {}, colld = {}, bFlt = null;
 
     // Keys: done[parshaIdx] = Set of "vi_1","vi_2","vi_3"
@@ -3904,42 +3878,58 @@
     }
 
     // ── AUTO-SCROLL ──
-    let _autoOn = false, _autoRaf = 0, _autoLast = 0, _autoAcc = 0;
+    // The parasha scrolls down by itself at the chosen speed; tap the
+    // floating button to start/stop. Scroll via window.scrollBy: with
+    // overflow-x:hidden on html+body, document.scrollingElement.scrollTop
+    // does not move the page on mobile Chrome (body is the scroller),
+    // which is why the previous version appeared to do nothing.
+    let _autoOn = false, _autoRaf = 0, _autoLast = 0, _autoAcc = 0, _autoStartedAt = 0;
     function autoScrollBtn() {
       const b = document.getElementById('floatAuto'); if (!b) return;
       b.classList.toggle('on', _autoOn);
       b.setAttribute('aria-pressed', String(_autoOn));
       const ico = document.getElementById('floatAutoIco'); if (ico) ico.textContent = _autoOn ? '❚❚' : '▶';
+      const lbl = document.getElementById('floatAutoLbl'); if (lbl) lbl.textContent = _autoOn ? 'עצירה' : 'גלילה';
     }
     function stopAutoScroll() { _autoOn = false; _autoAcc = 0; if (_autoRaf) cancelAnimationFrame(_autoRaf); _autoRaf = 0; autoScrollBtn(); }
     function toggleAutoScroll() {
       if (_autoOn) { stopAutoScroll(); return; }
       if (!inReading()) return;
-      _autoOn = true; _autoAcc = 0; _autoLast = performance.now(); autoScrollBtn();
+      _autoOn = true; _autoAcc = 0; _autoLast = performance.now(); _autoStartedAt = _autoLast; autoScrollBtn();
       const step = (now) => {
         if (!_autoOn) return;
         if (!inReading()) { stopAutoScroll(); return; }
         const dt = Math.min(100, now - _autoLast); _autoLast = now;
-        const pxPerSec = 18 * Math.pow(1.42, (cfg.autoSpeed || 3) - 1); // ~18..~430 px/s
-        // Accumulate fractional pixels: per-frame movement is <1px at low
-        // speeds and scrollBy would round it to 0, so it never moved.
+        const pxPerSec = 24 * Math.pow(1.45, (cfg.autoSpeed || 3) - 1); // ~24..~680 px/s, speed 3 ≈ 50px/s
+        // Accumulate fractional pixels so low speeds still move visibly.
         _autoAcc += pxPerSec * dt / 1000;
         const whole = Math.floor(_autoAcc);
         if (whole >= 1) {
           _autoAcc -= whole;
-          const el = document.scrollingElement || document.documentElement;
-          const before = el.scrollTop;
-          el.scrollTop = before + whole;
-          if (el.scrollTop === before && before > 0) { stopAutoScroll(); return; }
+          const before = window.scrollY;
+          window.scrollBy(0, whole);
+          // Reached the end of the parasha: stop.
+          if (window.scrollY === before && before > 0) { stopAutoScroll(); return; }
         }
         _autoRaf = requestAnimationFrame(step);
       };
       _autoRaf = requestAnimationFrame(step);
     }
-    // Pause on touch / wheel / marking a verse
-    document.addEventListener('touchstart', e => { if (_autoOn && !e.target.closest('#floatAuto')) stopAutoScroll(); }, { passive: true });
-    document.addEventListener('wheel', e => { if (_autoOn && !e.target.closest('#floatAuto')) stopAutoScroll(); }, { passive: true });
-    document.addEventListener('click', e => { if (_autoOn && e.target.closest('.vsec,.cseg,.vcard')) stopAutoScroll(); }, true);
+    // Pause on touch / wheel / marking a verse — but ignore the tap that
+    // started it (grace period) and taps on the floating buttons.
+    const _autoPause = e => {
+      if (!_autoOn) return;
+      if (performance.now() - _autoStartedAt < 700) return;
+      if (e.target.closest && e.target.closest('#floatAuto,#floatLast')) return;
+      stopAutoScroll();
+    };
+    document.addEventListener('touchstart', _autoPause, { passive: true });
+    document.addEventListener('wheel', _autoPause, { passive: true });
+    document.addEventListener('click', e => {
+      if (!_autoOn) return;
+      if (performance.now() - _autoStartedAt < 700) return;
+      if (e.target.closest && e.target.closest('.vsec,.cseg,.vcard')) stopAutoScroll();
+    }, true);
 
     // ── INIT ──
     function init() {
@@ -6166,7 +6156,6 @@
     }
     function syncUI() {
       t('tDK', cfg.thm === 'dark'); t('tDL', cfg.thm === 'light');
-      t('palGold', (cfg.palette || 'gold') === 'gold'); t('palBlue', cfg.palette === 'blue'); t('palGreen', cfg.palette === 'green'); t('palSefer', cfg.palette === 'sefer');
       const asp = document.getElementById('autoSpeed'); if (asp) asp.value = cfg.autoSpeed || 3;
       const asv = document.getElementById('autoSpeedVal'); if (asv) asv.textContent = cfg.autoSpeed || 3;
       const fv = document.getElementById('fntSizeVal'); if (fv) fv.textContent = cfg.fntSize || 19;
@@ -6226,8 +6215,7 @@
       document.documentElement.style.setProperty('--readFont', sel[0]);
       document.documentElement.style.setProperty('--readFontFallback', sel.slice(1).join(','));
     }
-    function applyThm() { document.body.classList.toggle('lgt', cfg.thm === 'light'); document.body.dataset.palette = cfg.palette || 'gold'; }
-    function setPalette(p) { cfg.palette = p; applyThm(); sv(); syncUI(); }
+    function applyThm() { document.body.classList.toggle('lgt', cfg.thm === 'light'); delete document.body.dataset.palette; }
     function setAutoSpeed(v) { cfg.autoSpeed = Math.min(10, Math.max(1, Math.round(+v) || 3)); const el = document.getElementById('autoSpeedVal'); if (el) el.textContent = cfg.autoSpeed; sv(); }
     function swInfoTab(idx) {
       const tabs = document.querySelectorAll('.infotab');
