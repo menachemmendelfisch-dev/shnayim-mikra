@@ -2333,10 +2333,10 @@
     .dd{position:relative}
     .print-chooser .dd{flex:1;min-width:190px}
     .dd-font{min-width:190px}
-    .print-toolbar .dd-btn{width:100%;display:flex;align-items:center;gap:.55rem;background:linear-gradient(180deg,var(--s2),var(--s));color:var(--t);border:1.5px solid #c9a227;border-radius:14px;padding:.6rem .9rem;margin:0;font-family:'Heebo',sans-serif;font-size:1rem;font-weight:700;min-height:48px;cursor:pointer;text-align:right;box-shadow:0 2px 10px rgba(0,0,0,.18),inset 0 1px 0 rgba(212,175,55,.25);transition:border-color .15s,box-shadow .15s}
+    .dd-btn{width:100%;display:flex;align-items:center;gap:.55rem;background:linear-gradient(180deg,var(--s2),var(--s));color:var(--t);border:1.5px solid #c9a227;border-radius:14px;padding:.6rem .9rem;margin:0;font-family:'Heebo',sans-serif;font-size:1rem;font-weight:700;min-height:48px;cursor:pointer;text-align:right;box-shadow:0 2px 10px rgba(0,0,0,.18),inset 0 1px 0 rgba(212,175,55,.25);transition:border-color .15s,box-shadow .15s}
     .dd-font .dd-btn{font-size:.92rem;min-height:44px;padding:.45rem .8rem}
-    .print-toolbar .dd-btn:hover{border-color:#e6c65c}
-    .print-toolbar .dd-btn:focus-visible{outline:2px solid #e6c65c;outline-offset:2px}
+    .dd-btn:hover{border-color:#e6c65c}
+    .dd-btn:focus-visible{outline:2px solid #e6c65c;outline-offset:2px}
     .dd.open .dd-btn{border-color:#e6c65c;box-shadow:0 0 0 3px rgba(212,175,55,.22),0 2px 10px rgba(0,0,0,.18)}
     .dd-val{flex:1;display:flex;align-items:center;gap:.45rem;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
     .dd-chev{flex:none;width:1.35rem;height:1.35rem;border-radius:50%;background:rgba(212,175,55,.18);color:var(--gd);display:grid;place-items:center;font-size:.8rem;transition:transform .2s}
@@ -2348,9 +2348,9 @@
     .dd-menu::-webkit-scrollbar{width:6px}
     .dd-menu::-webkit-scrollbar-thumb{background:#c9a227;border-radius:99px}
     .dd-group{position:sticky;top:-.35rem;z-index:1;background:var(--s);color:var(--gd);font-size:.78rem;font-weight:800;letter-spacing:.02em;padding:.55rem .7rem .3rem;border-bottom:1px solid rgba(212,175,55,.25);margin-bottom:.2rem}
-    .print-toolbar .dd-opt{width:100%;display:flex;align-items:center;gap:.5rem;background:transparent;color:var(--t);border:0;border-radius:10px;padding:.55rem .7rem;margin:0;font-family:'Heebo',sans-serif;font-size:.97rem;font-weight:600;min-height:44px;cursor:pointer;text-align:right}
-    .print-toolbar .dd-opt:hover,.print-toolbar .dd-opt:focus-visible{background:rgba(212,175,55,.14);outline:none}
-    .print-toolbar .dd-opt.sel{background:rgba(212,175,55,.2);font-weight:800}
+    .dd-opt{width:100%;display:flex;align-items:center;gap:.5rem;background:transparent;color:var(--t);border:0;border-radius:10px;padding:.55rem .7rem;margin:0;font-family:'Heebo',sans-serif;font-size:.97rem;font-weight:600;min-height:44px;cursor:pointer;text-align:right}
+    .dd-opt:hover,.dd-opt:focus-visible{background:rgba(212,175,55,.14);outline:none}
+    .dd-opt.sel{background:rgba(212,175,55,.2);font-weight:800}
     .dd-check{flex:none;width:1.2rem;text-align:center;color:var(--gd);font-weight:900;visibility:hidden}
     .dd-opt.sel .dd-check{visibility:visible}
     .dd-opt-name{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -2494,9 +2494,8 @@
     .jump-aliyot button:hover{background:rgba(212,175,55,.2)}
     .jump-aliyot button small{display:block;font-size:.66rem;font-weight:600;color:var(--mu);margin-top:.1rem}
     .jump-selects{display:flex;gap:.55rem;align-items:end}
-    .jump-selects label{flex:1;display:flex;flex-direction:column;gap:.3rem;font-size:.75rem;font-weight:800;color:var(--mu)}
-    .jump-selects select{width:100%;min-height:48px;border-radius:13px;border:1px solid rgba(212,175,55,.5);background:var(--s,#1c1a17);color:var(--t);font-family:inherit;font-size:1rem;font-weight:800;padding:.55rem .7rem}
-    body.lgt .jump-selects select{background:#fffdf4}
+    .jump-field{flex:1;display:flex;flex-direction:column;gap:.3rem;font-size:.75rem;font-weight:800;color:var(--mu);min-width:0}
+    .jump-field .dd-menu{max-height:min(42dvh,340px)}
     .jump-go{width:100%;min-height:50px;margin-top:.7rem;border:none;border-radius:14px;background:linear-gradient(135deg,rgba(212,175,55,.95),rgba(212,175,55,.78));color:#161314;font-family:inherit;font-size:1rem;font-weight:900;cursor:pointer}
     .float-last{position:fixed;bottom:calc(1rem + env(safe-area-inset-bottom));right:1rem;z-index:330;display:flex;align-items:center;gap:.45rem;min-height:50px;padding:.65rem 1rem;border-radius:999px;border:1px solid rgba(212,175,55,.65);background:linear-gradient(135deg,rgba(212,175,55,.97),rgba(184,148,38,.95));color:#161314;font-family:inherit;font-size:.92rem;font-weight:900;cursor:pointer;box-shadow:0 14px 34px rgba(0,0,0,.38);opacity:0;pointer-events:none;transform:translateY(14px);transition:opacity .22s,transform .22s}
     .float-last.on{opacity:1;pointer-events:auto;transform:none}
@@ -2735,9 +2734,9 @@
         <div class="spin"></div><span>טוען...</span>
       </div>
     </div>
-    <button type="button" class="float-last" id="floatLast" onclick="goNextUnread()" title="חזרה לפסוק האחרון" aria-label="חזרה לפסוק האחרון">
+    <button type="button" class="float-last" id="floatLast" onclick="goNextUnread()" title="מעבר לפסוק הבא" aria-label="מעבר לפסוק הבא">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12l7 7 7-7"/></svg>
-      <span>לפסוק האחרון</span>
+      <span>הפסוק הבא</span>
     </button>
   </div>
 
@@ -5545,15 +5544,19 @@
       const sec = inRead ? document.querySelector('.vsec:not(.done)') : null;
       if (!sec) { btn.classList.remove('on'); return; }
       const r = sec.getBoundingClientRect();
-      const far = r.bottom < 90 || r.top > window.innerHeight - 40;
-      btn.classList.toggle('on', far);
-      btn.classList.toggle('up', r.bottom < 90);
+      // Visible only if substantially on screen below the sticky bars.
+      const topLim = 130, botLim = window.innerHeight - 16;
+      const visH = Math.min(r.bottom, botLim) - Math.max(r.top, topLim);
+      const visible = r.height > 0 && visH > Math.min(r.height * 0.6, 60);
+      btn.classList.toggle('on', !visible);
+      btn.classList.toggle('up', r.bottom <= topLim);
     }
     window.addEventListener('scroll', () => {
       if (_floatTick) return; _floatTick = true;
       requestAnimationFrame(() => { _floatTick = false; updateFloatLast(); });
-    }, { passive: true });
+    }, { passive: true, capture: true });
     window.addEventListener('resize', updateFloatLast);
+    setInterval(updateFloatLast, 1200);
     // ── JUMP CHOOSER (aliyah / haftarah / chapter+verse) ──
     function openJumpChooser() {
       if (rI < 0 || !cache[rI]?.mk) return;
@@ -5568,17 +5571,25 @@
         return '<button type="button" onclick="jumpToAliya(' + gi + ')">' + lbl + '<small>' + vs.length + ' פסוקים' + (doneG ? ' · הושלמה ✓' : '') + '</small></button>';
       }).join('');
       const chapters = [...new Set(cache[rI].mk.map(m => m.ch).filter(c => c != null))];
-      const chSel = document.getElementById('jumpChapter');
-      chSel.innerHTML = chapters.map(c => '<option value="' + c + '">פרק ' + hebNum(c) + '</option>').join('');
+      if (!chapters.includes(_jumpCh)) _jumpCh = chapters[0];
+      document.getElementById('jumpChapterMenu').innerHTML = chapters.map(c =>
+        '<button type="button" class="dd-opt' + (c === _jumpCh ? ' sel' : '') + '" role="option" aria-selected="' + (c === _jumpCh) + '" onclick="ddCloseAll();setJumpChapter(' + c + ')"><span class="dd-check">✓</span><span class="dd-opt-name">פרק ' + hebNum(c) + '</span></button>').join('');
+      document.getElementById('jumpChapterVal').textContent = 'פרק ' + hebNum(_jumpCh);
       syncJumpVerses();
       document.getElementById('jumpSheet')?.classList.add('on');
     }
-    function closeJumpChooser() { document.getElementById('jumpSheet')?.classList.remove('on'); }
+    let _jumpCh = null, _jumpV = null;
+    function setJumpChapter(c) { _jumpCh = c; _jumpV = null; openJumpChooser(); }
+    function setJumpVerse(v) { _jumpV = v; syncJumpVerses(); }
+    function closeJumpChooser() { ddCloseAll(); document.getElementById('jumpSheet')?.classList.remove('on'); }
     document.addEventListener('keydown', e => { if (e.key === 'Escape') closeJumpChooser(); });
     function syncJumpVerses() {
-      const ch = +document.getElementById('jumpChapter')?.value;
-      const vs = (cache[rI]?.mk || []).filter(m => m.ch === ch);
-      document.getElementById('jumpVerse').innerHTML = vs.map(m => '<option value="' + m.v + '">פסוק ' + hebNum(m.v) + '</option>').join('');
+      const vs = (cache[rI]?.mk || []).filter(m => m.ch === _jumpCh);
+      if (!vs.some(m => m.v === _jumpV)) _jumpV = vs[0]?.v ?? null;
+      const menu = document.getElementById('jumpVerseMenu'); if (!menu) return;
+      menu.innerHTML = vs.map(m =>
+        '<button type="button" class="dd-opt' + (m.v === _jumpV ? ' sel' : '') + '" role="option" aria-selected="' + (m.v === _jumpV) + '" onclick="ddCloseAll();setJumpVerse(' + m.v + ')"><span class="dd-check">✓</span><span class="dd-opt-name">פסוק ' + hebNum(m.v) + '</span></button>').join('');
+      document.getElementById('jumpVerseVal').textContent = _jumpV != null ? 'פסוק ' + hebNum(_jumpV) : '';
     }
     function flashJump(el) {
       if (!el) return;
@@ -5591,8 +5602,8 @@
       setTimeout(() => { flashJump(document.getElementById('ac' + gi)); updateFloatLast(); }, 450);
     }
     function jumpToChapterVerse() {
-      const ch = +document.getElementById('jumpChapter')?.value;
-      const v = +document.getElementById('jumpVerse')?.value;
+      const ch = _jumpCh;
+      const v = _jumpV;
       const vi = (cache[rI]?.mk || []).findIndex(m => m.ch === ch && m.v === v);
       closeJumpChooser();
       if (vi < 0) return;
@@ -5876,7 +5887,7 @@
       - מדפסת: הדפסת הפרשה / שמירה כ־PDF<br>
       - סימן וי: סימון כל הפרשה<br>
       - חץ מעגלי: איפוס התקדמות הפרשה<br>
-      כשגוללים רחוק מהפסוק האחרון שנקרא, מופיע בתחתית המסך כפתור צף ״לפסוק האחרון״ שמחזיר אליו.</p>
+      כשגוללים רחוק מהפסוק האחרון שנקרא, מופיע בתחתית המסך כפתור צף ״הפסוק הבא״ שמביא אליו, ומופיע בכל פעם שהפסוק הבא לא נראה על המסך.</p>
       <p><strong>הגדרות</strong><br>
       בתפריט שלוש הנקודות בראש המסך, בהגדרות, תוכל לשנות את המצב (כהה/בהיר), להסתיר פסוקים שסומנו, לבחור יישור טקסט ועוד. בנייד ההגדרות נפתחות כדף מלא, ובמסך רחב כחלונית צד לצד הקריאה בלי להסתיר אותה, והן מחולקות למדורים — חשבון וסנכרון, תצוגה ואופליין — וכל מדור נפתח ונסגר בלחיצה על הכותרת שלו. כפתור ה־✕ בראש החלונית סוגר אותה בלבד, בלי לחזור אחורה; כפתור החזרה במכשיר מחזיר למסך הקודם.<br>
       - <strong>גודל גופן:</strong> מספר עם כפתורי + ו־− להגדלה והקטנה, ואפשר גם להציג את טקסט הקריאה במודגש.<br>
@@ -6611,8 +6622,14 @@
       <div class="jump-aliyot" id="jumpAliyot"></div>
       <div class="jump-sec-ttl">לפי פרק ופסוק</div>
       <div class="jump-selects">
-        <label>פרק<select id="jumpChapter" onchange="syncJumpVerses()"></select></label>
-        <label>פסוק<select id="jumpVerse"></select></label>
+        <div class="jump-field"><span>פרק</span><div class="dd" id="jumpChapterDD">
+          <button type="button" class="dd-btn" aria-haspopup="listbox" aria-expanded="false" aria-label="בחירת פרק" onclick="ddToggle('jumpChapterDD')" onkeydown="ddKey(event,'jumpChapterDD')"><span class="dd-val" id="jumpChapterVal"></span><span class="dd-chev" aria-hidden="true">▾</span></button>
+          <div class="dd-menu" id="jumpChapterMenu" role="listbox" aria-label="בחירת פרק" hidden onkeydown="ddKey(event,'jumpChapterDD')"></div>
+        </div></div>
+        <div class="jump-field"><span>פסוק</span><div class="dd" id="jumpVerseDD">
+          <button type="button" class="dd-btn" aria-haspopup="listbox" aria-expanded="false" aria-label="בחירת פסוק" onclick="ddToggle('jumpVerseDD')" onkeydown="ddKey(event,'jumpVerseDD')"><span class="dd-val" id="jumpVerseVal"></span><span class="dd-chev" aria-hidden="true">▾</span></button>
+          <div class="dd-menu" id="jumpVerseMenu" role="listbox" aria-label="בחירת פסוק" hidden onkeydown="ddKey(event,'jumpVerseDD')"></div>
+        </div></div>
       </div>
       <button type="button" class="jump-go" onclick="jumpToChapterVerse()">קפוץ לפסוק</button>
     </div>
