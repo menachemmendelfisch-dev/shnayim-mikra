@@ -2485,7 +2485,7 @@
     .spb-info-btn{display:flex;align-items:center;gap:.6rem;width:100%;background:none;border:none;color:inherit;font-family:inherit;cursor:pointer;padding:.05rem .1rem;text-align:center;-webkit-tap-highlight-color:transparent}
     .spb-info-btn .spb-info{flex:1;min-width:0}
     .spb-jump-hint{flex-shrink:0;font-size:.72rem;font-weight:800;color:var(--ac);border:1px solid rgba(212,175,55,.45);border-radius:999px;padding:.32rem .65rem;background:rgba(212,175,55,.1);white-space:nowrap}
-    .vcard,.asec,.cvnum{scroll-margin-top:138px}
+    .vcard,.asec,.cvnum,.achip,.ahrow,.chHdr{scroll-margin-top:152px}
     .jump-flash{outline:2px solid rgba(212,175,55,.95);outline-offset:3px;border-radius:10px;transition:outline-color .4s}
     .jump-box{max-height:min(86dvh,720px);overflow-y:auto}
     .jump-sec-ttl{font-size:.8rem;font-weight:900;color:var(--ac);margin:.85rem 0 .45rem}
@@ -5202,11 +5202,25 @@
     }
 
 
+    // Scroll so the target sits fully below BOTH sticky bars (header +
+    // progress/info bar). The header hides/shows with scroll direction, so
+    // always reserve its height; measure the bars live for phone/desktop/
+    // landscape heights instead of a fixed guess.
+    function scrollBelowBars(el) {
+      if (!el) return;
+      const hdr = document.getElementById('mainHdr');
+      const spb = document.querySelector('.spb');
+      const offset = (hdr ? hdr.offsetHeight : 56) + (spb ? spb.offsetHeight : 64) + 14;
+      const top = el.getBoundingClientRect().top + window.scrollY - offset;
+      window.scrollTo({ top: Math.max(0, top), behavior: 'smooth' });
+    }
     function scrollToAliya(gi) {
       const sec = document.getElementById('as' + gi);
       if (sec && sec.classList.contains('col')) togCol(gi);
       const el = document.getElementById('ac' + gi) || sec;
-      if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      // After expanding a collapsed section the layout shifts; scroll on
+      // the next frame so the measured position is the final one.
+      requestAnimationFrame(() => scrollBelowBars(el));
     }
     function renderContinuous(i, ds, jgi) {
       const { mk, tg, groups } = cache[i];
@@ -5532,7 +5546,7 @@
 
     function goNextUnread() {
       const secs = [...document.querySelectorAll('.vsec:not(.done)')];
-      if (secs.length) secs[0].scrollIntoView({ behavior: 'smooth', block: 'start' });
+      if (secs.length) scrollBelowBars(secs[0].closest('.vcard') || secs[0]);
       setTimeout(updateFloatLast, 650);
     }
     // Floating "back to last verse" — shown only when the next unread
@@ -5612,7 +5626,7 @@
       if (gi >= 0) { const sec = document.getElementById('as' + gi); if (sec && sec.classList.contains('col')) togCol(gi); }
       setTimeout(() => {
         const el = document.getElementById('vc' + vi) || document.getElementById('cv' + vi) || (gi >= 0 ? document.getElementById('as' + gi) : null);
-        if (el) { el.scrollIntoView({ behavior: 'smooth', block: 'start' }); flashJump(el); }
+        if (el) { scrollBelowBars(el); flashJump(el); }
         setTimeout(updateFloatLast, 650);
       }, 60);
     }
