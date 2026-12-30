@@ -1589,24 +1589,32 @@
 
     /* done banner */
     .done-ban {
-      background: var(--gnd);
-      border: 1px solid var(--gnb);
+      background: linear-gradient(160deg, rgba(201,162,39,.16), rgba(201,162,39,.05));
+      border: 1.5px solid #c9a227;
       border-radius: var(--r);
-      padding: 1.6rem;
+      padding: 1.8rem 1.4rem 1.5rem;
       text-align: center;
-      margin-bottom: 1.2rem
+      margin: 1.2rem 0;
+      box-shadow: 0 8px 28px rgba(160,120,20,.16)
     }
-
     .done-ico {
-      font-size: 2rem
+      width: 58px; height: 58px; margin: 0 auto;
+      border-radius: 50%;
+      background: linear-gradient(145deg,#e6c65c,#c9a227);
+      display: flex; align-items: center; justify-content: center;
+      box-shadow: 0 4px 16px rgba(160,120,20,.35)
     }
-
+    .done-ico svg { width: 30px; height: 30px }
     .done-ttl {
-      font-size: .98rem;
+      font-size: 1.25rem;
       font-weight: 800;
-      color: var(--gn);
-      margin-top: .22rem
+      color: var(--t);
+      margin-top: .8rem
     }
+    .done-sub { font-size: .88rem; color: var(--t2); margin-top: .3rem; line-height: 1.6 }
+    .done-btns { display: flex; gap: .6rem; justify-content: center; flex-wrap: wrap; margin-top: 1.1rem }
+    .done-btns .pb { flex: 1 1 180px; max-width: 280px }
+    .done-restart { background: transparent !important; border: 1.5px solid #c9a227 !important; color: var(--t) !important }
 
     .loading {
       text-align: center;
@@ -5084,7 +5092,7 @@
       let html = '';
       let lastChGlobal = null;
       const allDone3 = mk.length > 0 && [...ds].length >= mk.length * 3;
-      if (allDone3) html += '<div class="done-ban"><div class="done-ico">✅</div><div class="done-ttl">פרשת ' + P[i].n + ' הושלמה!</div><button class="pb pb-p done-share" onclick="shareProgress()">שתף את ההשלמה</button></div>';
+      if (allDone3) html += '<div class="done-ban"><div class="done-ico"><svg viewBox="0 0 24 24" fill="none" stroke="#1a1405" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg></div><div class="done-ttl">פרשת ' + P[i].n + ' הושלמה!</div><div class="done-sub">קראתם את הפרשה פעמיים ואת תרגום אונקלוס פעם אחת. יישר כוח!</div><div class="done-btns"><button class="pb pb-p" onclick="shareParasha()">שתפו קישור לקריאת שנים מקרא</button><button class="pb done-restart" onclick="resetP()">התחילו את הפרשה מחדש</button></div></div>';
 
       groups.forEach((vs, gi) => {
         const isHaftara = vs.length > 0 && typeof vs[0] === 'string' && vs[0].endsWith('_h');
@@ -5212,7 +5220,7 @@
       const { mk, tg, groups } = cache[i];
       let html = '';
       const allDone3 = mk.length > 0 && [...ds].length >= mk.length * 3;
-      if (allDone3) html += '<div class="done-ban"><div class="done-ico">✅</div><div class="done-ttl">פרשת ' + P[i].n + ' הושלמה!</div><button class="pb pb-p done-share" onclick="shareProgress()">שתף את ההשלמה</button></div>';
+      if (allDone3) html += '<div class="done-ban"><div class="done-ico"><svg viewBox="0 0 24 24" fill="none" stroke="#1a1405" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg></div><div class="done-ttl">פרשת ' + P[i].n + ' הושלמה!</div><div class="done-sub">קראתם את הפרשה פעמיים ואת תרגום אונקלוס פעם אחת. יישר כוח!</div><div class="done-btns"><button class="pb pb-p" onclick="shareParasha()">שתפו קישור לקריאת שנים מקרא</button><button class="pb done-restart" onclick="resetP()">התחילו את הפרשה מחדש</button></div></div>';
       let lastCh = null;
       groups.forEach((vs, gi) => {
         const isHaftara = vs.length > 0 && typeof vs[0] === 'string' && vs[0].endsWith('_h');
@@ -5739,7 +5747,7 @@
     async function resetP() {
       const ok = await showConfirm('לאפס את ההתקדמות בפרשת ' + P[rI].n + '?');
       if (!ok) return;
-      done[rI] = new Set(); sv(); renderRead(rI, 0);
+      done[rI] = new Set(); sv(); renderRead(rI, 0); window.scrollTo({ top: 0, behavior: 'smooth' });
     }
 
     // ── SETTINGS ──
