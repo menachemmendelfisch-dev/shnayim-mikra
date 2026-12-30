@@ -41,7 +41,7 @@
   <link rel="stylesheet" href="/fonts.css?v=6">
   <!-- Service Worker for PWA -->
   <script>
-    window.SITE_VERSION = 117; // keep in sync with CACHE_NAME in sw.js AND version.json (bump all three every deploy)
+    window.SITE_VERSION = 118; // keep in sync with CACHE_NAME in sw.js AND version.json (bump all three every deploy)
     // Reliable update detection: poll /version.json (no-store) while the
     // site is open. SW update events alone proved unreliable on some
     // devices, so the server version file is the source of truth.
@@ -269,10 +269,7 @@
       --t: #1c1b18;
       --t2: #484540;
       --mu: #8a8070;
-      --ac: #a9821f;
-      --ac-rgb: 169,130,31;
-      --ac2: #96702c;
-      --acd: #f3ead0;
+      --acd: #dde8f6;
       --gnd: #e5f5ec;
       --gnb: #5aa87a;
       --xb: rgba(0, 0, 0, .032);
@@ -282,7 +279,11 @@
     html,
     body {
       height: 100%;
-      overflow-x: hidden
+      overflow-x: hidden;
+      /* clip (unlike hidden) does not turn body into the scroll
+         container, so window.scrollBy/scrollY work again — this is
+         what broke auto-scroll. */
+      overflow-x: clip
     }
 
     body {
@@ -3908,8 +3909,13 @@
           _autoAcc -= whole;
           const before = window.scrollY;
           window.scrollBy(0, whole);
-          // Reached the end of the parasha: stop.
-          if (window.scrollY === before && before > 0) { stopAutoScroll(); return; }
+          if (window.scrollY === before) {
+            // Fallback for browsers without overflow-x:clip, where
+            // body is the scroll container instead of the window.
+            const bBefore = document.body.scrollTop;
+            document.body.scrollTop = bBefore + whole;
+            if (document.body.scrollTop === bBefore && bBefore > 0) { stopAutoScroll(); return; }
+          }
         }
         _autoRaf = requestAnimationFrame(step);
       };
