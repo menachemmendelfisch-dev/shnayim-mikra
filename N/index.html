@@ -41,7 +41,7 @@
   <link rel="stylesheet" href="/fonts.css?v=6">
   <!-- Service Worker for PWA -->
   <script>
-    window.SITE_VERSION = 108; // keep in sync with CACHE_NAME in sw.js AND N/version.json (bump all three every deploy)
+    window.SITE_VERSION = 109; // keep in sync with CACHE_NAME in sw.js AND N/version.json (bump all three every deploy)
     // Reliable update detection: poll /version.json (no-store) while the
     // site is open. SW update events alone proved unreliable on some
     // devices, so the server version file is the source of truth.
@@ -1570,7 +1570,7 @@
       font-size: var(--f3);
       font-weight: 400;
       font-style: italic;
-      line-height: 2.25;
+      line-height: 1.8;
       text-align: center;
       direction: rtl;
       unicode-bidi: embed;
@@ -1674,12 +1674,12 @@
     .vcard .vsec { display:flex; align-items:center; gap:.45rem; transition:opacity .25s }
     .vrow-main { flex:1; min-width:0 }
     .vrow-lbl { font-family:'Heebo',sans-serif; font-size:.62rem; font-weight:700; letter-spacing:.04em; color:var(--mu); text-align:center; margin-bottom:.1rem }
-    .vcard .vsec.s3row { background:linear-gradient(170deg, rgba(212,175,55,.13), rgba(212,175,55,.05)); border:1px solid rgba(212,175,55,.35); border-radius:12px; padding:.35rem .5rem }
-    body.lgt .vcard .vsec.s3row { background:linear-gradient(170deg, rgba(212,175,55,.16), rgba(212,175,55,.06)) }
+    .vcard .vsec.s3row { background:none; border:none; border-radius:0; padding:.35rem 0 }
+    body.lgt .vcard .vsec.s3row { background:none }
     .vsec.s3row .vrow-lbl { color:#c9a227 }
     body.lgt .vsec.s3row .vrow-lbl { color:#876f3f }
-    .vmark { position:relative; flex:0 0 auto; width:30px; height:30px; border-radius:50%; border:2px solid rgba(212,175,55,.65); background:transparent; color:rgba(212,175,55,.55); font-size:.85rem; font-weight:800; cursor:pointer; display:flex; align-items:center; justify-content:center; transition:background .2s, color .2s, transform .15s; -webkit-tap-highlight-color:transparent }
-    .vmark::after { content:''; position:absolute; inset:-7px; border-radius:50% }
+    .vmark { position:relative; flex:0 0 auto; width:26px; height:26px; min-width:26px; min-height:26px; padding:0; border-radius:50%; border:1.5px solid rgba(212,175,55,.55); background:transparent; color:rgba(212,175,55,.45); font-size:.72rem; font-weight:800; cursor:pointer; display:flex; align-items:center; justify-content:center; transition:background .2s, color .2s, transform .15s; -webkit-tap-highlight-color:transparent }
+    .vmark::after { content:''; position:absolute; inset:-9px; border-radius:50% }
     .vmark:active { transform:scale(.92) }
     .vmark.on { background:var(--ac); border-color:var(--ac); color:#1a1405 }
     .vcard.collapsing, .vcard .vsec.collapsing { overflow:hidden; transition:height .34s ease, opacity .34s ease, margin .34s ease, padding .34s ease; opacity:0 }
@@ -5354,11 +5354,11 @@
               <div class="sw-r">✓</div>
               <div class="sw-l">✗</div>
               <div class="vcin">
-                <div class="vc-head"><div class="vc-vbig">${vH}</div><div class="vc-vref">${refLine}</div></div>
+                <div class="vc-head"><div class="vc-vbig">${vH}</div><div class="vc-vref">${refLine.replace(/ • פסוק [^•]+$/, '')}</div></div>
                 <div class="vc-body">
                 <div class="vsec${verseDone ? ' done' : ''}" data-vi="${haftIdx}:${verseIdx}" data-sfx="h" onclick="hClick(event,'${haftIdx}:${verseIdx}','h')">
                   <button class="vmark${verseDone ? ' on' : ''}" aria-label="סימון פסוק ${vH} בהפטרה" aria-pressed="${verseDone}" onclick="event.stopPropagation();hClick(event,'${haftIdx}:${verseIdx}','h')">✓</button>
-                  <div class="vrow-main"><div class="vrow-lbl">הפטרה</div><div class="vtxt s1">${cfg.taamim ? verse.t : removeTaamim(verse.t)}</div></div>
+                  <div class="vrow-main"><div class="vtxt s1">${cfg.taamim ? verse.t : removeTaamim(verse.t)}</div></div>
                 </div>
                 </div>
               </div>
@@ -5501,7 +5501,7 @@
       const sec = (sfx, cls, txt, isDone) => `
     <div class="vsec${sfx === '3' ? ' s3row' : ''}${isDone ? ' done' : ''}" data-vi="${vi}" data-sfx="${sfx}" onclick="hClick(event,${vi},'${sfx}')">
       <button class="vmark${isDone ? ' on' : ''}" aria-label="סימון ${rowLbl[sfx]} ${vLbl}" aria-pressed="${isDone}" onclick="event.stopPropagation();hClick(event,${vi},'${sfx}')">✓</button>
-      <div class="vrow-main"><div class="vrow-lbl">${rowLbl[sfx]}</div><div class="vtxt ${cls}">${txt}</div></div>
+      <div class="vrow-main"><div class="vtxt ${cls}">${txt}</div></div>
     </div>`;
 
       const parts = [];
@@ -5514,7 +5514,7 @@
     <div class="sw-r">✓</div>
     <div class="sw-l">✗</div>
     <div class="vcin">
-      <div class="vc-head"><div class="vc-vbig">${vnumHe || ''}</div><div class="vc-vref">${refLine}</div></div>
+      <div class="vc-head"><div class="vc-vbig">${vnumHe || ''}</div><div class="vc-vref">${(refLine||'').replace(/ • פסוק [^•]+$/, '')}</div></div>
       <div class="vc-body">${parts.join('<div class="vsep"></div>')}</div>
     </div>
   </div>`;
