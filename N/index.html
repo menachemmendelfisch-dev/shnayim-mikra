@@ -40,7 +40,7 @@
   <link rel="stylesheet" href="/fonts.css?v=6">
   <!-- Service Worker for PWA -->
   <script>
-    window.SITE_VERSION = 98; // keep in sync with CACHE_NAME in sw.js
+    window.SITE_VERSION = 99; // keep in sync with CACHE_NAME in sw.js
     if ('serviceWorker' in navigator) {
       // Auto-update: check for a new service worker on every open, every
       // 15 minutes, and when returning to the app.
@@ -2885,16 +2885,6 @@
         <button class="to" id="tContY" onclick="sc('cont',true)">רצוף</button>
       </div>
     </div>
-    <div class="sr">
-      <div>
-        <div class="sl">סימון כל הפרשה כולל הפטרה</div>
-        <div class="ss">כפתור הסימון ✓ בראש מסך הקריאה יסמן גם את ההפטרה</div>
-      </div>
-      <div class="tg">
-        <button class="to on" id="tMHY" onclick="sc('markHaft',true)">כולל הפטרה</button>
-        <button class="to" id="tMHN" onclick="sc('markHaft',false)">בלי הפטרה</button>
-      </div>
-    </div>
       <div class="read-preview">
         <div class="rp-label">תצוגה מקדימה</div>
         <div class="rp-verse" id="readPreview"></div>
@@ -3002,7 +2992,7 @@
     <div class="off-row" style="margin-top:.6rem">
       <div>
         <div class="sl">גרסת האתר</div>
-        <div class="ss" id="siteVersionLbl">גרסה 98</div>
+        <div class="ss" id="siteVersionLbl">גרסה 99</div>
       </div>
       <button class="pb off-btn" id="btnCheckUpdate" onclick="checkSiteUpdateManual(this)">בדוק עדכון</button>
     </div>
@@ -3488,7 +3478,7 @@
     const sameDay = (a, b) => startOfDay(a).getTime() === startOfDay(b).getTime();
     let viewDate = startOfDay(new Date()); // date whose week is shown on home
     let calMode = 'he', calCursor = new Date(viewDate);
-    let cfg = { thm: 'dark', fnt: 'md', fntSize: 20, readFnt: 'noto', align: 'justify', hd: false, cont: false, bold: false, taamim: true, nusach: 'chabad', markHaft: true };
+    let cfg = { thm: 'dark', fnt: 'md', fntSize: 20, readFnt: 'noto', align: 'justify', hd: false, cont: false, bold: false, taamim: true, nusach: 'chabad' };
     let cache = {}, done = {}, colld = {}, bFlt = null;
 
     // Keys: done[parshaIdx] = Set of "vi_1","vi_2","vi_3"
@@ -5165,6 +5155,13 @@
       return groups;
     }
 
+    function parashaComplete(ds, mk, groups) {
+      if (!mk.length) return false;
+      for (let v = 0; v < mk.length; v++) if (!(ds.has(v + '_1') && ds.has(v + '_2') && ds.has(v + '_3'))) return false;
+      // haftarah (both, for combined) must also be read
+      for (const g of (groups || [])) for (const v of g) if (typeof v === 'string' && v.endsWith('_h') && !ds.has(v)) return false;
+      return true;
+    }
     // ── RENDER ──
     function renderRead(i, jgi) {
       const { mk, tg, groups } = cache[i];
@@ -5174,8 +5171,8 @@
       if (cfg.cont) { renderContinuous(i, ds, jgi); return; }
       let html = '';
       let lastChGlobal = null;
-      const allDone3 = mk.length > 0 && [...ds].length >= mk.length * 3;
-      if (allDone3) html += '<div class="done-ban"><div class="done-ico"><svg viewBox="0 0 24 24" fill="none" stroke="#1a1405" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg></div><div class="done-ttl">פרשת ' + P[i].n + ' הושלמה!</div><div class="done-sub">קראתם את הפרשה פעמיים ואת תרגום אונקלוס פעם אחת. יישר כוח!</div><div class="done-btns"><button class="pb pb-p" onclick="shareParasha()">שתפו קישור לקריאת שנים מקרא</button><button class="pb done-restart" onclick="resetP()">התחילו את הפרשה מחדש</button></div></div>';
+      const allDone3 = parashaComplete(ds, mk, groups);
+      if (allDone3) html += '<div class="done-ban"><div class="done-ico"><svg viewBox="0 0 24 24" fill="none" stroke="#1a1405" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg></div><div class="done-ttl">פרשת ' + P[i].n + ' הושלמה!</div><div class="done-sub">קראתם את הפרשה פעמיים, את תרגום אונקלוס פעם אחת ואת ההפטרה. יישר כוח!</div><div class="done-btns"><button class="pb pb-p" onclick="shareParasha()">שתפו קישור לקריאת שנים מקרא</button><button class="pb done-restart" onclick="resetP()">התחילו את הפרשה מחדש</button></div></div>';
 
       groups.forEach((vs, gi) => {
         const isHaftara = vs.length > 0 && typeof vs[0] === 'string' && vs[0].endsWith('_h');
@@ -5302,8 +5299,8 @@
     function renderContinuous(i, ds, jgi) {
       const { mk, tg, groups } = cache[i];
       let html = '';
-      const allDone3 = mk.length > 0 && [...ds].length >= mk.length * 3;
-      if (allDone3) html += '<div class="done-ban"><div class="done-ico"><svg viewBox="0 0 24 24" fill="none" stroke="#1a1405" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg></div><div class="done-ttl">פרשת ' + P[i].n + ' הושלמה!</div><div class="done-sub">קראתם את הפרשה פעמיים ואת תרגום אונקלוס פעם אחת. יישר כוח!</div><div class="done-btns"><button class="pb pb-p" onclick="shareParasha()">שתפו קישור לקריאת שנים מקרא</button><button class="pb done-restart" onclick="resetP()">התחילו את הפרשה מחדש</button></div></div>';
+      const allDone3 = parashaComplete(ds, mk, groups);
+      if (allDone3) html += '<div class="done-ban"><div class="done-ico"><svg viewBox="0 0 24 24" fill="none" stroke="#1a1405" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg></div><div class="done-ttl">פרשת ' + P[i].n + ' הושלמה!</div><div class="done-sub">קראתם את הפרשה פעמיים, את תרגום אונקלוס פעם אחת ואת ההפטרה. יישר כוח!</div><div class="done-btns"><button class="pb pb-p" onclick="shareParasha()">שתפו קישור לקריאת שנים מקרא</button><button class="pb done-restart" onclick="resetP()">התחילו את הפרשה מחדש</button></div></div>';
       let lastCh = null;
       groups.forEach((vs, gi) => {
         const isHaftara = vs.length > 0 && typeof vs[0] === 'string' && vs[0].endsWith('_h');
@@ -5816,13 +5813,12 @@
     // ── MARK ALL / RESET ──
     async function markAll() {
       if (rI < 0) return;
-      const inclHaft = cfg.markHaft !== false;
-      const ok = await showConfirm('לסמן את כל פרשת ' + P[rI].n + (inclHaft ? ' וההפטרה' : '') + ' כנקראה?');
+      const ok = await showConfirm('לסמן את כל פרשת ' + P[rI].n + ' וההפטרה כנקראה?');
       if (!ok) return;
       if (!done[rI]) done[rI] = new Set();
       const ds = done[rI], groups = cache[rI]?.groups || [];
       groups.forEach(g => g.forEach(v => {
-        if (typeof v === 'string' && v.endsWith('_h')) { if (inclHaft) ds.add(v); }
+        if (typeof v === 'string' && v.endsWith('_h')) { ds.add(v); }
         else { ds.add(v + '_1'); ds.add(v + '_2'); ds.add(v + '_3'); }
       }));
       sv(); renderRead(rI, 0);
@@ -5889,7 +5885,6 @@
       t('tAC', cfg.align === 'center'); t('tAJ', cfg.align === 'justify');
       t('tHY', cfg.hd); t('tHN', !cfg.hd);
       t('tContY', !!cfg.cont); t('tContN', !cfg.cont);
-      t('tMHY', cfg.markHaft !== false); t('tMHN', cfg.markHaft === false);
       t('tBoldY', !!cfg.bold); t('tBoldN', !cfg.bold);
 
       // Show/hide additional fonts based on taamim setting
