@@ -51,28 +51,40 @@
       ['pointerdown', 'keydown', 'touchstart'].forEach(ev =>
         window.addEventListener(ev, () => { interacted = true; }, { once: true, passive: true }));
       let updateHandled = false;
+      const notifyUpdate = () => {
+        if (window.showSiteUpdatePopup) window.showSiteUpdatePopup();
+        else window.__siteUpdatePending = true;
+      };
       navigator.serviceWorker.addEventListener('controllerchange', () => {
         if (!hadController || updateHandled) return;
         updateHandled = true;
-        if (!interacted && Date.now() - loadTime < 8000) {
-          window.location.reload();
-        } else if (window.showSiteUpdatePopup) {
-          window.showSiteUpdatePopup();
-        } else {
-          window.__siteUpdatePending = true;
-        }
+        notifyUpdate(); // always show the popup — never silently reload past it
       });
+      const watchReg = (r) => {
+        if (!r) return;
+        if (r.waiting && hadController) notifyUpdate();
+        r.addEventListener('updatefound', () => {
+          const nw = r.installing;
+          if (!nw) return;
+          nw.addEventListener('statechange', () => {
+            if (nw.state === 'installed' && hadController) notifyUpdate();
+          });
+        });
+      };
       const checkForUpdate = () => {
         navigator.serviceWorker.getRegistration()
-          .then(r => { if (r) r.update(); })
+          .then(r => { if (r) { watchReg(r); if (r.waiting && hadController) notifyUpdate(); r.update().catch(() => {}); } })
           .catch(() => {});
       };
       window.addEventListener('load', () => {
         navigator.serviceWorker.register('/sw.js')
-          .then(() => checkForUpdate())
+          .then(r => { watchReg(r); checkForUpdate(); })
           .catch(err => console.log('SW registration failed'));
       });
-      setInterval(checkForUpdate, 60 * 60 * 1000);
+      setInterval(checkForUpdate, 15 * 60 * 1000);
+      window.addEventListener('focus', checkForUpdate);
+      window.addEventListener('pageshow', checkForUpdate);
+      window.addEventListener('online', checkForUpdate);
       if (navigator.serviceWorker) navigator.serviceWorker.addEventListener('message', e => { if (e.data && e.data.type === 'check-reminder') checkReminder(false); });
       document.addEventListener('visibilitychange', () => {
         if (document.visibilityState === 'visible') checkForUpdate();
@@ -2605,14 +2617,17 @@
     </div>
   </div>
 
-  <div id="siteUpdateModal" class="confirm-modal" role="alertdialog" aria-modal="true" style="z-index: 1001;">
-    <div class="confirm-box" style="max-height:85vh; overflow-y:auto; padding:1.5rem;">
-      <div class="confirm-text" style="font-size:1.4rem; margin-bottom:.5rem; font-weight:900; color:var(--ac);">יש גרסה חדשה לאתר!</div>
-      <div class="confirm-text" style="font-weight:normal; font-size:.95rem; margin-bottom:1rem; text-align:justify;">
-        יצא עדכון לאתר והוא כבר מוכן במכשיר שלכם. רעננו את הדף כדי לעבור לגרסה החדשה — ההתקדמות וההגדרות שלכם שמורות ולא יאבדו.
+  <div id="siteUpdateModal" class="confirm-modal" role="alertdialog" aria-modal="true" aria-labelledby="siteUpdateTtl" style="z-index: 10001;">
+    <div class="confirm-box" style="max-height:85vh; overflow-y:auto; padding:1.8rem 1.5rem; border:2px solid #c9a227; text-align:center;">
+      <div style="width:62px;height:62px;margin:0 auto .9rem;border-radius:50%;background:linear-gradient(145deg,#e6c65c,#c9a227);display:flex;align-items:center;justify-content:center;box-shadow:0 4px 16px rgba(160,120,20,.35);">
+        <svg viewBox="0 0 24 24" fill="none" stroke="#1a1405" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" style="width:32px;height:32px"><path d="M23 4v6h-6"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
+      </div>
+      <div id="siteUpdateTtl" class="confirm-text" style="font-size:1.5rem; margin-bottom:.5rem; font-weight:900; color:var(--ac);">יש גרסה חדשה לאתר!</div>
+      <div class="confirm-text" style="font-weight:normal; font-size:1rem; margin-bottom:1.2rem; line-height:1.7;">
+        יצא עדכון לאתר והוא כבר מוכן במכשיר שלכם.<br>רעננו כדי לעבור לגרסה החדשה — ההתקדמות וההגדרות שמורות ולא יאבדו.
       </div>
       <div class="confirm-actions" style="flex-direction:column; gap:.8rem;">
-        <button class="confirm-btn confirm-ok" style="width:100%" onclick="refreshForUpdate()">רענן עכשיו</button>
+        <button class="confirm-btn confirm-ok" style="width:100%;font-size:1.1rem;padding:1rem;" onclick="refreshForUpdate()">רענן עכשיו</button>
         <button class="confirm-btn confirm-cancel" style="width:100%" onclick="closeSiteUpdate()">אחר כך</button>
       </div>
     </div>
@@ -4981,7 +4996,7 @@
 
     // פופאפ גרסה חדשה — מופיע כשהעדכון מתגלה תוך כדי שימוש
     window.showSiteUpdatePopup = function () {
-      try { if (sessionStorage.getItem('sm8_site_update_dismissed')) return; } catch (e) { }
+      try { const d = +sessionStorage.getItem('sm8_site_update_dismissed') || 0; if (d && Date.now() - d < 20 * 60 * 1000) return; } catch (e) { }
       const off = document.getElementById('updateModal');
       if (off) off.classList.remove('on'); // לא מציגים שני פופאפים יחד
       document.getElementById('siteUpdateModal').classList.add('on');
@@ -4989,12 +5004,13 @@
     if (window.__siteUpdatePending) window.showSiteUpdatePopup();
 
     function refreshForUpdate() {
+      try { sessionStorage.removeItem('sm8_site_update_dismissed'); } catch (e) { }
       try { if (typeof sv === 'function') sv(); } catch (e) { }
       window.location.reload();
     }
 
     function closeSiteUpdate() {
-      try { sessionStorage.setItem('sm8_site_update_dismissed', '1'); } catch (e) { }
+      try { sessionStorage.setItem('sm8_site_update_dismissed', String(Date.now())); } catch (e) { }
       document.getElementById('siteUpdateModal').classList.remove('on');
     }
 
