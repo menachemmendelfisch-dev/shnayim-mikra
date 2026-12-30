@@ -41,7 +41,7 @@
   <link rel="stylesheet" href="/fonts.css?v=6">
   <!-- Service Worker for PWA -->
   <script>
-    window.SITE_VERSION = 119; // keep in sync with CACHE_NAME in sw.js AND version.json (bump all three every deploy)
+    window.SITE_VERSION = 120; // keep in sync with CACHE_NAME in sw.js AND version.json (bump all three every deploy)
     // Reliable update detection: poll /version.json (no-store) while the
     // site is open. SW update events alone proved unreliable on some
     // devices, so the server version file is the source of truth.
@@ -2588,6 +2588,8 @@
       /* print in side panel (wide screens), expandable to full window */
       body.side-open.print-side{padding-left:min(560px,48vw)}
       body.side-open.print-side.inRead .hdr,body.side-open.print-side .spb{left:min(560px,48vw)}
+      body.side-open .float-auto{left:calc(var(--side-w) + 1rem)}
+      body.side-open.print-side .float-auto{left:calc(min(560px,48vw) + 1rem)}
       body:not(.print-full) #pnlPrint{width:min(560px,48vw);right:auto;left:0;border-inline-start:1px solid rgba(var(--ac-rgb),.35);box-shadow:18px 0 40px rgba(0,0,0,.35)}
       body:not(.print-full) #pnlPrint>*{max-width:none}
       body:not(.print-full) #pnlPrint .print-sheet{padding:1rem .8rem}
@@ -2648,10 +2650,14 @@
     *{-webkit-tap-highlight-color:transparent!important}
 
     /* auto-scroll */
-    .float-auto{position:fixed;bottom:calc(1rem + env(safe-area-inset-bottom));left:1rem;z-index:330;display:none;align-items:center;gap:.4rem;min-height:50px;padding:.65rem 1rem;border-radius:999px;border:1px solid var(--bd2);background:var(--s);color:var(--t);font-family:inherit;font-size:.9rem;font-weight:800;cursor:pointer;box-shadow:0 14px 34px rgba(0,0,0,.3)}
+    .float-auto{transition:left .25s ease;position:fixed;bottom:calc(1rem + env(safe-area-inset-bottom));left:1rem;z-index:330;display:none;align-items:center;gap:.4rem;min-height:50px;padding:.65rem 1rem;border-radius:999px;border:1px solid var(--bd2);background:var(--s);color:var(--t);font-family:inherit;font-size:.9rem;font-weight:800;cursor:pointer;box-shadow:0 14px 34px rgba(0,0,0,.3)}
     body.inRead .float-auto{display:flex}
     .float-auto.on{background:var(--ac);color:#161314;border-color:var(--ac)}
     @media(max-width:480px){.float-auto{left:.75rem;bottom:calc(.75rem + env(safe-area-inset-bottom));padding:.6rem .85rem}}
+    .auto-speed-pop{position:fixed;bottom:calc(4.6rem + env(safe-area-inset-bottom));left:1rem;z-index:340;display:none;align-items:center;gap:.6rem;padding:.7rem .9rem;border-radius:16px;border:1px solid rgba(var(--ac-rgb),.5);background:var(--s);color:var(--t);box-shadow:0 16px 40px rgba(0,0,0,.35);font-size:.85rem;font-weight:800;transition:left .25s ease}
+    .auto-speed-pop.on{display:flex}
+    .auto-speed-pop input[type=range]{width:130px;accent-color:var(--ac)}
+    @media(min-width:1024px){body.side-open .auto-speed-pop{left:calc(var(--side-w) + 1rem)}body.side-open.print-side .auto-speed-pop{left:calc(min(560px,48vw) + 1rem)}}
     .speed-row{display:flex;align-items:center;gap:.7rem;flex:1;max-width:260px}
     .speed-row input[type=range]{flex:1;accent-color:var(--ac)}
     .speed-val{min-width:2ch;text-align:center;font-weight:800;color:var(--t)}
@@ -2888,6 +2894,7 @@
       <span>הפסוק הבא</span>
     </button>
     <button type="button" class="float-auto" id="floatAuto" onclick="toggleAutoScroll()" title="גלילה אוטומטית" aria-label="גלילה אוטומטית" aria-pressed="false"><span id="floatAutoIco">▶</span><span id="floatAutoLbl">גלילה</span></button>
+    <div class="auto-speed-pop" id="autoSpeedPop" role="dialog" aria-label="מהירות גלילה"><span>מהירות</span><input type="range" id="autoSpeedPopRange" min="1" max="10" step="1" value="3" oninput="setAutoSpeed(this.value)" aria-label="מהירות גלילה אוטומטית"><span class="speed-val" id="autoSpeedPopVal">3</span></div>
   </div>
 
   <!-- settings panel -->
@@ -3280,9 +3287,7 @@
       return parts.every(Boolean) ? parts.join(' + ') : '';
     }
     function simanLine(i, total) {
-      const sim = simanFor(i);
-      return '<div class="siman-line">סך פסוקי הפרשה <b>' + hebCount(total) + '</b>' +
-        (sim ? ' · סימן: ' + sim : '') + '</div>';
+      return '<div class="siman-line">סך פסוקי הפרשה <b>' + hebCount(total) + '</b></div>';
     }
     // "Zechariah 2:14-4:7" -> "זכריה • פרק ב׳ פסוק יד – פרק ד׳ פסוק ז׳"
     function hebRef(ref) {
@@ -3900,12 +3905,30 @@
       };
       _autoRaf = requestAnimationFrame(step);
     }
+    // Long-press the floating button: small speed popup (synced, live).
+    let _autoLongTimer = 0, _autoLongFired = false;
+    function toggleAutoSpeedPop(force) {
+      const pop = document.getElementById('autoSpeedPop'); if (!pop) return;
+      const on = force !== undefined ? force : !pop.classList.contains('on');
+      if (on) setAutoSpeed(cfg.autoSpeed || 3);
+      pop.classList.toggle('on', on);
+    }
+    (document.readyState==='loading'?cb=>document.addEventListener('DOMContentLoaded',cb):cb=>cb())(() => {
+      const b = document.getElementById('floatAuto'); if (!b) return;
+      const start = e => { _autoLongFired = false; clearTimeout(_autoLongTimer); _autoLongTimer = setTimeout(() => { _autoLongFired = true; toggleAutoSpeedPop(true); if (navigator.vibrate) navigator.vibrate(30); }, 500); };
+      const cancel = () => clearTimeout(_autoLongTimer);
+      b.addEventListener('pointerdown', start);
+      ['pointerup','pointerleave','pointercancel'].forEach(ev => b.addEventListener(ev, cancel));
+      b.addEventListener('contextmenu', e => { e.preventDefault(); toggleAutoSpeedPop(true); });
+      b.addEventListener('click', e => { if (_autoLongFired) { e.stopImmediatePropagation(); e.preventDefault(); _autoLongFired = false; } }, true);
+      document.addEventListener('pointerdown', e => { const pop = document.getElementById('autoSpeedPop'); if (pop && pop.classList.contains('on') && !e.target.closest('#autoSpeedPop,#floatAuto')) toggleAutoSpeedPop(false); });
+    });
     // Pause on touch / wheel / marking a verse — but ignore the tap that
     // started it (grace period) and taps on the floating buttons.
     const _autoPause = e => {
       if (!_autoOn) return;
       if (performance.now() - _autoStartedAt < 700) return;
-      if (e.target.closest && e.target.closest('#floatAuto,#floatLast')) return;
+      if (e.target.closest && e.target.closest('#floatAuto,#floatLast,#autoSpeedPop')) return;
       stopAutoScroll();
     };
     document.addEventListener('touchstart', _autoPause, { passive: true });
@@ -4920,7 +4943,6 @@
       return `<div class="hero-stats">
         <span class="hstat"><span class="hstat-lbl">ספר ${p.b} · ${chLbl}</span><span class="hstat-val">${p.ch}</span></span>${dot}
         <span class="hstat"><span class="hstat-val">${hebCount(vC)}</span><span class="hstat-lbl">פסוקים</span></span>${dot}
-        ${simanFor(P.indexOf(p)) ? `<span class="hstat"><span class="hstat-lbl">סימן:</span><span class="hstat-val">${simanFor(P.indexOf(p))}</span></span>${dot}` : ''}
         <span class="hstat"><span class="hstat-lbl">${timeLbl}</span><span class="hstat-val gold">${timeVal}</span></span>
       </div>`;
     }
@@ -6194,7 +6216,7 @@
       document.documentElement.style.setProperty('--readFontFallback', sel.slice(1).join(','));
     }
     function applyThm() { document.body.classList.toggle('lgt', cfg.thm === 'light'); delete document.body.dataset.palette; }
-    function setAutoSpeed(v) { cfg.autoSpeed = Math.min(10, Math.max(1, Math.round(+v) || 3)); const el = document.getElementById('autoSpeedVal'); if (el) el.textContent = cfg.autoSpeed; sv(); }
+    function setAutoSpeed(v) { cfg.autoSpeed = Math.min(10, Math.max(1, Math.round(+v) || 3)); ['autoSpeedVal','autoSpeedPopVal'].forEach(id=>{const el=document.getElementById(id); if(el) el.textContent=cfg.autoSpeed;}); ['autoSpeed','autoSpeedPopRange'].forEach(id=>{const el=document.getElementById(id); if(el && +el.value!==cfg.autoSpeed) el.value=cfg.autoSpeed;}); sv(); }
     function swInfoTab(idx) {
       const tabs = document.querySelectorAll('.infotab');
       const sections = document.querySelectorAll('.infoc');
