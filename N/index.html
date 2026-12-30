@@ -40,40 +40,59 @@
   <link rel="stylesheet" href="/fonts.css?v=6">
   <!-- Service Worker for PWA -->
   <script>
+    window.SITE_VERSION = 98; // keep in sync with CACHE_NAME in sw.js
     if ('serviceWorker' in navigator) {
-      // Auto-update: check for a new service worker on every open, hourly,
-      // and when returning to the app. If the update lands before the user
-      // starts interacting, reload silently; during use, show a popup with
-      // a refresh button instead of reloading mid-reading.
+      // Auto-update: check for a new service worker on every open, every
+      // 15 minutes, and when returning to the app.
+      // Fresh entry: if the update is found right at load, before the user
+      // started using the site, reload silently into the latest version —
+      // no popup on entry. Only when an update lands while the site is
+      // already in use (interacted, or open for a while) do we show the
+      // popup with a refresh button, instead of reloading mid-reading.
       const hadController = !!navigator.serviceWorker.controller;
       const loadTime = Date.now();
       let interacted = false;
       ['pointerdown', 'keydown', 'touchstart'].forEach(ev =>
         window.addEventListener(ev, () => { interacted = true; }, { once: true, passive: true }));
       let updateHandled = false;
+      let manualCheck = false;
+      window.__manualUpdateCheck = () => { manualCheck = true; };
+      const inUse = () => interacted || (Date.now() - loadTime > 10000);
       const notifyUpdate = () => {
-        if (window.showSiteUpdatePopup) window.showSiteUpdatePopup();
+        if (window.showSiteUpdatePopup) window.showSiteUpdatePopup(manualCheck);
         else window.__siteUpdatePending = true;
       };
-      navigator.serviceWorker.addEventListener('controllerchange', () => {
+      const applyUpdate = () => {
         if (!hadController || updateHandled) return;
+        if (!manualCheck && !inUse()) {
+          // Fresh entry, not in use yet: reload silently, once per session.
+          try {
+            if (!sessionStorage.getItem('sm8_silent_update_reload')) {
+              sessionStorage.setItem('sm8_silent_update_reload', '1');
+              updateHandled = true;
+              window.location.reload();
+              return;
+            }
+          } catch (e) { }
+        }
         updateHandled = true;
-        notifyUpdate(); // always show the popup — never silently reload past it
-      });
+        notifyUpdate();
+      };
+      navigator.serviceWorker.addEventListener('controllerchange', applyUpdate);
       const watchReg = (r) => {
         if (!r) return;
-        if (r.waiting && hadController) notifyUpdate();
+        if (r.waiting && hadController) applyUpdate();
         r.addEventListener('updatefound', () => {
           const nw = r.installing;
           if (!nw) return;
           nw.addEventListener('statechange', () => {
-            if (nw.state === 'installed' && hadController) notifyUpdate();
+            if (nw.state === 'installed' && hadController) applyUpdate();
           });
         });
       };
       const checkForUpdate = () => {
         navigator.serviceWorker.getRegistration()
-          .then(r => { if (r) { watchReg(r); if (r.waiting && hadController) notifyUpdate(); r.update().catch(() => {}); } })
+          .then(r => { if (r) { watchReg(r); if (r.waiting && hadController) applyUpdate(); r.update().catch(() => {}); } })
           .catch(() => {});
       };
       window.addEventListener('load', () => {
@@ -2980,6 +2999,13 @@
       <button class="pb off-btn off-danger" id="btnDelOffline" onclick="deleteOfflineData()">מחק</button>
     </div>
     </div></div></div>
+    <div class="off-row" style="margin-top:.6rem">
+      <div>
+        <div class="sl">גרסת האתר</div>
+        <div class="ss" id="siteVersionLbl">גרסה 98</div>
+      </div>
+      <button class="pb off-btn" id="btnCheckUpdate" onclick="checkSiteUpdateManual(this)">בדוק עדכון</button>
+    </div>
   </div>
 
   <!-- info panel -->
@@ -4994,9 +5020,9 @@
       } catch (e) { }
     }
 
-    // פופאפ גרסה חדשה — מופיע כשהעדכון מתגלה תוך כדי שימוש
-    window.showSiteUpdatePopup = function () {
-      try { const d = +sessionStorage.getItem('sm8_site_update_dismissed') || 0; if (d && Date.now() - d < 20 * 60 * 1000) return; } catch (e) { }
+    // פופאפ גרסה חדשה — מופיע רק כשהעדכון מתגלה תוך כדי שימוש, לא בכניסה חדשה
+    window.showSiteUpdatePopup = function (force) {
+      if (!force) { try { const d = +sessionStorage.getItem('sm8_site_update_dismissed') || 0; if (d && Date.now() - d < 20 * 60 * 1000) return; } catch (e) { } }
       const off = document.getElementById('updateModal');
       if (off) off.classList.remove('on'); // לא מציגים שני פופאפים יחד
       document.getElementById('siteUpdateModal').classList.add('on');
@@ -5012,6 +5038,47 @@
     function closeSiteUpdate() {
       try { sessionStorage.setItem('sm8_site_update_dismissed', String(Date.now())); } catch (e) { }
       document.getElementById('siteUpdateModal').classList.remove('on');
+    }
+
+    // גרסת האתר בהגדרות + בדיקת עדכון ידנית
+    (function () {
+      const el = document.getElementById('siteVersionLbl');
+      if (el && window.SITE_VERSION) el.textContent = 'גרסה ' + window.SITE_VERSION;
+    })();
+
+    async function checkSiteUpdateManual(btn) {
+      if (!('serviceWorker' in navigator)) { showShareToast('הדפדפן לא תומך בעדכון אוטומטי'); return; }
+      if (!navigator.onLine) { showShareToast('אין חיבור לאינטרנט — אי אפשר לבדוק עדכון'); return; }
+      const oldTxt = btn ? btn.textContent : '';
+      if (btn) { btn.disabled = true; btn.textContent = 'בודק…'; }
+      try {
+        if (window.__manualUpdateCheck) window.__manualUpdateCheck();
+        const reg = (await navigator.serviceWorker.getRegistration()) || (await navigator.serviceWorker.register('/sw.js'));
+        let found = !!(reg.waiting || reg.installing);
+        const onFound = () => { found = true; };
+        reg.addEventListener('updatefound', onFound);
+        await reg.update();
+        if (reg.installing) {
+          found = true;
+          await new Promise(res => {
+            const w = reg.installing;
+            const t = setTimeout(res, 8000);
+            w.addEventListener('statechange', () => {
+              if (w.state === 'installed' || w.state === 'activated' || w.state === 'redundant') { clearTimeout(t); res(); }
+            });
+          });
+        } else if (!found) {
+          await new Promise(res => setTimeout(res, 800)); // grace for updatefound
+          found = !!(reg.waiting || reg.installing);
+        }
+        reg.removeEventListener('updatefound', onFound);
+        if (found || reg.waiting) window.showSiteUpdatePopup(true);
+        else showShareToast('האתר מעודכן — גרסה ' + (window.SITE_VERSION || ''));
+      } catch (e) {
+        showShareToast('בדיקת העדכון נכשלה — נסו שוב');
+      } finally {
+        if (btn) { btn.disabled = false; btn.textContent = oldTxt || 'בדוק עדכון'; }
+      }
     }
 
     function closeUpdate() {
@@ -5918,7 +5985,7 @@
       - <strong>טעמים ופונט:</strong> קודם בוחרים אם להציג טעמי המקרא, ואז בוחרים פונט קריאה מתוך רשימה עם תצוגה מקדימה. חלק מהפונטים מופיעים רק בלי טעמים; הפונטים עזרא וטעמי דוד עובדים גם עם טעמים, וברירת המחדל היא Noto Serif עם טעמים בגודל 20.<br>
       - <strong>נוסח:</strong> חב"ד, אשכנזי או ספרדי — משפיע על ההפטרה המוצגת.</p>
       <p><strong>קריאה בלי אינטרנט ועדכונים</strong><br>
-      במדור אופליין בהגדרות אפשר להוריד את כל הטקסטים למכשיר, כולל הפרשיות המחוברות וההפטרות, ולראות כמה מקום האתר תופס במכשיר ומתי הורד התוכן. אפשר גם להפעיל עדכון אוטומטי של תוכן האופליין, או למחוק את הנתונים שהורדו. כשמתווסף תוכן חדש לאתר, תופיע הודעה הממליצה להוריד את מה שחסר. וכשיש גרסה חדשה של האתר, יקפוץ חלון עם כפתור "רענן עכשיו" לעדכון. אפשר גם להתקין את האתר כאפליקציה — במסך הבית בטלפון, או כאפליקציה במחשב בכרום — כפתור ״התקנת האפליקציה״ בראש דף המידע ובמדור אופליין בהגדרות.</p>
+      במדור אופליין בהגדרות אפשר להוריד את כל הטקסטים למכשיר, כולל הפרשיות המחוברות וההפטרות, ולראות כמה מקום האתר תופס במכשיר ומתי הורד התוכן. אפשר גם להפעיל עדכון אוטומטי של תוכן האופליין, או למחוק את הנתונים שהורדו. כשמתווסף תוכן חדש לאתר, תופיע הודעה הממליצה להוריד את מה שחסר. אם גרסה חדשה יוצאת תוך כדי שימוש באתר, יקפוץ חלון עם כפתור "רענן עכשיו" לעדכון; בכניסה חדשה האתר נטען מיד בגרסה האחרונה. בתחתית ההגדרות מופיעה גרסת האתר וכפתור "בדוק עדכון" לבדיקה ידנית. אפשר גם להתקין את האתר כאפליקציה — במסך הבית בטלפון, או כאפליקציה במחשב בכרום — כפתור ״התקנת האפליקציה״ בראש דף המידע ובמדור אופליין בהגדרות.</p>
       <p><strong>שמירה אוטומטית</strong><br>
       ההתקדמות שלך נשמרת אוטומטית בדפדפן, כך שתוכל לחזור ולהמשיך מאותו מקום בכל פעם.</p>
       <p><strong>סנכרון בין מכשירים (אזור אישי)</strong><br>
