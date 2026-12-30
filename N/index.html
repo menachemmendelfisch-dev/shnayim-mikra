@@ -37,10 +37,11 @@
       if (window.renderInstallUI) window.renderInstallUI();
     });
   </script>
+  <link rel="preconnect" href="https://www.gstatic.com" crossorigin>
   <link rel="stylesheet" href="/fonts.css?v=6">
   <!-- Service Worker for PWA -->
   <script>
-    window.SITE_VERSION = 103; // keep in sync with CACHE_NAME in sw.js AND N/version.json (bump all three every deploy)
+    window.SITE_VERSION = 104; // keep in sync with CACHE_NAME in sw.js AND N/version.json (bump all three every deploy)
     // Reliable update detection: poll /version.json (no-store) while the
     // site is open. SW update events alone proved unreliable on some
     // devices, so the server version file is the source of truth.
@@ -6369,11 +6370,55 @@
     let _fb = null, _fbLoading = null, _syncUser = null, _syncId = localStorage.getItem('sm8_sync_id') || null;
     let _syncUnsub = null, _syncPushTimer = null, _applyingRemote = false, _lastSyncedAt = null, _pairTimer = null, _pairCode = null;
     let _devices = {};
+    let _authResolved = false;
+    // Cached account profile: on refresh the settings area shows the
+    // signed-in account immediately from local state while Firebase
+    // auth restores in the background (no signed-out flash / delay).
+    function cachedSyncProfile() {
+      try { return JSON.parse(localStorage.getItem('sm8_sync_profile') || 'null'); } catch (e) { return null; }
+    }
+    function cacheSyncProfile(u) {
+      try {
+        if (u) localStorage.setItem('sm8_sync_profile', JSON.stringify({
+          email: u.email || localStorage.getItem('sm8_sync_owner_email') || '',
+          name: u.displayName || '', photo: u.photoURL || '',
+          anon: !!u.isAnonymous,
+          prov: ((u.providerData || [])[0] || {}).providerId || ''
+        }));
+        else localStorage.removeItem('sm8_sync_profile');
+      } catch (e) { }
+    }
     function myDeviceId() {
       let id = localStorage.getItem('sm8_device_id');
       if (!id) { id = 'd' + Date.now().toString(36) + Math.random().toString(36).slice(2, 10); localStorage.setItem('sm8_device_id', id); }
       return id;
     }
+    const SAMSUNG_MODELS = {
+      'SM-S921':'Samsung Galaxy S24','SM-S926':'Samsung Galaxy S24+','SM-S928':'Samsung Galaxy S24 Ultra',
+      'SM-S931':'Samsung Galaxy S25','SM-S936':'Samsung Galaxy S25+','SM-S938':'Samsung Galaxy S25 Ultra','SM-S937':'Samsung Galaxy S25 Edge',
+      'SM-S911':'Samsung Galaxy S23','SM-S916':'Samsung Galaxy S23+','SM-S918':'Samsung Galaxy S23 Ultra','SM-S711':'Samsung Galaxy S23 FE',
+      'SM-S901':'Samsung Galaxy S22','SM-S906':'Samsung Galaxy S22+','SM-S908':'Samsung Galaxy S22 Ultra',
+      'SM-G991':'Samsung Galaxy S21','SM-G996':'Samsung Galaxy S21+','SM-G998':'Samsung Galaxy S21 Ultra','SM-G990':'Samsung Galaxy S21 FE',
+      'SM-F946':'Samsung Galaxy Z Fold5','SM-F956':'Samsung Galaxy Z Fold6','SM-F731':'Samsung Galaxy Z Flip5','SM-F741':'Samsung Galaxy Z Flip6',
+      'SM-A556':'Samsung Galaxy A55','SM-A546':'Samsung Galaxy A54','SM-A356':'Samsung Galaxy A35','SM-A346':'Samsung Galaxy A34',
+      'SM-A256':'Samsung Galaxy A25','SM-A156':'Samsung Galaxy A15','SM-A166':'Samsung Galaxy A16','SM-A366':'Samsung Galaxy A36','SM-A566':'Samsung Galaxy A56',
+      'SM-A736':'Samsung Galaxy A73','SM-A536':'Samsung Galaxy A53','SM-A336':'Samsung Galaxy A33','SM-A235':'Samsung Galaxy A23','SM-A145':'Samsung Galaxy A14',
+      'SM-X710':'Samsung Galaxy Tab S9','SM-X810':'Samsung Galaxy Tab S9+','SM-X910':'Samsung Galaxy Tab S9 Ultra'
+    };
+    function friendlyModel(raw) {
+      if (!raw) return raw;
+      const m = String(raw).trim();
+      const code = m.match(/SM-[A-Z]\d{3}/i);
+      if (code && SAMSUNG_MODELS[code[0].toUpperCase()]) return SAMSUNG_MODELS[code[0].toUpperCase()];
+      if (/^Pixel/i.test(m)) return 'Google ' + m;
+      return m;
+    }
+    // Old stored device names may carry a raw model code (SM-S921B) —
+    // translate on display too, so existing entries read friendly.
+    function friendlyDeviceName(name) {
+      return String(name || 'מכשיר').replace(/SM-[A-Z]\d{3}[A-Z0-9]*/gi, (c) => friendlyModel(c));
+    }
+    let _uaModel = null;
     function deviceLabel() {
       const ua = navigator.userAgent || '';
       const isWebView = /; wv\)/.test(ua) || (/Android/.test(ua) && /Version\/[\d.]+/.test(ua) && /Chrome/.test(ua));
@@ -6381,7 +6426,7 @@
       const model = ua.match(/Android[^;]*;\s*([^;)]+?)(?:\s+Build\/|;|\))/);
       if (/iPhone/.test(ua)) name = 'iPhone';
       else if (/iPad/.test(ua)) name = 'iPad';
-      else if (/Android/.test(ua)) name = model && model[1] ? model[1].trim() : 'אנדרואיד';
+      else if (/Android/.test(ua)) name = friendlyModel(_uaModel || (model && model[1] ? model[1].trim() : '')) || 'אנדרואיד';
       else if (/Windows/.test(ua)) name = 'מחשב Windows';
       else if (/Macintosh|Mac OS/.test(ua)) name = 'Mac';
       else if (/Linux/.test(ua)) name = 'מחשב Linux';
@@ -6394,6 +6439,17 @@
       else if (/Safari/.test(ua)) kind = 'Safari';
       else kind = 'דפדפן';
       return { name: name + ' · ' + kind, icon: /iPhone|Android/.test(ua) ? '📱' : (/iPad/.test(ua) ? '📱' : '💻') };
+    }
+    // Chrome hides the real model in the UA string; ask for it via
+    // User-Agent Client Hints and re-register with the friendly name.
+    function refineDeviceModel() {
+      try {
+        if (navigator.userAgentData && navigator.userAgentData.getHighEntropyValues) {
+          navigator.userAgentData.getHighEntropyValues(['model']).then((v) => {
+            if (v && v.model && v.model !== _uaModel) { _uaModel = v.model; if (_fb && _syncUser && _syncId) registerDevice(); }
+          }).catch(() => { });
+        }
+      } catch (e) { }
     }
     function deviceEntry() {
       const d = deviceLabel();
@@ -6443,7 +6499,7 @@
       box.innerHTML = entries.map(([id, d]) => {
         const when = d.lastSeen ? new Date(d.lastSeen).toLocaleString('he-IL', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) : '';
         const isActive = id === me || (d.lastSeen && (Date.now() - d.lastSeen) < 120000);
-        const name = String(d.name || 'מכשיר').replace(/</g, '&lt;');
+        const name = friendlyDeviceName(d.name).replace(/</g, '&lt;');
         return '<div class="dev-row"><div class="dev-ico">' + (d.icon || '💻') + '</div>' +
           '<div class="dev-meta"><div class="dev-name">' + name + (id === me ? '<span class="dev-this">המכשיר הזה</span>' : '') + '</div>' +
           '<div class="dev-sub">' + (isActive ? '<span class="dev-active">פעיל עכשיו</span>' : 'נראה לאחרונה: ' + when) + '</div></div>' +
@@ -6487,7 +6543,7 @@
     }
     function mergeRemote(r) {
       if (!r) return false;
-      if (r.devices) { _devices = r.devices; renderDevices(); }
+      if (r.devices) { _devices = r.devices; try { localStorage.setItem('sm8_devices', JSON.stringify(_devices)); } catch (e) { } renderDevices(); }
       let changed = false;
       _applyingRemote = true;
       try {
@@ -6572,12 +6628,18 @@
       }, (e) => console.warn('sync listener', e));
     }
     async function onSyncAuthChanged(u) {
+      _authResolved = true;
       if (u) {
+        cacheSyncProfile(u);
         localStorage.setItem('sm8_sync_signed', '1');
         if (u.email) localStorage.setItem('sm8_sync_email', u.email);
         if (!_syncId) { _syncId = u.uid; localStorage.setItem('sm8_sync_id', _syncId); }
         try { await syncPullAndMerge(); if (_syncUser) { await registerDevice(); startSyncListener(); startPresence(); if (_syncDirty) flushSyncPush(); } } catch (e) { console.warn(e); }
       } else {
+        // Genuinely signed out (auth finished restoring with no user):
+        // clear the cached profile so settings stop showing the account.
+        cacheSyncProfile(null);
+        localStorage.removeItem('sm8_sync_signed');
         if (_syncUnsub) { _syncUnsub(); _syncUnsub = null; }
       }
       renderSyncArea();
@@ -6739,7 +6801,7 @@
     }
     async function syncSignOut() {
       try { const fb = await loadFirebase(); await fb.A.signOut(fb.auth); } catch (e) { }
-      localStorage.removeItem('sm8_sync_signed'); localStorage.removeItem('sm8_sync_id'); localStorage.removeItem('sm8_sync_owner_email');
+      localStorage.removeItem('sm8_sync_signed'); localStorage.removeItem('sm8_sync_id'); localStorage.removeItem('sm8_sync_owner_email'); cacheSyncProfile(null); _authResolved = true;
       _syncId = null; _syncUser = null; renderSyncArea();
       syncMsg('התנתקתם. הנתונים במכשיר נשארו כפי שהם.');
     }
@@ -6757,23 +6819,29 @@
     function renderSyncArea() {
       const out = document.getElementById('syncSignedOut'), inn = document.getElementById('syncSignedIn');
       if (!out || !inn) return;
-      const signed = !!_syncUser;
+      // While Firebase auth is still restoring after a refresh, trust
+      // the cached profile so the account shows connected immediately.
+      const cached = (!_syncUser && !_authResolved && localStorage.getItem('sm8_sync_signed')) ? cachedSyncProfile() : null;
+      const signed = !!_syncUser || !!cached;
       out.style.display = signed ? 'none' : '';
       inn.style.display = signed ? '' : 'none';
       if (signed) {
-        const ownerEmail = _syncUser.email || localStorage.getItem('sm8_sync_owner_email') || '';
+        const ownerEmail = (_syncUser && _syncUser.email) || (cached && cached.email) || localStorage.getItem('sm8_sync_owner_email') || '';
+        const displayName = (_syncUser && _syncUser.displayName) || (cached && cached.name) || '';
+        const photo = (_syncUser && _syncUser.photoURL) || (cached && cached.photo) || '';
         const nm = document.getElementById('syncUserName');
-        if (nm) nm.textContent = _syncUser.displayName || (ownerEmail ? ownerEmail.split('@')[0] : 'חשבון מסונכרן');
+        if (nm) nm.textContent = displayName || (ownerEmail ? ownerEmail.split('@')[0] : 'חשבון מסונכרן');
         const em = document.getElementById('syncUserEmail');
         if (em) em.textContent = ownerEmail;
-        const prov = ((_syncUser.providerData || [])[0] || {}).providerId || '';
-        const method = _syncUser.isAnonymous ? 'מחובר באמצעות קוד צימוד' : (prov === 'google.com' ? 'מחובר עם Google' : 'מחובר עם קישור למייל');
+        const prov = _syncUser ? (((_syncUser.providerData || [])[0] || {}).providerId || '') : (cached && cached.prov) || '';
+        const anon = _syncUser ? _syncUser.isAnonymous : !!(cached && cached.anon);
+        const method = anon ? 'מחובר באמצעות קוד צימוד' : (prov === 'google.com' ? 'מחובר עם Google' : 'מחובר עם קישור למייל');
         const mt = document.getElementById('syncMethod');
         if (mt) mt.textContent = method;
         const av = document.getElementById('syncAvatar'), ini = document.getElementById('syncInitial');
         if (av && ini) {
-          if (_syncUser.photoURL) { av.src = _syncUser.photoURL; av.style.display = ''; ini.style.display = 'none'; }
-          else { av.style.display = 'none'; ini.style.display = ''; ini.textContent = (_syncUser.displayName || ownerEmail || 'ש').trim().charAt(0).toUpperCase(); }
+          if (photo) { av.src = photo; av.style.display = ''; ini.style.display = 'none'; }
+          else { av.style.display = 'none'; ini.style.display = ''; ini.textContent = (displayName || ownerEmail || 'ש').trim().charAt(0).toUpperCase(); }
         }
         const st = document.getElementById('syncStatus');
         if (st) st.textContent = _lastSyncedAt ? 'סונכרן לאחרונה: ' + _lastSyncedAt.toLocaleTimeString('he-IL', { hour: '2-digit', minute: '2-digit' }) : 'הסנכרון פעיל';
@@ -6781,6 +6849,8 @@
       }
     }
     function initSync() {
+      try { _devices = JSON.parse(localStorage.getItem('sm8_devices') || '{}') || {}; } catch (e) { _devices = {}; }
+      refineDeviceModel();
       renderSyncArea();
       const emailInp = document.getElementById('syncEmail');
       if (emailInp && localStorage.getItem('sm8_sync_email')) emailInp.value = localStorage.getItem('sm8_sync_email');
