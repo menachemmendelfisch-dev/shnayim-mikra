@@ -2449,10 +2449,10 @@
       /* split layout: panel on the menu-button side (left in RTL), own column,
          main content shrinks beside it and is never covered */
       body.side-open{padding-left:var(--side-w)}
-      body.side-open .hdr,body.side-open .spb{left:var(--side-w)}
+      /* only fixed bars need the offset; relative .hdr already shifts with body padding */
+      body.side-open.inRead .hdr,body.side-open .spb{left:var(--side-w)}
       .hdr,.spb{transition:left .25s ease,transform .18s ease,top .18s ease}
       body.side-open .rmain,body.side-open .hcon{max-width:min(720px,100%)}
-      body.side-open .page-back{transform:scaleX(-1)}
       #pnl,#pnlInfo{width:var(--side-w);right:auto;left:0;border-inline-start:1px solid rgba(212,175,55,.35);box-shadow:18px 0 40px rgba(0,0,0,.35)}
       #pnl>*,#pnlInfo>*{max-width:none}
       .side-tabs{display:flex}
@@ -2714,7 +2714,7 @@
   <!-- settings panel -->
   <div class="ovl" id="ovl" onclick="closeSet()"></div>
   <div class="pnl" id="pnl" role="dialog" aria-label="הגדרות">
-    <div class="page-hdr"><button type="button" class="page-back" onclick="closeSet()" aria-label="חזרה">→</button><div class="page-ttl">הגדרות</div><div class="side-tabs"><button type="button" class="on">הגדרות</button><button type="button" onclick="openInfo()">מידע</button><button type="button" onclick="openPrintChooser()">הדפסה</button><button type="button" onclick="shareHeader()">שיתוף</button></div></div>
+    <div class="page-hdr"><button type="button" class="page-back" onclick="closeSet()" aria-label="סגירה" title="סגירה">✕</button><div class="page-ttl">הגדרות</div><div class="side-tabs"><button type="button" class="on">הגדרות</button><button type="button" onclick="openInfo()">מידע</button><button type="button" onclick="openPrintChooser()">הדפסה</button><button type="button" onclick="shareHeader()">שיתוף</button></div></div>
 
     <div class="set-sec open" data-set-sec="account">
       <button type="button" class="set-sec-h" aria-expanded="true" aria-controls="setBody-account" onclick="toggleSetSec('account')"><span class="set-sec-t">חשבון וסנכרון</span><span class="set-sec-chev" aria-hidden="true"></span></button>
@@ -2933,7 +2933,7 @@
   <!-- info panel -->
   <div class="ovl" id="ovlInfo" onclick="closeInfo()"></div>
   <div class="pnl" id="pnlInfo" role="dialog" aria-label="מידע">
-    <div class="page-hdr"><button type="button" class="page-back" onclick="closeInfo()" aria-label="חזרה">→</button><div class="page-ttl">מידע</div><div class="side-tabs"><button type="button" onclick="openSet()">הגדרות</button><button type="button" class="on">מידע</button><button type="button" onclick="openPrintChooser()">הדפסה</button><button type="button" onclick="shareHeader()">שיתוף</button></div></div>
+    <div class="page-hdr"><button type="button" class="page-back" onclick="closeInfo()" aria-label="סגירה" title="סגירה">✕</button><div class="page-ttl">מידע</div><div class="side-tabs"><button type="button" onclick="openSet()">הגדרות</button><button type="button" class="on">מידע</button><button type="button" onclick="openPrintChooser()">הדפסה</button><button type="button" onclick="shareHeader()">שיתוף</button></div></div>
     <div style="font-size:.8rem;line-height:1.7">
       <p><strong>מהי המצווה?</strong> חז״ל תיקנו שכל יהודי יקרא בכל שבוע את <strong>פרשת השבוע</strong> פעמיים בלשון
         המקרא ופעם אחת בתרגום אונקלוס – ולכן קוראים לזה ״שנים מקרא ואחד תרגום״. מי שמשלים כך את פרשיותיו עם הציבור,
@@ -5712,7 +5712,7 @@
 
     function initInfoPanel() {
       const pnl = document.getElementById('pnlInfo');
-      pnl.innerHTML = `<div class="page-hdr"><button type="button" class="page-back" onclick="closeInfo()" aria-label="חזרה">→</button><div class="page-ttl">מידע</div><div class="side-tabs"><button type="button" onclick="openSet()">הגדרות</button><button type="button" class="on">מידע</button><button type="button" onclick="openPrintChooser()">הדפסה</button><button type="button" onclick="shareHeader()">שיתוף</button></div></div>
+      pnl.innerHTML = `<div class="page-hdr"><button type="button" class="page-back" onclick="closeInfo()" aria-label="סגירה" title="סגירה">✕</button><div class="page-ttl">מידע</div><div class="side-tabs"><button type="button" onclick="openSet()">הגדרות</button><button type="button" class="on">מידע</button><button type="button" onclick="openPrintChooser()">הדפסה</button><button type="button" onclick="shareHeader()">שיתוף</button></div></div>
     <div class="infotabs">
       <button class="infotab on" onclick="swInfoTab(0)">הוראות שימוש</button>
       <button class="infotab" onclick="swInfoTab(1)">שולחן ערוך הרב</button>
@@ -6398,7 +6398,7 @@
     else bootApp();
   </script>
     <div class="pnl" id="pnlPrint" role="dialog" aria-label="הדפסה">
-    <div class="page-hdr"><button type="button" class="page-back" onclick="closePrint()" aria-label="חזרה">→</button><div class="page-ttl" id="printScreenTtl">הדפסה</div><div class="side-tabs"><button type="button" onclick="openSet()">הגדרות</button><button type="button" onclick="openInfo()">מידע</button><button type="button" class="on">הדפסה</button><button type="button" onclick="shareHeader()">שיתוף</button></div></div>
+    <div class="page-hdr"><button type="button" class="page-back" onclick="closePrint()" aria-label="סגירה" title="סגירה">✕</button><div class="page-ttl" id="printScreenTtl">הדפסה</div><div class="side-tabs"><button type="button" onclick="openSet()">הגדרות</button><button type="button" onclick="openInfo()">מידע</button><button type="button" class="on">הדפסה</button><button type="button" onclick="shareHeader()">שיתוף</button></div></div>
     <div class="print-toolbar">
       <div class="print-chooser">
         <span id="printParashaLbl" style="font-weight:800;color:var(--gd)">איזו פרשה להדפיס?</span>
