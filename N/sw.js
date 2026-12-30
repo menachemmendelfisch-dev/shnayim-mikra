@@ -1,5 +1,6 @@
 // Service Worker for Shnayim Mikra PWA
-const CACHE_NAME = 'shnayim-mikra-cache-v99';
+const CACHE_NAME = 'shnayim-mikra-cache-v100';
+const SW_VERSION = 100; // keep in sync with SITE_VERSION in index.html
 const TEXTS_CACHE = 'sm-texts-v1';
 const CORE_ASSETS = [
   '/',
@@ -34,7 +35,17 @@ self.addEventListener('activate', (event) => {
       if (key !== CACHE_NAME && key !== TEXTS_CACHE) return caches.delete(key);
     }));
     await self.clients.claim();
+    const list = await self.clients.matchAll({ type: 'window' });
+    list.forEach((c) => c.postMessage({ type: 'sw-activated', version: SW_VERSION }));
   })());
+});
+
+// Page asks which version this worker is, so it only offers an update
+// when this worker is genuinely newer than the page now running.
+self.addEventListener('message', (event) => {
+  if (event.data && event.data.type === 'GET_VERSION' && event.ports && event.ports[0]) {
+    event.ports[0].postMessage({ type: 'sw-version', version: SW_VERSION });
+  }
 });
 
 function offlineFallback() {
