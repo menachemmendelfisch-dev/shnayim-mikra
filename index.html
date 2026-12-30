@@ -41,7 +41,7 @@
   <link rel="stylesheet" href="/fonts.css?v=6">
   <!-- Service Worker for PWA -->
   <script>
-    window.SITE_VERSION = 113; // keep in sync with CACHE_NAME in sw.js AND version.json (bump all three every deploy)
+    window.SITE_VERSION = 114; // keep in sync with CACHE_NAME in sw.js AND version.json (bump all three every deploy)
     // Reliable update detection: poll /version.json (no-store) while the
     // site is open. SW update events alone proved unreliable on some
     // devices, so the server version file is the source of truth.
@@ -2637,6 +2637,36 @@
 
     /* no blue tap/selection flash on touch */
     *{-webkit-tap-highlight-color:transparent!important}
+
+    /* ── palettes (theme picker) ── */
+    body[data-palette="blue"]{--bd:#1d3a5f;--bd2:#2f5b8f;--t:#dbeafe;--t2:#a9c6e8;--mu:#7ea3cc;--ac:#4f9cf9;--acd:rgba(79,156,249,.2);--gn:#2f5b8f;--gnd:#12263f;--gnb:#1d3a5f;--gd:#6db3ff}
+    body.lgt[data-palette="blue"]{--bg:#eef4fb;--bg2:#dde9f6;--s:#fff;--s2:#e8f0fa;--s3:#d7e5f4;--bd:#b9cfe6;--bd2:#93b4d6;--t:#12263f;--t2:#2c4a6e;--mu:#5b7ca3;--ac:#1668c4;--acd:#d6e7fa;--gnd:#e2eefb;--gnb:#1668c4;--gd:#1668c4}
+    body[data-palette="green"]{--bd:#1e4630;--bd2:#2e6b4a;--t:#dcf2e3;--t2:#a9d8ba;--mu:#7fb894;--ac:#3fbf72;--acd:rgba(63,191,114,.2);--gn:#2e6b4a;--gnd:#10291b;--gnb:#1e4630;--gd:#5fd68d}
+    body.lgt[data-palette="green"]{--bg:#edf6ef;--bg2:#dcefe1;--s:#fff;--s2:#e6f3ea;--s3:#d3e9da;--bd:#bcdcc7;--bd2:#93c4a5;--t:#123324;--t2:#2c5540;--mu:#5b8a6e;--ac:#178a4c;--acd:#d8f0e0;--gnd:#e0f2e6;--gnb:#178a4c;--gd:#178a4c}
+    body[data-palette="sefer"]{--bg:#171008;--bg2:#201608;--s:#241a0d;--s2:#2e2110;--s3:#3a2a15;--bd:#6b4e1e;--bd2:#96702c;--t:#f3e2b8;--t2:#dfc58c;--mu:#bfa05e;--ac:#c9973f;--acd:rgba(201,151,63,.22);--gn:#7a5a22;--gnd:#33240e;--gnb:#5c4218;--gd:#d9ab55}
+    body.lgt[data-palette="sefer"]{--bg:#f6ecd4;--bg2:#eee0bd;--s:#fdf7e3;--s2:#f3e8c8;--s3:#ead9ac;--bd:#d8c08a;--bd2:#bfa05e;--t:#33240e;--t2:#5c4718;--mu:#8a713c;--ac:#9a6d1c;--acd:#f0e0b4;--gnd:#f0e2ba;--gnb:#9a6d1c;--gd:#9a6d1c}
+    .pal-grid{display:flex;gap:.5rem;flex-wrap:wrap}
+    .pal-card{flex:1;min-width:64px;border:2px solid var(--bd);border-radius:12px;background:var(--s);color:var(--t);padding:.5rem .3rem;cursor:pointer;font-family:inherit;font-size:.78rem;font-weight:700;display:flex;flex-direction:column;align-items:center;gap:.35rem}
+    .pal-card.on{border-color:var(--ac);box-shadow:0 0 0 2px var(--acd)}
+    .pal-sw{width:34px;height:22px;border-radius:7px;border:1px solid rgba(0,0,0,.18)}
+    /* yearly calendar */
+    .yc-head{display:flex;align-items:center;justify-content:space-between;gap:.6rem;margin:.4rem 0 .8rem}
+    .yc-title{font-family:'Rubik',serif;font-size:1.15rem;font-weight:800;color:var(--t);text-align:center;flex:1}
+    .yc-nav{width:40px;height:40px;border-radius:12px;border:1px solid var(--bd);background:var(--s);color:var(--t);font-size:1.2rem;cursor:pointer}
+    .yc-row{display:flex;align-items:center;gap:.7rem;width:100%;text-align:right;background:var(--s);border:1px solid var(--bd);border-radius:12px;padding:.6rem .8rem;margin-bottom:.45rem;cursor:pointer;font-family:inherit;color:var(--t)}
+    .yc-row.thisweek{border-color:var(--ac);box-shadow:0 0 0 2px var(--acd)}
+    .yc-date{min-width:86px;font-size:.78rem;color:var(--mu);line-height:1.35}
+    .yc-name{flex:1;font-weight:800;font-size:1rem}
+    .yc-badge{font-size:.68rem;font-weight:800;color:var(--ac);border:1px solid var(--ac);border-radius:999px;padding:.12rem .5rem;white-space:nowrap}
+    .yc-today{font-size:.68rem;font-weight:800;background:var(--ac);color:#161314;border-radius:999px;padding:.12rem .5rem;white-space:nowrap}
+    /* auto-scroll */
+    .float-auto{position:fixed;bottom:calc(1rem + env(safe-area-inset-bottom));left:1rem;z-index:330;display:none;align-items:center;gap:.4rem;min-height:50px;padding:.65rem 1rem;border-radius:999px;border:1px solid var(--bd2);background:var(--s);color:var(--t);font-family:inherit;font-size:.9rem;font-weight:800;cursor:pointer;box-shadow:0 14px 34px rgba(0,0,0,.3)}
+    body.inRead .float-auto{display:flex}
+    .float-auto.on{background:var(--ac);color:#161314;border-color:var(--ac)}
+    @media(max-width:480px){.float-auto{left:.75rem;bottom:calc(.75rem + env(safe-area-inset-bottom));padding:.6rem .85rem}}
+    .speed-row{display:flex;align-items:center;gap:.7rem;flex:1;max-width:260px}
+    .speed-row input[type=range]{flex:1;accent-color:var(--ac)}
+    .speed-val{min-width:2ch;text-align:center;font-weight:800;color:var(--t)}
     button,a,.vcard,.vsec,.cseg,.pc,.achip,.hdr-title,[onclick]{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
     button:active,a:active,[onclick]:active{outline:none}
     .vcard::selection,.vsec::selection,.cseg::selection{background:transparent}
@@ -2661,6 +2691,7 @@
         <button type="button" role="menuitem" onclick="hdrMenuGo(openSet)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.87l.06.06a2.12 2.12 0 0 1-3 3l-.06-.06A1.7 1.7 0 0 0 15 19.4a1.7 1.7 0 0 0-1 .6 1.7 1.7 0 0 0-.33 1v.17a2.12 2.12 0 0 1-4.24 0v-.09A1.7 1.7 0 0 0 9 19.4a1.7 1.7 0 0 0-1.87-.34l-.06.06a2.12 2.12 0 0 1-3-3l.06-.06A1.7 1.7 0 0 0 4.6 15a1.7 1.7 0 0 0-.6-1 1.7 1.7 0 0 0-1-.33h-.17a2.12 2.12 0 0 1 0-4.24h.09A1.7 1.7 0 0 0 4.6 9a1.7 1.7 0 0 0 .34-1.87l-.06-.06a2.12 2.12 0 0 1 3-3l.06.06A1.7 1.7 0 0 0 9 4.6a1.7 1.7 0 0 0 1-.6 1.7 1.7 0 0 0 .33-1h.17a2.12 2.12 0 0 1 4.24 0v.09A1.7 1.7 0 0 0 15 4.6a1.7 1.7 0 0 0 1.87.34l.06-.06a2.12 2.12 0 0 1 3 3l-.06.06A1.7 1.7 0 0 0 19.4 9a1.7 1.7 0 0 0 .6 1 1.7 1.7 0 0 0 1 .33h.17a2.12 2.12 0 0 1 0 4.24h-.09a1.7 1.7 0 0 0-1 .6z"/></svg>הגדרות</button>
         <button type="button" role="menuitem" onclick="hdrMenuGo(openInfo)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 11v5"/><circle cx="12" cy="8" r=".85" fill="currentColor" stroke="none"/></svg>מידע</button>
         <button type="button" role="menuitem" onclick="hdrMenuGo(openPrintChooser)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9V2h12v7"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>הדפסת פרשה</button>
+        <button type="button" role="menuitem" onclick="hdrMenuGo(openYearCal)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>לוח שנה שנתי</button>
         <button type="button" role="menuitem" id="hdrShareBtn" onclick="hdrMenuGo(shareHeader)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.59 13.51 6.83 3.98M15.41 6.51l-6.82 3.98"/></svg><span id="hdrShareLbl">שיתוף האתר</span></button>
       </div>
     </div>
@@ -2767,6 +2798,7 @@
     <div class="htabs">
       <button class="htab on" id="tW" onclick="swTab('w')">פרשת השבוע</button>
       <button class="htab" id="tA" onclick="swTab('a')">כל הפרשיות</button>
+      <button class="htab" id="tC" onclick="swTab('c')">לוח שנה</button>
     </div>
 
     <!-- week tab -->
@@ -2838,6 +2870,15 @@
       </div>
       <div id="pgrid"></div>
     </div>
+
+    <div id="hC" class="hcon" style="display:none">
+      <div class="yc-head">
+        <button class="yc-nav" onclick="ycNav(-1)" aria-label="שנה קודמת">›</button>
+        <div class="yc-title" id="ycTitle">לוח שנה</div>
+        <button class="yc-nav" onclick="ycNav(1)" aria-label="שנה הבאה">‹</button>
+      </div>
+      <div id="ycList"><div class="loading"><div class="spin"></div><span>טוען לוח שנה...</span></div></div>
+    </div>
   </div>
 
   <!-- ══════════════ READ ══════════════ -->
@@ -2868,6 +2909,7 @@
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12l7 7 7-7"/></svg>
       <span>הפסוק הבא</span>
     </button>
+    <button type="button" class="float-auto" id="floatAuto" onclick="toggleAutoScroll()" title="גלילה אוטומטית" aria-label="גלילה אוטומטית" aria-pressed="false"><span id="floatAutoIco">▶</span><span>גלילה</span></button>
   </div>
 
   <!-- settings panel -->
@@ -2952,6 +2994,25 @@
       <div class="tg">
         <button class="to on" id="tDK" onclick="setThm('dark')">כהה</button>
         <button class="to" id="tDL" onclick="setThm('light')">בהיר</button>
+      </div>
+    </div>
+    <div class="sr" style="display:block">
+      <div class="sl" style="margin-bottom:.5rem">ערכת נושא</div>
+      <div class="pal-grid">
+        <button class="pal-card" id="palGold" onclick="setPalette('gold')"><span class="pal-sw" style="background:linear-gradient(135deg,#f7efdb 50%,#d4af37 50%)"></span>זהב וקרם</button>
+        <button class="pal-card" id="palBlue" onclick="setPalette('blue')"><span class="pal-sw" style="background:linear-gradient(135deg,#ffffff 50%,#1668c4 50%)"></span>כחול־לבן</button>
+        <button class="pal-card" id="palGreen" onclick="setPalette('green')"><span class="pal-sw" style="background:linear-gradient(135deg,#f2fbf4 50%,#178a4c 50%)"></span>ירוק</button>
+        <button class="pal-card" id="palSefer" onclick="setPalette('sefer')"><span class="pal-sw" style="background:linear-gradient(135deg,#f6ecd4 50%,#7a5a22 50%)"></span>ספר תורה</button>
+      </div>
+    </div>
+    <div class="sr">
+      <div>
+        <div class="sl">מהירות גלילה אוטומטית</div>
+        <div class="ss">כפתור הגלילה במסך הקריאה. נגיעה במסך או סימון פסוק עוצרים אותה</div>
+      </div>
+      <div class="speed-row">
+        <input type="range" id="autoSpeed" min="1" max="10" step="1" value="3" oninput="setAutoSpeed(this.value)" aria-label="מהירות גלילה אוטומטית">
+        <span class="speed-val" id="autoSpeedVal">3</span>
       </div>
     </div>
     <div class="sr">
@@ -3566,7 +3627,7 @@
     const sameDay = (a, b) => startOfDay(a).getTime() === startOfDay(b).getTime();
     let viewDate = startOfDay(new Date()); // date whose week is shown on home
     let calMode = 'he', calCursor = new Date(viewDate);
-    let cfg = { thm: 'dark', fnt: 'md', fntSize: 20, readFnt: 'noto', align: 'justify', hd: false, cont: false, bold: false, taamim: true, nusach: 'chabad' };
+    let cfg = { thm: 'dark', fnt: 'md', fntSize: 20, readFnt: 'noto', align: 'justify', hd: false, cont: false, bold: false, taamim: true, nusach: 'chabad', palette: 'gold', autoSpeed: 3 };
     let cache = {}, done = {}, colld = {}, bFlt = null;
 
     // Keys: done[parshaIdx] = Set of "vi_1","vi_2","vi_3"
@@ -3789,6 +3850,77 @@
       if (pi >= 0) { hI = pi; sv(); updHome(); openReadAt(0, { push: false }); }
       else goHome({ push: false });
     });
+
+
+    // ── YEARLY CALENDAR ──
+    let ycYear = new Date().getFullYear();
+    function ycNav(d) { ycYear = Math.min(2045, Math.max(2025, ycYear + d)); renderYearCal(); }
+    async function renderYearCal() {
+      const list = document.getElementById('ycList'), ttl = document.getElementById('ycTitle');
+      if (!list) return;
+      if (ttl) ttl.textContent = 'לוח שנה ' + ycYear;
+      let cal, sp;
+      try { cal = await fetchTextFile('calendar'); sp = await fetchTextFile('special-haftarot'); }
+      catch (e) { list.innerHTML = '<div class="errb">לא הצלחנו לטעון את לוח השנה. בדקו את החיבור ונסו שוב.</div>'; return; }
+      const today = startOfDay(new Date());
+      const thisSat = addDays(today, (6 - today.getDay() + 7) % 7);
+      const keys = Object.keys(cal).filter(k => k.startsWith(ycYear + '-')).sort();
+      if (!keys.length) { list.innerHTML = '<div class="errb">אין נתונים לשנה זו</div>'; return; }
+      list.innerHTML = keys.map(k => {
+        const [y, m, d] = k.split('-').map(Number);
+        const date = new Date(y, m - 1, d);
+        const idx = SLUGS.indexOf(cal[k]);
+        const name = idx >= 0 ? P[idx].n : cal[k];
+        const sk = sp.byDate && sp.byDate[k];
+        const spec = sk && sp.specials && sp.specials[sk];
+        const isThis = sameDay(date, thisSat);
+        const isToday = sameDay(date, today);
+        return '<button type="button" class="yc-row' + (isThis ? ' thisweek' : '') + '" onclick="openCalParasha(' + idx + ',' + y + ',' + (m - 1) + ',' + d + ')">' +
+          '<span class="yc-date">' + mkDate(date) + '<br>' + d + '/' + m + '/' + y + '</span>' +
+          '<span class="yc-name">פרשת ' + name + '</span>' +
+          (spec ? '<span class="yc-badge">' + spec.title + '</span>' : '') +
+          (isToday ? '<span class="yc-today">היום</span>' : isThis ? '<span class="yc-today">השבוע</span>' : '') +
+          '</button>';
+      }).join('');
+      const cur = list.querySelector('.yc-row.thisweek');
+      if (cur && ycYear === new Date().getFullYear()) setTimeout(() => cur.scrollIntoView({ block: 'center' }), 60);
+    }
+    function openCalParasha(i, y, m, d) {
+      if (i < 0) return;
+      viewDate = new Date(y, m, d); // so special haftarah of that Shabbat applies
+      hI = i; sv(); updHome();
+      openReadAt(0);
+    }
+
+    // ── AUTO-SCROLL ──
+    let _autoOn = false, _autoRaf = 0, _autoLast = 0;
+    function autoScrollBtn() {
+      const b = document.getElementById('floatAuto'); if (!b) return;
+      b.classList.toggle('on', _autoOn);
+      b.setAttribute('aria-pressed', String(_autoOn));
+      const ico = document.getElementById('floatAutoIco'); if (ico) ico.textContent = _autoOn ? '❚❚' : '▶';
+    }
+    function stopAutoScroll() { _autoOn = false; if (_autoRaf) cancelAnimationFrame(_autoRaf); _autoRaf = 0; autoScrollBtn(); }
+    function toggleAutoScroll() {
+      if (_autoOn) { stopAutoScroll(); return; }
+      if (!inReading()) return;
+      _autoOn = true; _autoLast = performance.now(); autoScrollBtn();
+      const step = (now) => {
+        if (!_autoOn) return;
+        if (!inReading()) { stopAutoScroll(); return; }
+        const dt = Math.min(100, now - _autoLast); _autoLast = now;
+        const pxPerSec = 12 * Math.pow(1.45, (cfg.autoSpeed || 3) - 1); // ~12..~340 px/s
+        const before = window.scrollY;
+        window.scrollBy(0, pxPerSec * dt / 1000);
+        if (window.scrollY === before && before > 0) { /* at bottom */ stopAutoScroll(); return; }
+        _autoRaf = requestAnimationFrame(step);
+      };
+      _autoRaf = requestAnimationFrame(step);
+    }
+    // Pause on touch / wheel / marking a verse
+    document.addEventListener('touchstart', e => { if (_autoOn && !e.target.closest('#floatAuto')) stopAutoScroll(); }, { passive: true });
+    document.addEventListener('wheel', e => { if (_autoOn && !e.target.closest('#floatAuto')) stopAutoScroll(); }, { passive: true });
+    document.addEventListener('click', e => { if (_autoOn && e.target.closest('.vsec,.cseg,.vcard')) stopAutoScroll(); }, true);
 
     // ── INIT ──
     function init() {
@@ -4910,9 +5042,13 @@
     function swTab(t) {
       document.getElementById('tW').classList.toggle('on', t === 'w');
       document.getElementById('tA').classList.toggle('on', t === 'a');
+      document.getElementById('tC')?.classList.toggle('on', t === 'c');
       document.getElementById('hW').style.display = t === 'w' ? '' : 'none';
       document.getElementById('hA').style.display = t === 'a' ? '' : 'none';
+      const hc = document.getElementById('hC'); if (hc) hc.style.display = t === 'c' ? '' : 'none';
+      if (t === 'c') renderYearCal();
     }
+    function openYearCal() { goHome(); swTab('c'); }
     function fb(b) {
       bFlt = b;
       document.querySelectorAll('.bf').forEach(el => el.classList.toggle('on',
@@ -6009,6 +6145,9 @@
     }
     function syncUI() {
       t('tDK', cfg.thm === 'dark'); t('tDL', cfg.thm === 'light');
+      t('palGold', (cfg.palette || 'gold') === 'gold'); t('palBlue', cfg.palette === 'blue'); t('palGreen', cfg.palette === 'green'); t('palSefer', cfg.palette === 'sefer');
+      const asp = document.getElementById('autoSpeed'); if (asp) asp.value = cfg.autoSpeed || 3;
+      const asv = document.getElementById('autoSpeedVal'); if (asv) asv.textContent = cfg.autoSpeed || 3;
       const fv = document.getElementById('fntSizeVal'); if (fv) fv.textContent = cfg.fntSize || 19;
       const fm = document.getElementById('fntMinus'); if (fm) fm.disabled = (cfg.fntSize || 19) <= 14;
       const fp = document.getElementById('fntPlus'); if (fp) fp.disabled = (cfg.fntSize || 19) >= 32;
@@ -6066,7 +6205,9 @@
       document.documentElement.style.setProperty('--readFont', sel[0]);
       document.documentElement.style.setProperty('--readFontFallback', sel.slice(1).join(','));
     }
-    function applyThm() { document.body.classList.toggle('lgt', cfg.thm === 'light'); }
+    function applyThm() { document.body.classList.toggle('lgt', cfg.thm === 'light'); document.body.dataset.palette = cfg.palette || 'gold'; }
+    function setPalette(p) { cfg.palette = p; applyThm(); sv(); syncUI(); }
+    function setAutoSpeed(v) { cfg.autoSpeed = Math.min(10, Math.max(1, Math.round(+v) || 3)); const el = document.getElementById('autoSpeedVal'); if (el) el.textContent = cfg.autoSpeed; sv(); }
     function swInfoTab(idx) {
       const tabs = document.querySelectorAll('.infotab');
       const sections = document.querySelectorAll('.infoc');
@@ -6085,7 +6226,7 @@
       <h3>הוראות שימוש</h3>
       <div class="install-slot" id="installSlotInfo"></div>
       <p><strong>בחירת פרשה</strong><br>
-      בעמוד הראשי תוכל לבחור את הפרשה שברצונך לקרוא מתוך רשימת כל הפרשות של השנה. לחץ על הכרטיס של הפרשה כדי להתחיל לקרוא. הפרשיות המחוברות (כמו חקת–בלק ותרומה–תצוה) מופיעות בתוך הספר שלהן, מיד אחרי הפרשה השנייה של הזוג, במסגרת מקווקוות ובתווית "מחוברות". לחיצה על כפתור התאריך העברי בראש העמוד פותחת לוח שנה — עברי או לועזי — ובחירת תאריך מציגה את פרשת השבוע של אותו תאריך; כפתור "חזרה לפרשת השבוע" מחזיר להיום.</p>
+      בעמוד הראשי תוכל לבחור את הפרשה שברצונך לקרוא מתוך רשימת כל הפרשות של השנה. לחץ על הכרטיס של הפרשה כדי להתחיל לקרוא. הפרשיות המחוברות (כמו חקת–בלק ותרומה–תצוה) מופיעות בתוך הספר שלהן, מיד אחרי הפרשה השנייה של הזוג, במסגרת מקווקוות ובתווית "מחוברות". בלשונית לוח שנה (או מתפריט שלוש הנקודות) מופיעות כל שבתות השנה עם פרשת השבוע ושבתות מיוחדות — לחיצה על שבת פותחת את פרשתה לקריאה. לחיצה על כפתור התאריך העברי בראש העמוד פותחת לוח שנה — עברי או לועזי — ובחירת תאריך מציגה את פרשת השבוע של אותו תאריך; כפתור "חזרה לפרשת השבוע" מחזיר להיום.</p>
       <p><strong>קישור לכל פרשה ושיתוף</strong><br>
       לכל פרשה יש קישור משלה שנכנס ישר לקריאתה — אפשר לשמור אותו במועדפים או לשתף. כפתור השיתוף פותח אפשרויות: שיתוף ישיר בוואטסאפ, שיתוף במייל, או שיתוף רגיל. בראש המסך הוא משתף את האתר עצמו, ובתוך קריאת פרשה הוא משתף את אותה פרשה עם שמה.</p>
       <p><strong>זמן קריאה משוער והדפסה</strong><br>
