@@ -41,7 +41,7 @@
   <link rel="stylesheet" href="/fonts.css?v=6">
   <!-- Service Worker for PWA -->
   <script>
-    window.SITE_VERSION = 120; // keep in sync with CACHE_NAME in sw.js AND version.json (bump all three every deploy)
+    window.SITE_VERSION = 121; // keep in sync with CACHE_NAME in sw.js AND version.json (bump all three every deploy)
     // Reliable update detection: poll /version.json (no-store) while the
     // site is open. SW update events alone proved unreliable on some
     // devices, so the server version file is the source of truth.
@@ -2586,15 +2586,20 @@
       #pnl,#pnlInfo{width:var(--side-w);right:auto;left:0;border-inline-start:1px solid rgba(var(--ac-rgb),.35);box-shadow:18px 0 40px rgba(0,0,0,.35)}
       #pnl>*,#pnlInfo>*{max-width:none}
       /* print in side panel (wide screens), expandable to full window */
-      body.side-open.print-side{padding-left:min(560px,48vw)}
-      body.side-open.print-side.inRead .hdr,body.side-open.print-side .spb{left:min(560px,48vw)}
+      body.side-open.print-side{padding-left:var(--print-w,min(560px,48vw))}
+      body.side-open.print-side.inRead .hdr,body.side-open.print-side .spb{left:var(--print-w,min(560px,48vw))}
       body.side-open .float-auto{left:calc(var(--side-w) + 1rem)}
-      body.side-open.print-side .float-auto{left:calc(min(560px,48vw) + 1rem)}
-      body:not(.print-full) #pnlPrint{width:min(560px,48vw);right:auto;left:0;border-inline-start:1px solid rgba(var(--ac-rgb),.35);box-shadow:18px 0 40px rgba(0,0,0,.35)}
+      body.side-open.print-side .float-auto{left:calc(var(--print-w,min(560px,48vw)) + 1rem)}
+      body:not(.print-full) #pnlPrint{width:var(--print-w,min(560px,48vw));right:auto;left:0;border-inline-start:1px solid rgba(var(--ac-rgb),.35);box-shadow:18px 0 40px rgba(0,0,0,.35)}
       body:not(.print-full) #pnlPrint>*{max-width:none}
       body:not(.print-full) #pnlPrint .print-sheet{padding:1rem .8rem}
       .print-expand{display:inline-flex}
       .side-tabs{display:flex}
+      .pnl-resize{position:absolute;top:0;right:-5px;width:10px;height:100%;cursor:ew-resize;z-index:620;touch-action:none}
+      .pnl-resize::after{content:'';position:absolute;top:50%;right:4px;width:3px;height:56px;margin-top:-28px;border-radius:3px;background:rgba(var(--ac-rgb),.55)}
+      .pnl-resize:hover::after,body.pnl-resizing .pnl-resize::after{background:rgba(var(--ac-rgb),.95)}
+      body.pnl-resizing{cursor:ew-resize;user-select:none}
+      body.pnl-resizing *{transition:none!important}
     }
 
     /* ─── Share options sheet ─── */
@@ -2657,7 +2662,7 @@
     .auto-speed-pop{position:fixed;bottom:calc(4.6rem + env(safe-area-inset-bottom));left:1rem;z-index:340;display:none;align-items:center;gap:.6rem;padding:.7rem .9rem;border-radius:16px;border:1px solid rgba(var(--ac-rgb),.5);background:var(--s);color:var(--t);box-shadow:0 16px 40px rgba(0,0,0,.35);font-size:.85rem;font-weight:800;transition:left .25s ease}
     .auto-speed-pop.on{display:flex}
     .auto-speed-pop input[type=range]{width:130px;accent-color:var(--ac)}
-    @media(min-width:1024px){body.side-open .auto-speed-pop{left:calc(var(--side-w) + 1rem)}body.side-open.print-side .auto-speed-pop{left:calc(min(560px,48vw) + 1rem)}}
+    @media(min-width:1024px){body.side-open .auto-speed-pop{left:calc(var(--side-w) + 1rem)}body.side-open.print-side .auto-speed-pop{left:calc(var(--print-w,min(560px,48vw)) + 1rem)}}
     .speed-row{display:flex;align-items:center;gap:.7rem;flex:1;max-width:260px}
     .speed-row input[type=range]{flex:1;accent-color:var(--ac)}
     .speed-val{min-width:2ch;text-align:center;font-weight:800;color:var(--t)}
@@ -3984,6 +3989,8 @@
           printParasha(false);
         })();
       }
+      initPanelResize();
+      if (!_initPage) maybeDefaultPanel();
       setTimeout(checkWelcome, 500);
       setTimeout(checkOfflineUpdate, 900);
       checkOfflineStatus();
@@ -4530,6 +4537,7 @@
       showPage('print', false); // already shown above; don't push history twice
     }
     function closePanelOnly() {
+      try { sessionStorage.setItem('sm8_panel_closed','1'); } catch(e){}
       // X closes the panel only — it must not act as browser Back
       // (which could return to a previous panel/parasha). The current
       // history entry is rewritten in place, so no navigation happens.
@@ -5039,6 +5047,9 @@
     }
 
     function goHome(opts) {
+      // Home closes any open panel (settings/info/print) so home shows cleanly
+      if (typeof showPage === 'function' && _pageOpen) { try { sessionStorage.setItem('sm8_panel_closed','1'); } catch(e){} showPage(null, false); }
+      document.body.classList.remove('print-full'); window._printFull = false;
       if (!opts || opts.push !== false) pushPath('/', null);
       setMeta(null);
       document.getElementById('vRead').style.display = 'none';
@@ -6127,6 +6138,55 @@
       if (push) { try { history.pushState({ page: name }, '', location.pathname + location.search + '#' + name); } catch (e) { } }
     }
     window.addEventListener('resize', () => { if (_pageOpen) showPage(_pageOpen, false); });
+    // ── Side panel width: drag edge to resize, persisted ──
+    function applySideWidths() {
+      try {
+        const w = parseInt(localStorage.getItem('sm8_side_w') || '', 10);
+        if (w >= 300 && w <= 820) document.documentElement.style.setProperty('--side-w', w + 'px');
+        const pw = parseInt(localStorage.getItem('sm8_print_w') || '', 10);
+        if (pw >= 340 && pw <= 900) document.documentElement.style.setProperty('--print-w', pw + 'px');
+      } catch (e) { }
+    }
+    applySideWidths();
+    function initPanelResize() {
+      [['pnl','--side-w','sm8_side_w'],['pnlInfo','--side-w','sm8_side_w'],['pnlPrint','--print-w','sm8_print_w']].forEach(([id, varName, key]) => {
+        const pnl = document.getElementById(id); if (!pnl || pnl.querySelector('.pnl-resize')) return;
+        const h = document.createElement('div');
+        h.className = 'pnl-resize'; h.title = 'גררו לשינוי רוחב החלונית'; h.setAttribute('aria-hidden','true');
+        pnl.appendChild(h);
+        h.addEventListener('pointerdown', e => {
+          if (!window.matchMedia('(min-width:1024px)').matches) return;
+          if (id === 'pnlPrint' && window._printFull) return;
+          e.preventDefault(); e.stopPropagation();
+          const startX = e.clientX, startW = pnl.getBoundingClientRect().width;
+          document.body.classList.add('pnl-resizing');
+          const move = ev => {
+            const max = Math.min(820, Math.round(window.innerWidth * 0.72));
+            const w = Math.max(300, Math.min(max, Math.round(startW + (ev.clientX - startX))));
+            document.documentElement.style.setProperty(varName, w + 'px');
+            pnl.dataset.newW = w;
+          };
+          const up = () => {
+            document.removeEventListener('pointermove', move);
+            document.removeEventListener('pointerup', up);
+            document.body.classList.remove('pnl-resizing');
+            if (pnl.dataset.newW) { try { localStorage.setItem(key, pnl.dataset.newW); } catch (err) { } }
+          };
+          document.addEventListener('pointermove', move);
+          document.addEventListener('pointerup', up);
+        });
+      });
+    }
+    // Desktop/wide: open with settings side panel by default (closable;
+    // once closed it does not reopen in the same session).
+    function maybeDefaultPanel() {
+      try {
+        if (!window.matchMedia('(min-width:1024px)').matches) return;
+        if (_pageOpen) return;
+        if (sessionStorage.getItem('sm8_panel_closed')) return;
+        openSet(false);
+      } catch (e) { }
+    }
     window._printFull = false;
     function togglePrintFull() { window._printFull = !window._printFull; document.body.classList.toggle('print-full', window._printFull); const b=document.getElementById('printExpandBtn'); if(b){b.textContent = window._printFull ? '⤡' : '⤢'; const t=window._printFull?'חלונית צד':'חלון גדול'; b.title=t; b.setAttribute('aria-label',t);} showPage('print', false); }
     function openSet(push = true) { initSetSecs(); renderInstallUI(); showPage('settings', push); syncUI(); renderStats(); syncReminderUI(); renderSyncArea(); renderDevices(); refreshOfflineInfo(); if (localStorage.getItem('sm8_sync_signed')) loadFirebase().catch(()=>{}); }
