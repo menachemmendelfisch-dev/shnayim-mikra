@@ -41,7 +41,7 @@
   <link rel="stylesheet" href="/fonts.css?v=6">
   <!-- Service Worker for PWA -->
   <script>
-    window.SITE_VERSION = 118; // keep in sync with CACHE_NAME in sw.js AND version.json (bump all three every deploy)
+    window.SITE_VERSION = 119; // keep in sync with CACHE_NAME in sw.js AND version.json (bump all three every deploy)
     // Reliable update detection: poll /version.json (no-store) while the
     // site is open. SW update events alone proved unreliable on some
     // devices, so the server version file is the source of truth.
@@ -342,7 +342,8 @@
       left: 0;
       right: 0;
       z-index: 340;
-      transform: translateY(-110%);
+      /* reading bars stay visible while scrolling (Mendy, v119) */
+      transform: none;
       transition: transform .18s ease;
     }
 
@@ -1096,7 +1097,7 @@
       box-shadow: 0 8px 20px rgba(0, 0, 0, .22)
     }
 
-    body.inRead.showHdr .spb {
+    body.inRead .spb {
       top: 56px
     }
 
@@ -2544,6 +2545,7 @@
     .hero{position:relative;overflow:hidden;background:linear-gradient(165deg,rgba(var(--ac-rgb),.14),rgba(255,255,255,.035) 46%,rgba(255,255,255,.02));border:1px solid rgba(var(--ac-rgb),.34);border-radius:22px;padding:1.25rem 1.15rem 1.15rem}
     .hero::before{content:'';position:absolute;inset:0 0 auto;height:3px;background:linear-gradient(90deg,transparent,var(--ac),#f8e4a0,var(--ac),transparent)}
     body.lgt .hero{background:linear-gradient(165deg,#fff8df,#fff 52%,#fdfaf0);border-color:rgba(170,138,55,.38)}
+    .siman-line{text-align:center;margin:1.2rem auto .4rem;padding:.7rem 1rem;max-width:520px;border:1px solid rgba(var(--ac-rgb),.4);border-radius:14px;background:rgba(var(--ac-rgb),.08);font-size:.95rem;color:var(--t)}
     .hero-stats{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:center;gap:.28rem .55rem;margin:.7rem auto .1rem;max-width:560px;line-height:1.5}
     .hstat{display:inline-flex;align-items:baseline;gap:.32rem;white-space:nowrap}
     .hstat-lbl{font-size:.72rem;font-weight:600;color:var(--mu)}
@@ -2632,6 +2634,7 @@
     @media (orientation:landscape) and (max-height:540px){
       body{min-height:100dvh}
       .hdr{height:48px;padding-inline:max(1rem,env(safe-area-inset-left),env(safe-area-inset-right))}
+      body.inRead .spb{top:48px}
       .hcon{max-width:860px;padding:.6rem max(1rem,env(safe-area-inset-left),env(safe-area-inset-right)) 3rem}
       .rmain{max-width:860px;padding-inline:max(.75rem,env(safe-area-inset-left),env(safe-area-inset-right))}
       .pnl{padding-inline:max(1.1rem,env(safe-area-inset-left),env(safe-area-inset-right))}
@@ -2644,16 +2647,6 @@
     /* no blue tap/selection flash on touch */
     *{-webkit-tap-highlight-color:transparent!important}
 
-    /* yearly calendar */
-    .yc-head{display:flex;align-items:center;justify-content:space-between;gap:.6rem;margin:.4rem 0 .8rem}
-    .yc-title{font-family:'Rubik',serif;font-size:1.15rem;font-weight:800;color:var(--t);text-align:center;flex:1}
-    .yc-nav{width:40px;height:40px;border-radius:12px;border:1px solid var(--bd);background:var(--s);color:var(--t);font-size:1.2rem;cursor:pointer}
-    .yc-row{display:flex;align-items:center;gap:.7rem;width:100%;text-align:right;background:var(--s);border:1px solid var(--bd);border-radius:12px;padding:.6rem .8rem;margin-bottom:.45rem;cursor:pointer;font-family:inherit;color:var(--t)}
-    .yc-row.thisweek{border-color:var(--ac);box-shadow:0 0 0 2px var(--acd)}
-    .yc-date{min-width:86px;font-size:.78rem;color:var(--mu);line-height:1.35}
-    .yc-name{flex:1;font-weight:800;font-size:1rem}
-    .yc-badge{font-size:.68rem;font-weight:800;color:var(--ac);border:1px solid var(--ac);border-radius:999px;padding:.12rem .5rem;white-space:nowrap}
-    .yc-today{font-size:.68rem;font-weight:800;background:var(--ac);color:#161314;border-radius:999px;padding:.12rem .5rem;white-space:nowrap}
     /* auto-scroll */
     .float-auto{position:fixed;bottom:calc(1rem + env(safe-area-inset-bottom));left:1rem;z-index:330;display:none;align-items:center;gap:.4rem;min-height:50px;padding:.65rem 1rem;border-radius:999px;border:1px solid var(--bd2);background:var(--s);color:var(--t);font-family:inherit;font-size:.9rem;font-weight:800;cursor:pointer;box-shadow:0 14px 34px rgba(0,0,0,.3)}
     body.inRead .float-auto{display:flex}
@@ -2686,7 +2679,6 @@
         <button type="button" role="menuitem" onclick="hdrMenuGo(openSet)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.87l.06.06a2.12 2.12 0 0 1-3 3l-.06-.06A1.7 1.7 0 0 0 15 19.4a1.7 1.7 0 0 0-1 .6 1.7 1.7 0 0 0-.33 1v.17a2.12 2.12 0 0 1-4.24 0v-.09A1.7 1.7 0 0 0 9 19.4a1.7 1.7 0 0 0-1.87-.34l-.06.06a2.12 2.12 0 0 1-3-3l.06-.06A1.7 1.7 0 0 0 4.6 15a1.7 1.7 0 0 0-.6-1 1.7 1.7 0 0 0-1-.33h-.17a2.12 2.12 0 0 1 0-4.24h.09A1.7 1.7 0 0 0 4.6 9a1.7 1.7 0 0 0 .34-1.87l-.06-.06a2.12 2.12 0 0 1 3-3l.06.06A1.7 1.7 0 0 0 9 4.6a1.7 1.7 0 0 0 1-.6 1.7 1.7 0 0 0 .33-1h.17a2.12 2.12 0 0 1 4.24 0v.09A1.7 1.7 0 0 0 15 4.6a1.7 1.7 0 0 0 1.87.34l.06-.06a2.12 2.12 0 0 1 3 3l-.06.06A1.7 1.7 0 0 0 19.4 9a1.7 1.7 0 0 0 .6 1 1.7 1.7 0 0 0 1 .33h.17a2.12 2.12 0 0 1 0 4.24h-.09a1.7 1.7 0 0 0-1 .6z"/></svg>הגדרות</button>
         <button type="button" role="menuitem" onclick="hdrMenuGo(openInfo)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 11v5"/><circle cx="12" cy="8" r=".85" fill="currentColor" stroke="none"/></svg>מידע</button>
         <button type="button" role="menuitem" onclick="hdrMenuGo(openPrintChooser)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9V2h12v7"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>הדפסת פרשה</button>
-        <button type="button" role="menuitem" onclick="hdrMenuGo(openYearCal)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>לוח שנה שנתי</button>
         <button type="button" role="menuitem" id="hdrShareBtn" onclick="hdrMenuGo(shareHeader)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.59 13.51 6.83 3.98M15.41 6.51l-6.82 3.98"/></svg><span id="hdrShareLbl">שיתוף האתר</span></button>
       </div>
     </div>
@@ -2793,7 +2785,6 @@
     <div class="htabs">
       <button class="htab on" id="tW" onclick="swTab('w')">פרשת השבוע</button>
       <button class="htab" id="tA" onclick="swTab('a')">כל הפרשיות</button>
-      <button class="htab" id="tC" onclick="swTab('c')">לוח שנה</button>
     </div>
 
     <!-- week tab -->
@@ -2866,14 +2857,6 @@
       <div id="pgrid"></div>
     </div>
 
-    <div id="hC" class="hcon" style="display:none">
-      <div class="yc-head">
-        <button class="yc-nav" onclick="ycNav(-1)" aria-label="שנה קודמת">›</button>
-        <div class="yc-title" id="ycTitle">לוח שנה</div>
-        <button class="yc-nav" onclick="ycNav(1)" aria-label="שנה הבאה">‹</button>
-      </div>
-      <div id="ycList"><div class="loading"><div class="spin"></div><span>טוען לוח שנה...</span></div></div>
-    </div>
   </div>
 
   <!-- ══════════════ READ ══════════════ -->
@@ -3264,6 +3247,42 @@
       if (r === 15) out += 'טו'; else if (r === 16) out += 'טז';
       else { out += tens[Math.floor(r / 10)] + ones[r % 10]; }
       return out.length === 1 ? out + '׳' : out;
+    }
+    // Verse count in Hebrew letters with gershayim, e.g. 146 -> קמ״ו
+    function hebCount(n) {
+      n = parseInt(n); if (!n) return 'אפס';
+      const h = hebNum(n).replace(/׳$/, '');
+      return h.length > 1 ? h.slice(0, -1) + '״' + h.slice(-1) : h + '׳';
+    }
+    // Masoretic siman (mnemonic whose gematria = verse count), as printed
+    // at the end of each parasha. Only simanim verified against this
+    // site's verse count are listed; parshiot whose masoretic count
+    // differs (e.g. בא, יתרו, צו, ואתחנן) or that have no siman show
+    // the count in Hebrew letters only.
+    const SIMAN = {
+      'בראשית': 'אמציה, יחזקיהו', 'נח': 'בצלאל, אבי יסכה לוט', 'לך לך': 'נמלו, מכנדבי',
+      'וירא': 'אמנון', 'חיי שרה': 'יהוידע', 'ויצא': 'חלקי, מחנים', 'וישב': 'יבק',
+      'מקץ': 'יחזקיהו, אמציה', 'ויגש': 'יהללאל', 'ויחי': 'ימלה',
+      'שמות': 'ויקח, מעדי', 'וארא': 'גיבעול, יעיאל', 'בשלח': 'יד אמונה, סנאה',
+      'משפטים': 'עזיאל, חנני', 'תרומה': 'יעיו, סלו', 'תצוה': 'מיכאל',
+      'כי תשא': 'חננאל', 'ויקהל': 'סנואה', 'שמיני': 'עבדיה', 'תזריע': 'בניה',
+      'מצרע': 'עידו', 'אחרי מות': 'כי כל, עדו', 'קדושים': 'ונגה, מי זהב',
+      'אמור': 'אלעוזי', 'בהר': 'חטיל, לאחוזה', 'בחקתי': 'עזא',
+      'במדבר': 'חלקיהו', 'נשא': 'עמוס, עמינדב', 'בהעלתך': 'מהללאל', 'שלח': 'פלט',
+      'קרח': 'דניאל', 'חקת': 'למידבא, ימואל, עזי', 'בלק': 'מנוח',
+      'פינחס': 'לחלק, ואליפלהו', 'מטות': 'בקי, יקב, עיבל', 'מסעי': 'מחלה חולה',
+      'דברים': 'מלכיה', 'עקב': 'איק, יעלא', 'ראה': 'פלאיה', 'שופטים': 'סלוא',
+      'כי תצא': 'עלי', 'כי תבוא': 'לעבדיו', 'נצבים': 'לבבו', 'וזאת הברכה': 'גאואל, אלי'
+    };
+    function simanFor(i) {
+      const names = P[i].comb ? P[i].n.split('–').map(x => x.trim()) : [P[i].n];
+      const parts = names.map(n => SIMAN[n]);
+      return parts.every(Boolean) ? parts.join(' + ') : '';
+    }
+    function simanLine(i, total) {
+      const sim = simanFor(i);
+      return '<div class="siman-line">סך פסוקי הפרשה <b>' + hebCount(total) + '</b>' +
+        (sim ? ' · סימן: ' + sim : '') + '</div>';
     }
     // "Zechariah 2:14-4:7" -> "זכריה • פרק ב׳ פסוק יד – פרק ד׳ פסוק ז׳"
     function hebRef(ref) {
@@ -3837,46 +3856,6 @@
       else goHome({ push: false });
     });
 
-
-    // ── YEARLY CALENDAR ──
-    let ycYear = new Date().getFullYear();
-    function ycNav(d) { ycYear = Math.min(2045, Math.max(2025, ycYear + d)); renderYearCal(); }
-    async function renderYearCal() {
-      const list = document.getElementById('ycList'), ttl = document.getElementById('ycTitle');
-      if (!list) return;
-      if (ttl) ttl.textContent = 'לוח שנה ' + ycYear;
-      let cal, sp;
-      try { cal = await fetchTextFile('calendar'); sp = await fetchTextFile('special-haftarot'); }
-      catch (e) { list.innerHTML = '<div class="errb">לא הצלחנו לטעון את לוח השנה. בדקו את החיבור ונסו שוב.</div>'; return; }
-      const today = startOfDay(new Date());
-      const thisSat = addDays(today, (6 - today.getDay() + 7) % 7);
-      const keys = Object.keys(cal).filter(k => k.startsWith(ycYear + '-')).sort();
-      if (!keys.length) { list.innerHTML = '<div class="errb">אין נתונים לשנה זו</div>'; return; }
-      list.innerHTML = keys.map(k => {
-        const [y, m, d] = k.split('-').map(Number);
-        const date = new Date(y, m - 1, d);
-        const idx = SLUGS.indexOf(cal[k]);
-        const name = idx >= 0 ? P[idx].n : cal[k];
-        const sk = sp.byDate && sp.byDate[k];
-        const spec = sk && sp.specials && sp.specials[sk];
-        const isThis = sameDay(date, thisSat);
-        const isToday = sameDay(date, today);
-        return '<button type="button" class="yc-row' + (isThis ? ' thisweek' : '') + '" onclick="openCalParasha(' + idx + ',' + y + ',' + (m - 1) + ',' + d + ')">' +
-          '<span class="yc-date">' + mkDate(date) + '<br>' + d + '/' + m + '/' + y + '</span>' +
-          '<span class="yc-name">פרשת ' + name + '</span>' +
-          (spec ? '<span class="yc-badge">' + spec.title + '</span>' : '') +
-          (isToday ? '<span class="yc-today">היום</span>' : isThis ? '<span class="yc-today">השבוע</span>' : '') +
-          '</button>';
-      }).join('');
-      const cur = list.querySelector('.yc-row.thisweek');
-      if (cur && ycYear === new Date().getFullYear()) setTimeout(() => cur.scrollIntoView({ block: 'center' }), 60);
-    }
-    function openCalParasha(i, y, m, d) {
-      if (i < 0) return;
-      viewDate = new Date(y, m, d); // so special haftarah of that Shabbat applies
-      hI = i; sv(); updHome();
-      openReadAt(0);
-    }
 
     // ── AUTO-SCROLL ──
     // The parasha scrolls down by itself at the chosen speed; tap the
@@ -4940,7 +4919,8 @@
       const dot = '<span class="hstat-dot" aria-hidden="true">·</span>';
       return `<div class="hero-stats">
         <span class="hstat"><span class="hstat-lbl">ספר ${p.b} · ${chLbl}</span><span class="hstat-val">${p.ch}</span></span>${dot}
-        <span class="hstat"><span class="hstat-val">${vC}</span><span class="hstat-lbl">פסוקים</span></span>${dot}
+        <span class="hstat"><span class="hstat-val">${hebCount(vC)}</span><span class="hstat-lbl">פסוקים</span></span>${dot}
+        ${simanFor(P.indexOf(p)) ? `<span class="hstat"><span class="hstat-lbl">סימן:</span><span class="hstat-val">${simanFor(P.indexOf(p))}</span></span>${dot}` : ''}
         <span class="hstat"><span class="hstat-lbl">${timeLbl}</span><span class="hstat-val gold">${timeVal}</span></span>
       </div>`;
     }
@@ -5059,13 +5039,9 @@
     function swTab(t) {
       document.getElementById('tW').classList.toggle('on', t === 'w');
       document.getElementById('tA').classList.toggle('on', t === 'a');
-      document.getElementById('tC')?.classList.toggle('on', t === 'c');
       document.getElementById('hW').style.display = t === 'w' ? '' : 'none';
       document.getElementById('hA').style.display = t === 'a' ? '' : 'none';
-      const hc = document.getElementById('hC'); if (hc) hc.style.display = t === 'c' ? '' : 'none';
-      if (t === 'c') renderYearCal();
     }
-    function openYearCal() { goHome(); swTab('c'); }
     function fb(b) {
       bFlt = b;
       document.querySelectorAll('.bf').forEach(el => el.classList.toggle('on',
@@ -5079,7 +5055,7 @@
         const tv = cache[i]?.tv || getParshaVerseCount(i);
         const doneCount = tv > 0 ? Math.min([...ds].length, tv * 3) : 0;
         const pct = tv > 0 ? Math.round(doneCount / (tv * 3) * 100) : 0;
-        const labelTv = ` · ${tv} פסוקים`;
+        const labelTv = ` · ${hebCount(tv)} פסוקים`;
         return `<div class="pc ${bc}${iw ? ' wk' : ''}${p.comb ? ' comb' : ''}" onclick="openParshaAt(${i},0)">
       <div class="pc-bk ${bc}">${p.b}${p.comb ? ' · מחוברות' : ''}</div>
       <div class="pc-name">${p.n}</div>
@@ -5478,7 +5454,7 @@
         html += `<div class="asec${isc ? ' col' : ''}" id="as${gi}">
       <div class="ahrow">
         <div class="achip${gDone ? ' done' : ''}" id="ac${gi}">
-          <button class="atog" onclick="togCol(${gi})"><span class="aarr">▾</span>${lbl} (${cnt} פסוקים · ${fmtEst(groupRemaining(ds, vs))})</button>
+          <button class="atog" onclick="togCol(${gi})"><span class="aarr">▾</span>${lbl} (${hebCount(cnt)} פסוקים · ${fmtEst(groupRemaining(ds, vs))})</button>
           <div class="adiv"></div>
           <button class="amrk" onclick="togAliya(${gi},${i})"><div class="acir">${gDone ? '✓' : ''}</div></button>
         </div>
@@ -5555,6 +5531,7 @@
         html += '</div></div>';
       });
 
+      html += simanLine(i, mk.length);
       document.getElementById('rContent').innerHTML = html;
       setupSwipe();
       if (_startAtNext) {
@@ -5594,7 +5571,7 @@
         const gDone = isHaftara ? vs.every(v => ds.has(v)) : vs.every(v => ds.has(v + '_1') && ds.has(v + '_2') && ds.has(v + '_3'));
         const lbl = isHaftara ? ('הפטרת ' + (cache[i]?.haftarot?.[haftIdx]?.name || '')) : (AN[gi] || ('עליה ' + hebNum(gi + 1)));
         const isc = colld[i]?.has(gi);
-        html += `<div class="asec${isc ? ' col' : ''}" id="as${gi}"><div class="ahrow"><div class="achip${gDone ? ' done' : ''}" id="ac${gi}"><button class="atog" onclick="togCol(${gi})"><span class="aarr">▾</span>${lbl} (${vs.length} פסוקים · ${fmtEst(groupRemaining(ds, vs))})</button><div class="adiv"></div><button class="amrk" onclick="togAliya(${gi},${i})"><div class="acir">${gDone ? '✓' : ''}</div></button></div></div><div class="avers"><div class="cont-flow">`;
+        html += `<div class="asec${isc ? ' col' : ''}" id="as${gi}"><div class="ahrow"><div class="achip${gDone ? ' done' : ''}" id="ac${gi}"><button class="atog" onclick="togCol(${gi})"><span class="aarr">▾</span>${lbl} (${hebCount(vs.length)} פסוקים · ${fmtEst(groupRemaining(ds, vs))})</button><div class="adiv"></div><button class="amrk" onclick="togAliya(${gi},${i})"><div class="acir">${gDone ? '✓' : ''}</div></button></div></div><div class="avers"><div class="cont-flow">`;
         if (isHaftara) {
           const hObj = cache[i]?.haftarot?.[haftIdx] || {};
           const hRefHe = hebRef(hObj.ref || '');
@@ -5623,6 +5600,7 @@
         }
         html += '</div></div></div>';
       });
+      html += simanLine(i, mk.length);
       document.getElementById('rContent').innerHTML = html;
       if (_startAtNext) setTimeout(() => { goNextUnread(); _startAtNext = false; }, 300);
       else if (jgi > 0) setTimeout(() => scrollToAliya(jgi), 400);
@@ -5684,17 +5662,11 @@
 
     }
 
-    // READ: show header when at top or while scrolling up
-    let _lastY = 0;
+    // READ: top bar + info/progress bar always visible while scrolling
     window.addEventListener('scroll', () => {
-      const inRead = document.body.classList.contains('inRead');
-      if (!inRead) { _lastY = window.scrollY; return; }
-      const y = window.scrollY;
-      const dy = y - _lastY;
-      if (y <= 2) { document.body.classList.add('showHdr'); }
-      else if (dy < -6) { document.body.classList.add('showHdr'); }
-      else if (dy > 10 && y > 80) { document.body.classList.remove('showHdr'); }
-      _lastY = y;
+      if (document.body.classList.contains('inRead')) {
+        document.body.classList.add('showHdr');
+      }
     }, { passive: true });
 
     // ── STATS BAR ──
@@ -5737,7 +5709,7 @@
       document.getElementById('spName').textContent = 'פרשת ' + P[i].n;
       const remU = totalRemaining(ds, groups, total);
       setTimeout(updateFloatLast, 80);
-      document.getElementById('spSub').textContent = (curAl ? curAl + ' • ' : '') + curV + '/' + total + ' פסוקים' + (remU > 0 ? ' • נותרו ' + fmtEst(remU) : ' • הושלמה');
+      document.getElementById('spSub').textContent = (curAl ? curAl + ' • ' : '') + hebCount(curV) + '/' + hebCount(total) + ' פסוקים' + (remU > 0 ? ' • נותרו ' + fmtEst(remU) : ' • הושלמה');
       // update home chips & progress
       if (cache[i]) cache[i].tv = total;
       if (i === hI) {
@@ -5942,7 +5914,7 @@
         const haftIdx = isH ? parseInt(vs[0].split(':')[0]) || 0 : -1;
         const lbl = isH ? ('הפטרת ' + (cache[rI]?.haftarot?.[haftIdx]?.name || '')) : (AN[gi] || ('עליה ' + hebNum(gi + 1)));
         const doneG = isH ? vs.every(v => ds.has(v)) : vs.every(v => ds.has(v + '_1') && ds.has(v + '_2') && ds.has(v + '_3'));
-        return '<button type="button" onclick="jumpToAliya(' + gi + ')">' + lbl + '<small>' + vs.length + ' פסוקים' + (doneG ? ' · הושלמה ✓' : '') + '</small></button>';
+        return '<button type="button" onclick="jumpToAliya(' + gi + ')">' + lbl + '<small>' + hebCount(vs.length) + ' פסוקים' + (doneG ? ' · הושלמה ✓' : '') + '</small></button>';
       }).join('');
       const chapters = [...new Set(cache[rI].mk.map(m => m.ch).filter(c => c != null))];
       if (!chapters.includes(_jumpCh)) _jumpCh = chapters[0];
@@ -6241,7 +6213,7 @@
       <h3>הוראות שימוש</h3>
       <div class="install-slot" id="installSlotInfo"></div>
       <p><strong>בחירת פרשה</strong><br>
-      בעמוד הראשי תוכל לבחור את הפרשה שברצונך לקרוא מתוך רשימת כל הפרשות של השנה. לחץ על הכרטיס של הפרשה כדי להתחיל לקרוא. הפרשיות המחוברות (כמו חקת–בלק ותרומה–תצוה) מופיעות בתוך הספר שלהן, מיד אחרי הפרשה השנייה של הזוג, במסגרת מקווקוות ובתווית "מחוברות". בלשונית לוח שנה (או מתפריט שלוש הנקודות) מופיעות כל שבתות השנה עם פרשת השבוע ושבתות מיוחדות — לחיצה על שבת פותחת את פרשתה לקריאה. לחיצה על כפתור התאריך העברי בראש העמוד פותחת לוח שנה — עברי או לועזי — ובחירת תאריך מציגה את פרשת השבוע של אותו תאריך; כפתור "חזרה לפרשת השבוע" מחזיר להיום.</p>
+      בעמוד הראשי תוכל לבחור את הפרשה שברצונך לקרוא מתוך רשימת כל הפרשות של השנה. לחץ על הכרטיס של הפרשה כדי להתחיל לקרוא. הפרשיות המחוברות (כמו חקת–בלק ותרומה–תצוה) מופיעות בתוך הספר שלהן, מיד אחרי הפרשה השנייה של הזוג, במסגרת מקווקוות ובתווית "מחוברות". לחיצה על כפתור התאריך העברי בראש העמוד פותחת לוח שנה — עברי או לועזי — ובחירת תאריך מציגה את פרשת השבוע של אותו תאריך; כפתור "חזרה לפרשת השבוע" מחזיר להיום.</p>
       <p><strong>קישור לכל פרשה ושיתוף</strong><br>
       לכל פרשה יש קישור משלה שנכנס ישר לקריאתה — אפשר לשמור אותו במועדפים או לשתף. כפתור השיתוף פותח אפשרויות: שיתוף ישיר בוואטסאפ, שיתוף במייל, או שיתוף רגיל. בראש המסך הוא משתף את האתר עצמו, ובתוך קריאת פרשה הוא משתף את אותה פרשה עם שמה.</p>
       <p><strong>זמן קריאה משוער והדפסה</strong><br>
