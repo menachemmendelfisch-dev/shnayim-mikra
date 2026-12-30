@@ -40,7 +40,7 @@
   <link rel="stylesheet" href="/fonts.css?v=6">
   <!-- Service Worker for PWA -->
   <script>
-    window.SITE_VERSION = 101; // keep in sync with CACHE_NAME in sw.js AND N/version.json (bump all three every deploy)
+    window.SITE_VERSION = 102; // keep in sync with CACHE_NAME in sw.js AND N/version.json (bump all three every deploy)
     // Reliable update detection: poll /version.json (no-store) while the
     // site is open. SW update events alone proved unreliable on some
     // devices, so the server version file is the source of truth.
@@ -3070,7 +3070,7 @@
     <div class="off-row" style="margin-top:.6rem">
       <div>
         <div class="sl">גרסת האתר</div>
-        <div class="ss" id="siteVersionLbl">גרסה 101</div>
+        <div class="ss" id="siteVersionLbl">גרסה 102</div>
       </div>
       <button class="pb off-btn" id="btnCheckUpdate" onclick="checkSiteUpdateManual(this)">בדוק עדכון</button>
     </div>
@@ -3708,6 +3708,8 @@
         localStorage.setItem('sm8_col', JSON.stringify(c));
         const cfgStr = JSON.stringify(cfg);
         if (localStorage.getItem('sm8_cfg_str') !== cfgStr) { localStorage.setItem('sm8_cfg_str', cfgStr); if (!_applyingRemote) localStorage.setItem('sm8_cfg_ts', String(Date.now())); }
+        const doneStr = JSON.stringify(d) + '|' + JSON.stringify(c);
+        if (localStorage.getItem('sm8_done_str') !== doneStr) { localStorage.setItem('sm8_done_str', doneStr); if (!_applyingRemote) localStorage.setItem('sm8_done_ts', String(Date.now())); }
       } catch (e) { }
       if (typeof scheduleSyncPush === 'function') scheduleSyncPush();
     }
@@ -6465,7 +6467,7 @@
     function localSnapshot() {
       const d = {}; for (const k in done) d[k] = [...done[k]];
       const c = {}; for (const k in colld) c[k] = [...colld[k]];
-      return { done: d, colld: c, cfg: { ...cfg }, cfgTs: +(localStorage.getItem('sm8_cfg_ts') || 0), hI: hI };
+      return { done: d, colld: c, doneTs: +(localStorage.getItem('sm8_done_ts') || 0), cfg: { ...cfg }, cfgTs: +(localStorage.getItem('sm8_cfg_ts') || 0), hI: hI };
     }
     function mergeRemote(r) {
       if (!r) return false;
@@ -6473,8 +6475,22 @@
       let changed = false;
       _applyingRemote = true;
       try {
-        for (const k in (r.done || {})) { if (!done[k]) done[k] = new Set(); for (const v of r.done[k]) if (!done[k].has(v)) { done[k].add(v); changed = true; } }
-        for (const k in (r.colld || {})) { if (!colld[k]) colld[k] = new Set(); for (const v of r.colld[k]) if (!colld[k].has(v)) { colld[k].add(v); changed = true; } }
+        const localDoneTs = +(localStorage.getItem('sm8_done_ts') || 0);
+        if ((r.doneTs || 0) > localDoneTs) {
+          // Newer progress from another device replaces local progress
+          // entirely, so unmarking there also unmarks here (union merge
+          // used to resurrect unmarked verses forever).
+          const nd = {}; for (const k in (r.done || {})) nd[k] = new Set(r.done[k]);
+          const nc = {}; for (const k in (r.colld || {})) nc[k] = new Set(r.colld[k]);
+          if (JSON.stringify(localSnapshot().done) !== JSON.stringify(r.done || {})) changed = true;
+          done = nd; colld = nc;
+          localStorage.setItem('sm8_done_ts', String(r.doneTs));
+        } else if (!r.doneTs && !localDoneTs) {
+          // Legacy data with no timestamps yet: union once, then stamp.
+          for (const k in (r.done || {})) { if (!done[k]) done[k] = new Set(); for (const v of r.done[k]) if (!done[k].has(v)) { done[k].add(v); changed = true; } }
+          for (const k in (r.colld || {})) { if (!colld[k]) colld[k] = new Set(); for (const v of r.colld[k]) if (!colld[k].has(v)) { colld[k].add(v); changed = true; } }
+          if (changed) localStorage.setItem('sm8_done_ts', String(Date.now()));
+        }
         const localCfgTs = +(localStorage.getItem('sm8_cfg_ts') || 0);
         if (r.cfg && (r.cfgTs || 0) > localCfgTs) {
           cfg = { ...cfg, ...r.cfg }; if (cfg.readFnt === 'keter' || cfg.readFnt === 'taameyfrank') cfg.readFnt = 'noto';
@@ -6496,7 +6512,7 @@
       await syncPush(true);
     }
     async function syncPush(force) {
-      if (!_fb || !_syncUser || !_syncId) return;
+      if (!_fb || !_syncUser || !_syncId) { if (localStorage.getItem('sm8_sync_signed')) { _syncDirty = true; loadFirebase().catch(() => { }); } return; }
       const { F, db } = _fb;
       const data = localSnapshot();
       data.email = _syncUser.email || localStorage.getItem('sm8_sync_owner_email') || null;
@@ -6510,10 +6526,22 @@
         renderSyncArea();
       } catch (e) { console.warn('sync push failed', e); }
     }
+    let _syncDirty = false;
     function scheduleSyncPush() {
-      if (_applyingRemote || !_syncUser || !_syncId) return;
+      if (_applyingRemote) return;
+      if (!localStorage.getItem('sm8_sync_signed')) return;
+      _syncDirty = true;
+      // Firebase/auth may not be loaded yet (e.g. marking right after
+      // opening the phone app): load it instead of dropping the push.
+      // onSyncAuthChanged pushes once auth is restored.
+      if (!_fb || !_syncUser || !_syncId) { loadFirebase().catch(() => { }); return; }
       clearTimeout(_syncPushTimer);
-      _syncPushTimer = setTimeout(() => syncPush(), 1500);
+      // Near-immediate: every mark/unmark syncs to all devices.
+      _syncPushTimer = setTimeout(() => { _syncDirty = false; syncPush(); }, 250);
+    }
+    function flushSyncPush() {
+      if (!_syncDirty || !_fb || !_syncUser || !_syncId) return;
+      clearTimeout(_syncPushTimer); _syncDirty = false; syncPush();
     }
     function startSyncListener() {
       if (!_fb || !_syncId) return;
@@ -6522,10 +6550,9 @@
       _syncUnsub = F.onSnapshot(F.doc(db, 'users', _syncId), async (snap) => {
         if (!snap.exists() || snap.metadata.hasPendingWrites) return;
         if (await checkRevoked(snap.data())) return;
-        const before = JSON.stringify(localSnapshot().done);
         mergeRemote(snap.data());
         _lastSyncedAt = new Date(); renderSyncArea();
-        if (JSON.stringify(localSnapshot().done) !== before) scheduleSyncPush();
+        if (+(localStorage.getItem('sm8_done_ts') || 0) > (snap.data().doneTs || 0)) scheduleSyncPush();
       }, (e) => console.warn('sync listener', e));
     }
     async function onSyncAuthChanged(u) {
@@ -6533,7 +6560,7 @@
         localStorage.setItem('sm8_sync_signed', '1');
         if (u.email) localStorage.setItem('sm8_sync_email', u.email);
         if (!_syncId) { _syncId = u.uid; localStorage.setItem('sm8_sync_id', _syncId); }
-        try { await syncPullAndMerge(); if (_syncUser) { await registerDevice(); startSyncListener(); } } catch (e) { console.warn(e); }
+        try { await syncPullAndMerge(); if (_syncUser) { await registerDevice(); startSyncListener(); if (_syncDirty) flushSyncPush(); } } catch (e) { console.warn(e); }
       } else {
         if (_syncUnsub) { _syncUnsub(); _syncUnsub = null; }
       }
@@ -6743,6 +6770,9 @@
       if (emailInp && localStorage.getItem('sm8_sync_email')) emailInp.value = localStorage.getItem('sm8_sync_email');
       if (location.href.includes('oobCode=')) { syncCompleteLinkIfNeeded(); return; }
       if (localStorage.getItem('sm8_sync_signed')) loadFirebase().catch(() => { });
+      document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') flushSyncPush(); });
+      window.addEventListener('pagehide', flushSyncPush);
+      window.addEventListener('online', () => { if (_syncDirty) scheduleSyncPush(); });
     }
 
     // The print panel markup sits after this script, so wait for the full
