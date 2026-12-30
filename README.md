@@ -17,19 +17,29 @@
 
 ## מבנה הפרויקט
 
+האתר עצמו נמצא **בשורש המאגר** — אין תיקיית אתר נפרדת.
+
 ```
-firebase.json        הגדרות Firebase Hosting (public היא תיקיית השורש)
-index.html         האתר כולו (HTML/CSS/JS בקובץ אחד)
-sw.js              Service Worker — אופליין ועדכונים
-version.json       מספר גרסת האתר (לבדיקת עדכון)
-fonts.css          פונטים מוטמעים
-manifest.json      הגדרות PWA
-texts/             טקסטי הפרשיות, ההפטרות והלוח — מקומיים, בלי תלות חיצונית
-parasha/           דפי נחיתה/הפניה לפרשיות
-sitemap.xml        מפת אתר לגוגל (63 כתובות)
+index.html           האתר כולו (HTML/CSS/JS בקובץ אחד)
+sw.js                Service Worker — אופליין ועדכונים
+version.json         מספר גרסת האתר (לבדיקת עדכון)
+fonts.css            פונטים מוטמעים
+manifest.json        הגדרות PWA
+icon.svg             אייקון האתר/האפליקציה
+לוגו שנים מקרא.png   לוגו האתר
+404.html             דף שגיאה/הפניה
+texts/               טקסטי הפרשיות, ההפטרות והלוח — מקומיים, בלי תלות חיצונית
+parasha/             דפי הפניה לפרשיות (קישור לכל פרשה)
+sitemap.xml          מפת אתר לגוגל (63 כתובות)
 robots.txt
+firebase.json        הגדרות Firebase Hosting — public היא שורש המאגר (".")
+.firebaserc          פרויקט Firebase (shnayim-mikra)
+.github/workflows/   פריסה אוטומטית ל־Firebase בכל דחיפה ל־main
 worker/              Cloudflare Worker למייל התחברות מעוצב (עדיין לא מותקן)
+README.md            הקובץ הזה
 ```
+
+ב־`firebase.json` מוגדר ש־`worker/`, `README.md` ו־`.github/` לא מתפרסמים לאתר החי — רק קבצי האתר שבשורש ובתיקיות `texts/` ו־`parasha/`.
 
 הטקסטים (מקרא עם ניקוד וטעמים, תרגום אונקלוס, הפטרות בשלושת הנוסחים, לוח פרשיות עד 2045) שמורים בתוך המאגר ב־`texts/` — האתר לא מתחבר לשירות טקסטים חיצוני.
 
