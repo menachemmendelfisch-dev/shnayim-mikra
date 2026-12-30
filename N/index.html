@@ -40,7 +40,7 @@
   <link rel="stylesheet" href="/fonts.css?v=6">
   <!-- Service Worker for PWA -->
   <script>
-    window.SITE_VERSION = 102; // keep in sync with CACHE_NAME in sw.js AND N/version.json (bump all three every deploy)
+    window.SITE_VERSION = 103; // keep in sync with CACHE_NAME in sw.js AND N/version.json (bump all three every deploy)
     // Reliable update detection: poll /version.json (no-store) while the
     // site is open. SW update events alone proved unreliable on some
     // devices, so the server version file is the source of truth.
@@ -2335,6 +2335,8 @@
     .dev-name{font-size:.85rem;font-weight:800;color:var(--t);line-height:1.35}
     .dev-sub{font-size:.7rem;opacity:.75;line-height:1.45}
     .dev-this{font-size:.65rem;font-weight:900;color:#161314;background:rgba(212,175,55,.9);border-radius:999px;padding:.1rem .5rem;margin-inline-start:.4rem;vertical-align:middle}
+    .dev-active{color:#2e9e5b;font-weight:800}
+    .dev-active::before{content:'';display:inline-block;width:.55rem;height:.55rem;border-radius:50%;background:#35c759;margin-inline-end:.35rem;vertical-align:middle;box-shadow:0 0 0 3px rgba(53,199,89,.18)}
     .dev-revoke{flex:none;background:transparent;border:1px solid rgba(204,85,85,.5);color:var(--rd,#e57373);border-radius:999px;padding:.35rem .8rem;font-family:'Heebo',sans-serif;font-size:.72rem;font-weight:800;cursor:pointer;min-height:36px}
     .dev-revoke:active{background:rgba(204,85,85,.15)}
     .dev-empty{font-size:.78rem;opacity:.75;text-align:center;padding:.4rem 0}
@@ -3070,7 +3072,7 @@
     <div class="off-row" style="margin-top:.6rem">
       <div>
         <div class="sl">גרסת האתר</div>
-        <div class="ss" id="siteVersionLbl">גרסה 102</div>
+        <div class="ss" id="siteVersionLbl">גרסה 103</div>
       </div>
       <button class="pb off-btn" id="btnCheckUpdate" onclick="checkSiteUpdateManual(this)">בדוק עדכון</button>
     </div>
@@ -6397,6 +6399,19 @@
       const d = deviceLabel();
       return { name: d.name, icon: d.icon, uid: _syncUser ? _syncUser.uid : null, lastSeen: Date.now(), revoked: false };
     }
+    let _presenceTimer = null;
+    function startPresence() {
+      if (_presenceTimer) return;
+      // Heartbeat: refresh lastSeen while the site is open so other
+      // devices can show this one as "פעיל עכשיו" (active within ~2 min).
+      _presenceTimer = setInterval(() => {
+        if (document.visibilityState === 'visible' && _fb && _syncUser && _syncId) registerDevice();
+        renderDevices();
+      }, 45000);
+      document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'visible' && _fb && _syncUser && _syncId) registerDevice();
+      });
+    }
     async function registerDevice() {
       if (!_fb || !_syncUser || !_syncId) return;
       try {
@@ -6427,10 +6442,11 @@
       if (!entries.length) { box.innerHTML = '<div class="dev-empty">המכשירים המחוברים יופיעו כאן</div>'; return; }
       box.innerHTML = entries.map(([id, d]) => {
         const when = d.lastSeen ? new Date(d.lastSeen).toLocaleString('he-IL', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) : '';
+        const isActive = id === me || (d.lastSeen && (Date.now() - d.lastSeen) < 120000);
         const name = String(d.name || 'מכשיר').replace(/</g, '&lt;');
         return '<div class="dev-row"><div class="dev-ico">' + (d.icon || '💻') + '</div>' +
           '<div class="dev-meta"><div class="dev-name">' + name + (id === me ? '<span class="dev-this">המכשיר הזה</span>' : '') + '</div>' +
-          '<div class="dev-sub">נראה לאחרונה: ' + when + '</div></div>' +
+          '<div class="dev-sub">' + (isActive ? '<span class="dev-active">פעיל עכשיו</span>' : 'נראה לאחרונה: ' + when) + '</div></div>' +
           (id === me ? '' : '<button class="dev-revoke" onclick="syncRevokeDevice(\'' + id + '\')">נתק</button>') +
           '</div>';
       }).join('');
@@ -6560,7 +6576,7 @@
         localStorage.setItem('sm8_sync_signed', '1');
         if (u.email) localStorage.setItem('sm8_sync_email', u.email);
         if (!_syncId) { _syncId = u.uid; localStorage.setItem('sm8_sync_id', _syncId); }
-        try { await syncPullAndMerge(); if (_syncUser) { await registerDevice(); startSyncListener(); if (_syncDirty) flushSyncPush(); } } catch (e) { console.warn(e); }
+        try { await syncPullAndMerge(); if (_syncUser) { await registerDevice(); startSyncListener(); startPresence(); if (_syncDirty) flushSyncPush(); } } catch (e) { console.warn(e); }
       } else {
         if (_syncUnsub) { _syncUnsub(); _syncUnsub = null; }
       }
