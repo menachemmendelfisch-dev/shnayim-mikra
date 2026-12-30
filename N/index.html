@@ -40,7 +40,59 @@
   <link rel="stylesheet" href="/fonts.css?v=6">
   <!-- Service Worker for PWA -->
   <script>
-    window.SITE_VERSION = 100; // keep in sync with CACHE_NAME in sw.js
+    window.SITE_VERSION = 101; // keep in sync with CACHE_NAME in sw.js AND N/version.json (bump all three every deploy)
+    // Reliable update detection: poll /version.json (no-store) while the
+    // site is open. SW update events alone proved unreliable on some
+    // devices, so the server version file is the source of truth.
+    // IMPORTANT for future deploys: bump SITE_VERSION here, CACHE_NAME /
+    // SW_VERSION in sw.js, and "version" in N/version.json together.
+    (function () {
+      const loadTime = Date.now();
+      let interacted = false;
+      ['pointerdown', 'keydown', 'touchstart'].forEach(ev =>
+        window.addEventListener(ev, () => { interacted = true; }, { once: true, passive: true }));
+      let handledFor = 0;
+      window.__checkServerVersion = async (manual) => {
+        if (!navigator.onLine) return null;
+        try {
+          const r = await fetch('/version.json?t=' + Date.now(), { cache: 'no-store', credentials: 'same-origin' });
+          if (!r.ok) return null;
+          const data = await r.json();
+          const v = +(data && data.version) || 0;
+          if (!v || v <= window.SITE_VERSION) return v || null; // already latest: no popup
+          if (!manual) {
+            try { if ((+localStorage.getItem('sm8_site_update_dismissed_version') || 0) >= v) return v; } catch (e) {}
+            const inUse = interacted || (Date.now() - loadTime > 10000);
+            if (!inUse) {
+              // Fresh entry on an old cached page: reload silently, once.
+              try {
+                if (+sessionStorage.getItem('sm8_silent_update_reload_version') !== v) {
+                  sessionStorage.setItem('sm8_silent_update_reload_version', String(v));
+                  window.location.reload();
+                  return v;
+                }
+              } catch (e) {}
+            }
+          }
+          if (handledFor < v || manual) {
+            handledFor = v;
+            window.__siteUpdateOfferedVersion = v;
+            if (window.showSiteUpdatePopup) window.showSiteUpdatePopup(!!manual, v);
+            else window.__siteUpdatePending = v;
+          }
+          return v;
+        } catch (e) { return null; }
+      };
+      const poll = () => window.__checkServerVersion(false);
+      setTimeout(poll, 4000);
+      setInterval(poll, 60 * 1000);
+      window.addEventListener('focus', poll);
+      window.addEventListener('pageshow', poll);
+      window.addEventListener('online', poll);
+      document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'visible') poll();
+      });
+    })();
     if ('serviceWorker' in navigator) {
       // Auto-update with real version comparison: the popup (or a silent
       // reload on fresh entry) happens ONLY when the incoming service
@@ -3018,7 +3070,7 @@
     <div class="off-row" style="margin-top:.6rem">
       <div>
         <div class="sl">גרסת האתר</div>
-        <div class="ss" id="siteVersionLbl">גרסה 100</div>
+        <div class="ss" id="siteVersionLbl">גרסה 101</div>
       </div>
       <button class="pb off-btn" id="btnCheckUpdate" onclick="checkSiteUpdateManual(this)">בדוק עדכון</button>
     </div>
@@ -5059,7 +5111,26 @@
         sessionStorage.removeItem('sm8_site_update_dismissed');
       } catch (e) { }
       try { if (typeof sv === 'function') sv(); } catch (e) { }
-      window.location.reload();
+      // Force the new service worker in, then reload: navigation is
+      // network-first/no-cache, so the reload serves the new version.
+      (async () => {
+        try {
+          if ('serviceWorker' in navigator) {
+            const reg = await navigator.serviceWorker.getRegistration();
+            if (reg) {
+              await reg.update().catch(() => {});
+              const w = reg.installing || reg.waiting;
+              if (w) await new Promise(res => {
+                const t = setTimeout(res, 6000);
+                w.addEventListener('statechange', () => {
+                  if (w.state === 'installed' || w.state === 'activated' || w.state === 'redundant') { clearTimeout(t); res(); }
+                });
+              });
+            }
+          }
+        } catch (e) { }
+        window.location.reload();
+      })();
     }
 
     function closeSiteUpdate() {
@@ -5077,8 +5148,14 @@
     })();
 
     async function checkSiteUpdateManual(btn) {
-      if (!('serviceWorker' in navigator)) { showShareToast('הדפדפן לא תומך בעדכון אוטומטי'); return; }
       if (!navigator.onLine) { showShareToast('אין חיבור לאינטרנט — אי אפשר לבדוק עדכון'); return; }
+      // Server version file is the source of truth (same as polling).
+      if (window.__checkServerVersion) {
+        const sv2 = await window.__checkServerVersion(true);
+        if (sv2 && sv2 > window.SITE_VERSION) return; // popup already shown
+        if (sv2) { showShareToast('האתר מעודכן — גרסה ' + (window.SITE_VERSION || '')); return; }
+      }
+      if (!('serviceWorker' in navigator)) { showShareToast('הדפדפן לא תומך בעדכון אוטומטי'); return; }
       const oldTxt = btn ? btn.textContent : '';
       if (btn) { btn.disabled = true; btn.textContent = 'בודק…'; }
       try {

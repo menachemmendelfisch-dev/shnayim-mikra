@@ -1,6 +1,6 @@
 // Service Worker for Shnayim Mikra PWA
-const CACHE_NAME = 'shnayim-mikra-cache-v100';
-const SW_VERSION = 100; // keep in sync with SITE_VERSION in index.html
+const CACHE_NAME = 'shnayim-mikra-cache-v101';
+const SW_VERSION = 101; // keep in sync with SITE_VERSION in index.html AND N/version.json
 const TEXTS_CACHE = 'sm-texts-v1';
 const CORE_ASSETS = [
   '/',
@@ -97,6 +97,9 @@ self.addEventListener('fetch', (event) => {
     );
     return;
   }
+
+  // Version file: never cache — the page polls it to detect updates.
+  if (url.origin === self.location.origin && url.pathname === '/version.json') return;
 
   // Bundled texts: the page manages its own dedicated cache (sm-texts-v1);
   // don't duplicate them into the app cache
