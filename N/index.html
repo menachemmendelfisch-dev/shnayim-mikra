@@ -2457,6 +2457,18 @@
       #pnl>*,#pnlInfo>*{max-width:none}
       .side-tabs{display:flex}
     }
+
+    /* ─── Share options sheet ─── */
+    .share-sheet{position:fixed;inset:0;z-index:9000;display:none;align-items:flex-end;justify-content:center;background:rgba(0,0,0,.45)}
+    .share-sheet.on{display:flex}
+    .share-box{width:min(430px,calc(100% - 2rem));margin-bottom:max(1rem,env(safe-area-inset-bottom));background:var(--s,#1c1a17);border:1px solid rgba(212,175,55,.5);border-radius:20px;padding:1rem;box-shadow:0 22px 50px rgba(0,0,0,.45)}
+    body.lgt .share-box{background:#fffdf4}
+    .share-box-hdr{display:flex;align-items:center;justify-content:space-between;gap:.6rem;margin-bottom:.7rem}
+    .share-box-ttl{font-weight:900;font-size:1rem;color:var(--t)}
+    .share-opt{display:flex;align-items:center;gap:.75rem;width:100%;padding:.8rem .9rem;margin-top:.5rem;border-radius:14px;border:1px solid rgba(212,175,55,.45);background:rgba(212,175,55,.1);color:var(--t);font-family:inherit;font-size:.95rem;font-weight:800;cursor:pointer;text-align:start;min-height:52px}
+    .share-opt:hover{background:rgba(212,175,55,.2)}
+    .share-opt svg{width:22px;height:22px;flex-shrink:0;color:var(--ac)}
+    @media (min-width:700px){.share-sheet{align-items:center}.share-box{margin-bottom:0}}
     /* ─── LANDSCAPE / ROTATION ─── */
     @media (orientation:landscape) and (max-height:540px){
       body{min-height:100dvh}
@@ -3344,15 +3356,35 @@
         ta.remove();
       }
     }
-    async function shareParasha() {
+    let _sharePayload = null;
+    function openShareSheet(title, text, url) {
+      _sharePayload = { title, text, url };
+      const ttl = document.getElementById('shareSheetTtl'); if (ttl) ttl.textContent = title;
+      document.getElementById('shareSheet')?.classList.add('on');
+    }
+    function closeShareSheet() { document.getElementById('shareSheet')?.classList.remove('on'); }
+    function shareViaWhatsApp() {
+      if (!_sharePayload) return; closeShareSheet();
+      window.open('https://wa.me/?text=' + encodeURIComponent(_sharePayload.text + '\n' + _sharePayload.url), '_blank', 'noopener');
+    }
+    function shareViaEmail() {
+      if (!_sharePayload) return; closeShareSheet();
+      location.href = 'mailto:?subject=' + encodeURIComponent(_sharePayload.title) + '&body=' + encodeURIComponent(_sharePayload.text + '\n' + _sharePayload.url);
+    }
+    async function shareRegular() {
+      if (!_sharePayload) return; const p = _sharePayload; closeShareSheet();
+      await doShare(p.title, p.text, p.url);
+    }
+    document.addEventListener('keydown', e => { if (e.key === 'Escape') closeShareSheet(); });
+    function shareParasha() {
       const i = (rI >= 0 && document.getElementById('vRead').style.display !== 'none') ? rI : hI;
       const name = P[i].n;
-      await doShare('שנים מקרא פרשת ' + name,
+      openShareSheet('שיתוף פרשת ' + name,
         'שנים מקרא ואחד תרגום — פרשת ' + name + '. מוזמנים לקרוא את פרשת ' + name + ' פעמיים ואת תרגום אונקלוס פעם אחת:',
         parashaUrl(i));
     }
-    async function shareSite() {
-      await doShare('שנים מקרא ואחד תרגום',
+    function shareSite() {
+      openShareSheet('שיתוף האתר',
         'שנים מקרא ואחד תרגום — לימוד שבועי של פרשת השבוע: קריאת הפרשה פעמיים ותרגום אונקלוס פעם אחת, עם ניקוד וטעמי המקרא:',
         'https://shnayim-mikra.web.app/');
     }
@@ -3379,10 +3411,11 @@
     function hdrMenuGo(fn) { closeHdrMenu(); fn(); }
     document.addEventListener('click', e => { if (!e.target.closest('.hdr-menu-wrap')) closeHdrMenu(); });
     document.addEventListener('keydown', e => { if (e.key === 'Escape') closeHdrMenu(); });
-    async function shareHeader() {
+    function shareHeader() {
       // Header share is context-aware: inside a parasha reading it shares
       // that parasha; on home / settings / info it shares the site itself.
-      if (inReading()) await shareParasha(); else await shareSite();
+      // Opens the share-options sheet (WhatsApp / email / regular).
+      if (inReading()) shareParasha(); else shareSite();
     }
     let hI = 0, wI = -1, rI = -1;
     const startOfDay = d => { const x = new Date(d); x.setHours(0, 0, 0, 0); return x; };
@@ -5723,7 +5756,7 @@
       <p><strong>בחירת פרשה</strong><br>
       בעמוד הראשי תוכל לבחור את הפרשה שברצונך לקרוא מתוך רשימת כל הפרשות של השנה. לחץ על הכרטיס של הפרשה כדי להתחיל לקרוא. הפרשיות המחוברות (כמו חקת–בלק ותרומה–תצוה) מופיעות בתוך הספר שלהן, מיד אחרי הפרשה השנייה של הזוג, במסגרת מקווקוות ובתווית "מחוברות". לחיצה על כפתור התאריך העברי בראש העמוד פותחת לוח שנה — עברי או לועזי — ובחירת תאריך מציגה את פרשת השבוע של אותו תאריך; כפתור "חזרה לפרשת השבוע" מחזיר להיום.</p>
       <p><strong>קישור לכל פרשה ושיתוף</strong><br>
-      לכל פרשה יש קישור משלה (למשל <span class="ltr">shnayim-mikra.web.app/parasha/vayechi</span>) שנכנס ישר לקריאתה — אפשר לשמור אותו במועדפים או לשתף. כפתור השיתוף בראש המסך משתף את האתר עצמו, ובתוך קריאת פרשה הוא משתף את אותה פרשה עם שמה.</p>
+      לכל פרשה יש קישור משלה (למשל <span class="ltr">shnayim-mikra.web.app/parasha/vayechi</span>) שנכנס ישר לקריאתה — אפשר לשמור אותו במועדפים או לשתף. כפתור השיתוף פותח אפשרויות: שיתוף ישיר בוואטסאפ, שיתוף במייל, או שיתוף רגיל. בראש המסך הוא משתף את האתר עצמו, ובתוך קריאת פרשה הוא משתף את אותה פרשה עם שמה.</p>
       <p><strong>זמן קריאה משוער והדפסה</strong><br>
       ליד הפרשה וכל עליה מופיע זמן קריאה משוער, שמתאים את עצמו לקצב הסימון האישי שלך. בתפריט שלוש הנקודות בראש המסך, ובמסך הקריאה, יש כפתור הדפסה — הוא פותח מסך הדפסה בתוך האתר, שבו בוחרים איזו פרשה להדפיס (כברירת מחדל נבחרת פרשת השבוע, וגם פרשיות מחוברות נמצאות ברשימה לפי ספר) עם תצוגה מקדימה של הפרשה וההפטרה, וממנו אפשר להדפיס או לשמור כ־PDF דרך כפתור ההדפסה, ובאזור הגדרות הקובץ לבחור פריסה בטור אחד או בשני טורים מימין לשמאל, גודל וסוג פונט, מודגש, קו מפריד ורווחים בין טורים ושורות — הכול מתעדכן מיד בתצוגה המקדימה — לפי הפונט, הטעמים והנוסח שבחרת. כפתור ההדפסה פותח את חלון ההדפסה של המכשיר: בוחרים מדפסת להדפסה על דפים, או שמירה כ־PDF לשמירת קובץ במכשיר. אחרי השמירה היכנסו לתיקיית ההורדות בטלפון או במחשב, פתחו משם את הקובץ, ומשם אפשר גם לשתף אותו.</p>
       <p><strong>מסך הקריאה</strong><br>
@@ -5748,7 +5781,7 @@
       - <strong>טעמים ופונט:</strong> קודם בוחרים אם להציג טעמי המקרא, ואז בוחרים פונט קריאה מתוך רשימה עם תצוגה מקדימה. חלק מהפונטים מופיעים רק בלי טעמים; הפונטים עזרא וטעמי דוד עובדים גם עם טעמים, וברירת המחדל היא Noto Serif עם טעמים בגודל 20.<br>
       - <strong>נוסח:</strong> חב"ד, אשכנזי או ספרדי — משפיע על ההפטרה המוצגת.</p>
       <p><strong>קריאה בלי אינטרנט ועדכונים</strong><br>
-      במדור אופליין בהגדרות אפשר להוריד את כל הטקסטים למכשיר, כולל הפרשיות המחוברות וההפטרות, ולראות כמה מקום האתר תופס במכשיר ומתי הורד התוכן. אפשר גם להפעיל עדכון אוטומטי של תוכן האופליין, או למחוק את הנתונים שהורדו. כשמתווסף תוכן חדש לאתר, תופיע הודעה הממליצה להוריד את מה שחסר. וכשיש גרסה חדשה של האתר, יקפוץ חלון עם כפתור "רענן עכשיו" לעדכון. אפשר גם להתקין את האתר כאפליקציה במסך הבית — כפתור ״התקנת האפליקציה״ בראש דף המידע ובמדור אופליין בהגדרות.</p>
+      במדור אופליין בהגדרות אפשר להוריד את כל הטקסטים למכשיר, כולל הפרשיות המחוברות וההפטרות, ולראות כמה מקום האתר תופס במכשיר ומתי הורד התוכן. אפשר גם להפעיל עדכון אוטומטי של תוכן האופליין, או למחוק את הנתונים שהורדו. כשמתווסף תוכן חדש לאתר, תופיע הודעה הממליצה להוריד את מה שחסר. וכשיש גרסה חדשה של האתר, יקפוץ חלון עם כפתור "רענן עכשיו" לעדכון. אפשר גם להתקין את האתר כאפליקציה — במסך הבית בטלפון, או כאפליקציה במחשב בכרום — כפתור ״התקנת האפליקציה״ בראש דף המידע ובמדור אופליין בהגדרות.</p>
       <p><strong>שמירה אוטומטית</strong><br>
       ההתקדמות שלך נשמרת אוטומטית בדפדפן, כך שתוכל לחזור ולהמשיך מאותו מקום בכל פעם.</p>
       <p><strong>סנכרון בין מכשירים (אזור אישי)</strong><br>
@@ -5855,6 +5888,12 @@
         (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
     }
     function isWebViewApp() { return /; wv\)/.test(navigator.userAgent); }
+    function isDesktopChromium() {
+      // Chrome / Edge on a computer (not phone/tablet): PWA install works
+      // there too, via beforeinstallprompt or the address-bar install icon.
+      const ua = navigator.userAgent || '';
+      return !isIOSDevice() && !/android|mobile/i.test(ua) && /Chrome\/|Edg\//.test(ua);
+    }
     // Top install banner snooze: X hides it, it returns later as a
     // reminder — 3 days after first dismissal, then 14, then every 30.
     function installBannerSnoozed() {
@@ -5928,11 +5967,12 @@
       if (!slot) return;
       const mobileish = isIOSDevice() || /android/i.test(navigator.userAgent) ||
         window.matchMedia('(pointer: coarse)').matches || !!window.__deferredInstallPrompt;
-      if (appKnownInstalled() || isWebViewApp() || !mobileish || installBannerSnoozed()) { slot.innerHTML = ''; renderPrintBanner(); return; }
+      const desktop = isDesktopChromium();
+      if (appKnownInstalled() || isWebViewApp() || (!mobileish && !desktop) || installBannerSnoozed()) { slot.innerHTML = ''; renderPrintBanner(); return; }
       slot.innerHTML = '<div class="install-banner install-card-banner" role="region" aria-label="התקנת האפליקציה">' +
         '<img class="install-ico" src="/לוגו שנים מקרא.png" alt="">' +
         '<div class="install-meta"><div class="install-ttl">התקינו את האפליקציה</div>' +
-        '<div class="install-sub">שנים מקרא על מסך הבית — נפתח כמו אפליקציה</div>' +
+        '<div class="install-sub">' + (desktop ? 'שנים מקרא כאפליקציה במחשב — נפתח בחלון משלו, בלי לחפש בדפדפן' : 'שנים מקרא על מסך הבית — נפתח כמו אפליקציה') + '</div>' +
         '<div class="install-banner-note">אפשר להתקין תמיד גם דרך ההגדרות או המידע</div></div>' +
         '<button type="button" class="install-x" onclick="dismissInstallBanner()" aria-label="סגירת הצעת ההתקנה">✕</button>' +
         '<div class="install-banner-actions">' +
@@ -5951,11 +5991,11 @@
       if (appKnownInstalled()) {
         html = ''; // already installed — never show the install button
       } else if (!isWebViewApp()) {
-        const ios = isIOSDevice();
+        const desktop = isDesktopChromium();
         html = '<div class="install-card">' +
           '<img class="install-ico" src="/לוגו שנים מקרא.png" alt="">' +
           '<div class="install-meta"><div class="install-ttl">התקנת האפליקציה</div>' +
-          '<div class="install-sub">הוסיפו את שנים מקרא למסך הבית — נפתח כמו אפליקציה, בלי לחפש בדפדפן</div>' +
+          '<div class="install-sub">' + (desktop ? 'התקינו את שנים מקרא כאפליקציה במחשב — נפתח בחלון משלו, בלי לחפש בדפדפן' : 'הוסיפו את שנים מקרא למסך הבית — נפתח כמו אפליקציה, בלי לחפש בדפדפן') + '</div>' +
           '<div class="install-steps" hidden></div></div>' +
           '<button type="button" class="install-btn" onclick="installApp(this)">התקנה</button></div>';
       }
@@ -5981,6 +6021,8 @@
       }
       if (isIOSDevice()) {
         showSteps('ב־Safari: לחצו על כפתור השיתוף <strong>⎋</strong> בתחתית המסך, ואז <strong>״הוסף למסך הבית״</strong>.');
+      } else if (isDesktopChromium()) {
+        showSteps('בכרום במחשב: לחצו על <strong>סמל ההתקנה בשורת הכתובת</strong> (בצד שמאל של הכתובת), או פתחו את תפריט <strong>⋮</strong> ← <strong>שמירה ושיתוף</strong> ← <strong>״התקנת שנים מקרא״</strong>.');
       } else {
         showSteps('פתחו את תפריט הדפדפן <strong>⋮</strong> ובחרו <strong>״התקנת האפליקציה״</strong> או <strong>״הוספה למסך הבית״</strong>.');
       }
@@ -6452,6 +6494,14 @@
     <div id="printSheet" class="print-sheet"></div>
   </div>
   <div id="printArea" aria-hidden="true"></div>
+  <div class="share-sheet" id="shareSheet" role="dialog" aria-modal="true" aria-labelledby="shareSheetTtl" onclick="if(event.target===this)closeShareSheet()">
+    <div class="share-box">
+      <div class="share-box-hdr"><div class="share-box-ttl" id="shareSheetTtl">שיתוף</div><button type="button" class="install-x" onclick="closeShareSheet()" aria-label="סגירה">✕</button></div>
+      <button type="button" class="share-opt" onclick="shareViaWhatsApp()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg>שיתוף בוואטסאפ</button>
+      <button type="button" class="share-opt" onclick="shareViaEmail()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-10 6L2 7"/></svg>שיתוף במייל</button>
+      <button type="button" class="share-opt" onclick="shareRegular()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.59 13.51 6.83 3.98M15.41 6.51l-6.82 3.98"/></svg>שיתוף רגיל</button>
+    </div>
+  </div>
   <div class="share-toast" id="shareToast" role="status" aria-live="polite"></div>
 </body>
 
