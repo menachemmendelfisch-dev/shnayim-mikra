@@ -2429,10 +2429,23 @@
     .side-tabs{display:none;margin-inline-start:auto;gap:.35rem}
     .side-tabs button{border:1px solid rgba(212,175,55,.45);background:transparent;color:var(--t);border-radius:999px;padding:.35rem .9rem;font-family:inherit;font-weight:800;font-size:.82rem;cursor:pointer}
     .side-tabs button.on{background:rgba(212,175,55,.9);color:#161314}
+    /* header menu (three dots) */
+    .hdr-menu-wrap{position:relative;flex-shrink:0}
+    .hdr-menu{position:absolute;top:calc(100% + .55rem);inset-inline-end:0;min-width:210px;background:var(--s,#1c1a17);border:1px solid rgba(212,175,55,.4);border-radius:16px;box-shadow:0 18px 44px rgba(0,0,0,.4);padding:.4rem;display:none;z-index:600}
+    body.lgt .hdr-menu{background:#fffdf4}
+    .hdr-menu.on{display:block}
+    .hdr-menu button{display:flex;align-items:center;gap:.65rem;width:100%;background:none;border:none;color:var(--t);font-family:inherit;font-size:.95rem;font-weight:700;padding:.65rem .7rem;border-radius:11px;cursor:pointer;text-align:start}
+    .hdr-menu button:hover{background:rgba(212,175,55,.14)}
+    .hdr-menu button svg{width:19px;height:19px;flex-shrink:0;color:var(--ac)}
     @media (min-width:1024px){
-      body{transition:padding-inline-start .25s ease}
-      body.side-open{padding-inline-start:min(430px,42vw)}
-      #pnl,#pnlInfo{width:min(430px,42vw);left:auto;right:0;border-inline-end:1px solid rgba(212,175,55,.35);box-shadow:-18px 0 40px rgba(0,0,0,.35)}
+      :root{--side-w:min(430px,42vw)}
+      body{transition:padding-right .25s ease}
+      /* split layout: panel takes its own column, reading shrinks beside it */
+      body.side-open{padding-right:var(--side-w)}
+      body.side-open .hdr,body.side-open .spb{right:var(--side-w)}
+      .hdr,.spb{transition:right .25s ease,transform .18s ease,top .18s ease}
+      body.side-open .rmain,body.side-open .hcon{max-width:min(720px,100%)}
+      #pnl,#pnlInfo{width:var(--side-w);left:auto;right:0;border-inline-end:1px solid rgba(212,175,55,.35);box-shadow:-18px 0 40px rgba(0,0,0,.35)}
       #pnl>*,#pnlInfo>*{max-width:none}
       .side-tabs{display:flex}
     }
@@ -2457,22 +2470,15 @@
   <div class="hdr" id="mainHdr">
     <span class="hdr-title" onclick="goHome()">שנים מקרא ואחד תרגום</span>
     <button class="ibtn" id="hdrHomeBtn" onclick="goHome()" title="חזרה לראשי" aria-label="חזרה לראשי"><svg class="ibtn-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:20px;height:20px"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg></button>
-    <button class="ibtn" id="hdrInfoBtn" onclick="openInfo()" title="מידע" aria-label="מידע"><svg class="ibtn-ico"
-        viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"
-        aria-hidden="true">
-        <circle cx="12" cy="12" r="9" />
-        <path d="M12 11v5" />
-        <circle cx="12" cy="8" r=".85" fill="currentColor" stroke="none" />
-      </svg></button>
-    <button class="ibtn" id="hdrPrintBtn" onclick="openPrintChooser()" title="הדפסת פרשה" aria-label="הדפסת פרשה"><svg class="ibtn-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="width:20px;height:20px"><path d="M6 9V2h12v7"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg></button>
-    <button class="ibtn" id="hdrShareBtn" onclick="shareHeader()" title="שיתוף האתר" aria-label="שיתוף האתר"><svg class="ibtn-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="width:20px;height:20px"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.59 13.51 6.83 3.98M15.41 6.51l-6.82 3.98"/></svg></button>
-    <button class="ibtn" id="hdrSetBtn" onclick="openSet()" title="הגדרות" aria-label="הגדרות"><svg class="ibtn-ico"
-        viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"
-        stroke-linejoin="round" aria-hidden="true">
-        <path d="M12 15.5a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7Z" />
-        <path
-          d="M19.4 15a1.7 1.7 0 0 0 .34 1.87l.06.06a2.12 2.12 0 0 1-3 3l-.06-.06A1.7 1.7 0 0 0 15 19.4a1.7 1.7 0 0 0-1 .6 1.7 1.7 0 0 0-.33 1v.17a2.12 2.12 0 0 1-4.24 0v-.09A1.7 1.7 0 0 0 9 19.4a1.7 1.7 0 0 0-1.87-.34l-.06.06a2.12 2.12 0 0 1-3-3l.06-.06A1.7 1.7 0 0 0 4.6 15a1.7 1.7 0 0 0-.6-1 1.7 1.7 0 0 0-1-.33h-.17a2.12 2.12 0 0 1 0-4.24h.09A1.7 1.7 0 0 0 4.6 9a1.7 1.7 0 0 0 .34-1.87l-.06-.06a2.12 2.12 0 0 1 3-3l.06.06A1.7 1.7 0 0 0 9 4.6a1.7 1.7 0 0 0 1-.6 1.7 1.7 0 0 0 .33-1h.17a2.12 2.12 0 0 1 4.24 0v.09A1.7 1.7 0 0 0 15 4.6a1.7 1.7 0 0 0 1.87.34l.06-.06a2.12 2.12 0 0 1 3 3l-.06.06A1.7 1.7 0 0 0 19.4 9a1.7 1.7 0 0 0 .6 1 1.7 1.7 0 0 0 1 .33h.17a2.12 2.12 0 0 1 0 4.24h-.09a1.7 1.7 0 0 0-1 .6z" />
-      </svg></button>
+    <div class="hdr-menu-wrap">
+      <button class="ibtn" id="hdrMenuBtn" onclick="toggleHdrMenu(event)" title="תפריט" aria-label="תפריט" aria-haspopup="true" aria-expanded="false"><svg class="ibtn-ico" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" style="width:20px;height:20px"><circle cx="12" cy="5" r="1.9"/><circle cx="12" cy="12" r="1.9"/><circle cx="12" cy="19" r="1.9"/></svg></button>
+      <div class="hdr-menu" id="hdrMenu" role="menu">
+        <button type="button" role="menuitem" onclick="hdrMenuGo(openSet)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.87l.06.06a2.12 2.12 0 0 1-3 3l-.06-.06A1.7 1.7 0 0 0 15 19.4a1.7 1.7 0 0 0-1 .6 1.7 1.7 0 0 0-.33 1v.17a2.12 2.12 0 0 1-4.24 0v-.09A1.7 1.7 0 0 0 9 19.4a1.7 1.7 0 0 0-1.87-.34l-.06.06a2.12 2.12 0 0 1-3-3l.06-.06A1.7 1.7 0 0 0 4.6 15a1.7 1.7 0 0 0-.6-1 1.7 1.7 0 0 0-1-.33h-.17a2.12 2.12 0 0 1 0-4.24h.09A1.7 1.7 0 0 0 4.6 9a1.7 1.7 0 0 0 .34-1.87l-.06-.06a2.12 2.12 0 0 1 3-3l.06.06A1.7 1.7 0 0 0 9 4.6a1.7 1.7 0 0 0 1-.6 1.7 1.7 0 0 0 .33-1h.17a2.12 2.12 0 0 1 4.24 0v.09A1.7 1.7 0 0 0 15 4.6a1.7 1.7 0 0 0 1.87.34l.06-.06a2.12 2.12 0 0 1 3 3l-.06.06A1.7 1.7 0 0 0 19.4 9a1.7 1.7 0 0 0 .6 1 1.7 1.7 0 0 0 1 .33h.17a2.12 2.12 0 0 1 0 4.24h-.09a1.7 1.7 0 0 0-1 .6z"/></svg>הגדרות</button>
+        <button type="button" role="menuitem" onclick="hdrMenuGo(openInfo)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 11v5"/><circle cx="12" cy="8" r=".85" fill="currentColor" stroke="none"/></svg>מידע</button>
+        <button type="button" role="menuitem" onclick="hdrMenuGo(openPrintChooser)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9V2h12v7"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>הדפסת פרשה</button>
+        <button type="button" role="menuitem" id="hdrShareBtn" onclick="hdrMenuGo(shareHeader)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.59 13.51 6.83 3.98M15.41 6.51l-6.82 3.98"/></svg><span id="hdrShareLbl">שיתוף האתר</span></button>
+      </div>
+    </div>
   </div>
 
   <div id="confirmModal" class="confirm-modal" role="alertdialog" aria-modal="true" aria-labelledby="confirmTitle"
@@ -3347,10 +3353,24 @@
       return rI >= 0 && vr && vr.style.display !== 'none' && !document.getElementById('pnl').classList.contains('on') && !document.getElementById('pnlInfo').classList.contains('on') && !document.getElementById('pnlPrint').classList.contains('on');
     }
     function updShareBtn() {
-      const b = document.getElementById('hdrShareBtn'); if (!b) return;
       const lbl = inReading() ? 'שיתוף פרשת ' + P[rI].n : 'שיתוף האתר';
-      b.title = lbl; b.setAttribute('aria-label', lbl);
+      const b = document.getElementById('hdrShareBtn'); if (b) { b.title = lbl; b.setAttribute('aria-label', lbl); }
+      const l = document.getElementById('hdrShareLbl'); if (l) l.textContent = lbl;
     }
+    function toggleHdrMenu(e) {
+      if (e) e.stopPropagation();
+      const m = document.getElementById('hdrMenu'); if (!m) return;
+      const on = m.classList.toggle('on');
+      document.getElementById('hdrMenuBtn')?.setAttribute('aria-expanded', String(on));
+      if (on) updShareBtn();
+    }
+    function closeHdrMenu() {
+      document.getElementById('hdrMenu')?.classList.remove('on');
+      document.getElementById('hdrMenuBtn')?.setAttribute('aria-expanded', 'false');
+    }
+    function hdrMenuGo(fn) { closeHdrMenu(); fn(); }
+    document.addEventListener('click', e => { if (!e.target.closest('.hdr-menu-wrap')) closeHdrMenu(); });
+    document.addEventListener('keydown', e => { if (e.key === 'Escape') closeHdrMenu(); });
     async function shareHeader() {
       // Header share is context-aware: inside a parasha reading it shares
       // that parasha; on home / settings / info it shares the site itself.
@@ -5697,7 +5717,7 @@
       <p><strong>קישור לכל פרשה ושיתוף</strong><br>
       לכל פרשה יש קישור משלה (למשל <span class="ltr">shnayim-mikra.web.app/parasha/vayechi</span>) שנכנס ישר לקריאתה — אפשר לשמור אותו במועדפים או לשתף. כפתור השיתוף בראש המסך משתף את האתר עצמו, ובתוך קריאת פרשה הוא משתף את אותה פרשה עם שמה.</p>
       <p><strong>זמן קריאה משוער והדפסה</strong><br>
-      ליד הפרשה וכל עליה מופיע זמן קריאה משוער, שמתאים את עצמו לקצב הסימון האישי שלך. בראש המסך, ליד כפתור המידע, ובמסך הקריאה יש כפתור הדפסה — הוא פותח מסך הדפסה בתוך האתר, שבו בוחרים איזו פרשה להדפיס (כברירת מחדל נבחרת פרשת השבוע, וגם פרשיות מחוברות נמצאות ברשימה לפי ספר) עם תצוגה מקדימה של הפרשה וההפטרה, וממנו אפשר להדפיס או לשמור כ־PDF דרך כפתור ההדפסה, ובאזור הגדרות הקובץ לבחור פריסה בטור אחד או בשני טורים מימין לשמאל, גודל וסוג פונט, מודגש, קו מפריד ורווחים בין טורים ושורות — הכול מתעדכן מיד בתצוגה המקדימה — לפי הפונט, הטעמים והנוסח שבחרת. כפתור ההדפסה פותח את חלון ההדפסה של המכשיר: בוחרים מדפסת להדפסה על דפים, או שמירה כ־PDF לשמירת קובץ במכשיר. אחרי השמירה היכנסו לתיקיית ההורדות בטלפון או במחשב, פתחו משם את הקובץ, ומשם אפשר גם לשתף אותו.</p>
+      ליד הפרשה וכל עליה מופיע זמן קריאה משוער, שמתאים את עצמו לקצב הסימון האישי שלך. בתפריט שלוש הנקודות בראש המסך, ובמסך הקריאה, יש כפתור הדפסה — הוא פותח מסך הדפסה בתוך האתר, שבו בוחרים איזו פרשה להדפיס (כברירת מחדל נבחרת פרשת השבוע, וגם פרשיות מחוברות נמצאות ברשימה לפי ספר) עם תצוגה מקדימה של הפרשה וההפטרה, וממנו אפשר להדפיס או לשמור כ־PDF דרך כפתור ההדפסה, ובאזור הגדרות הקובץ לבחור פריסה בטור אחד או בשני טורים מימין לשמאל, גודל וסוג פונט, מודגש, קו מפריד ורווחים בין טורים ושורות — הכול מתעדכן מיד בתצוגה המקדימה — לפי הפונט, הטעמים והנוסח שבחרת. כפתור ההדפסה פותח את חלון ההדפסה של המכשיר: בוחרים מדפסת להדפסה על דפים, או שמירה כ־PDF לשמירת קובץ במכשיר. אחרי השמירה היכנסו לתיקיית ההורדות בטלפון או במחשב, פתחו משם את הקובץ, ומשם אפשר גם לשתף אותו.</p>
       <p><strong>מסך הקריאה</strong><br>
       לאחר בחירת פרשה, תועבר למסך הקריאה שבו תוצג הפרשה ב-7 עליות והפטרה כעליה 8.</p>
       <p><strong>סימון פסוקים</strong><br>
@@ -5715,7 +5735,7 @@
       - סימן וי: סימון כל הפרשה<br>
       - חץ מעגלי: איפוס התקדמות הפרשה</p>
       <p><strong>הגדרות</strong><br>
-      בכפתור ההגדרות תוכל לשנות את המצב (כהה/בהיר), להסתיר פסוקים שסומנו, לבחור יישור טקסט ועוד. ההגדרות נפתחות כדף מלא ומחולקות למדורים — חשבון וסנכרון, תצוגה ואופליין — וכל מדור נפתח ונסגר בלחיצה על הכותרת שלו. כפתור החץ בראש הדף, או כפתור החזרה במכשיר, מחזירים למסך הקודם.<br>
+      בתפריט שלוש הנקודות בראש המסך, בהגדרות, תוכל לשנות את המצב (כהה/בהיר), להסתיר פסוקים שסומנו, לבחור יישור טקסט ועוד. בנייד ההגדרות נפתחות כדף מלא, ובמסך רחב כחלונית צד לצד הקריאה בלי להסתיר אותה, והן מחולקות למדורים — חשבון וסנכרון, תצוגה ואופליין — וכל מדור נפתח ונסגר בלחיצה על הכותרת שלו. כפתור החץ בראש הדף, או כפתור החזרה במכשיר, מחזירים למסך הקודם.<br>
       - <strong>גודל גופן:</strong> מספר עם כפתורי + ו־− להגדלה והקטנה, ואפשר גם להציג את טקסט הקריאה במודגש.<br>
       - <strong>טעמים ופונט:</strong> קודם בוחרים אם להציג טעמי המקרא, ואז בוחרים פונט קריאה מתוך רשימה עם תצוגה מקדימה. חלק מהפונטים מופיעים רק בלי טעמים; הפונטים עזרא וטעמי דוד עובדים גם עם טעמים, וברירת המחדל היא Noto Serif עם טעמים בגודל 20.<br>
       - <strong>נוסח:</strong> חב"ד, אשכנזי או ספרדי — משפיע על ההפטרה המוצגת.</p>
