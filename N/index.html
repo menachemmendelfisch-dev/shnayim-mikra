@@ -41,7 +41,7 @@
   <link rel="stylesheet" href="/fonts.css?v=6">
   <!-- Service Worker for PWA -->
   <script>
-    window.SITE_VERSION = 110; // keep in sync with CACHE_NAME in sw.js AND N/version.json (bump all three every deploy)
+    window.SITE_VERSION = 111; // keep in sync with CACHE_NAME in sw.js AND N/version.json (bump all three every deploy)
     // Reliable update detection: poll /version.json (no-store) while the
     // site is open. SW update events alone proved unreliable on some
     // devices, so the server version file is the source of truth.
@@ -2634,6 +2634,13 @@
       .cal-box{max-height:94dvh}
       .install-banner,.print-banner{flex-wrap:wrap}
     }
+
+    /* no blue tap/selection flash on touch */
+    *{-webkit-tap-highlight-color:transparent!important}
+    button,a,.vcard,.vsec,.cseg,.pc,.achip,.hdr-title,[onclick]{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+    button:active,a:active,[onclick]:active{outline:none}
+    .vcard::selection,.vsec::selection,.cseg::selection{background:transparent}
+    body:not(.inRead) .hdr{transform:none!important}
 </style>
 </head>
 
@@ -4893,8 +4900,11 @@
       // Reset scroll so home top (header + tabs) is fully visible, not
       // left at the reading position with the top cut off.
       _lastY = 0;
-      window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
+      try { history.scrollRestoration = 'manual'; } catch (e) {}
+      window.scrollTo(0, 0);
       requestAnimationFrame(() => window.scrollTo(0, 0));
+      setTimeout(() => { if (!document.body.classList.contains('inRead')) window.scrollTo(0, 0); }, 60);
+      setTimeout(() => { if (!document.body.classList.contains('inRead')) window.scrollTo(0, 0); }, 180);
     }
     function hnav(d) { hI = navStep(hI, d); sv(); updHome(); renderPrintBanner(); }
     function swTab(t) {
