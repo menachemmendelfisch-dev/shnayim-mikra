@@ -2478,6 +2478,31 @@
     .share-opt:hover{background:rgba(212,175,55,.2)}
     .share-opt svg{width:22px;height:22px;flex-shrink:0;color:var(--ac)}
     @media (min-width:700px){.share-sheet{align-items:center}.share-box{margin-bottom:0}}
+    /* ─── Reading bars: actions on top, info/jump below, floating last-verse ─── */
+    .hdr-read-actions{display:none;gap:.35rem;margin-inline-start:auto;flex-shrink:0}
+    body.inRead .hdr-read-actions{display:flex}
+    body.inRead #hdrHomeBtn{margin-left:0;margin-right:0}
+    .spb-info-btn{display:flex;align-items:center;gap:.6rem;width:100%;background:none;border:none;color:inherit;font-family:inherit;cursor:pointer;padding:.05rem .1rem;text-align:center;-webkit-tap-highlight-color:transparent}
+    .spb-info-btn .spb-info{flex:1;min-width:0}
+    .spb-jump-hint{flex-shrink:0;font-size:.72rem;font-weight:800;color:var(--ac);border:1px solid rgba(212,175,55,.45);border-radius:999px;padding:.32rem .65rem;background:rgba(212,175,55,.1);white-space:nowrap}
+    .vcard,.asec,.cvnum{scroll-margin-top:138px}
+    .jump-flash{outline:2px solid rgba(212,175,55,.95);outline-offset:3px;border-radius:10px;transition:outline-color .4s}
+    .jump-box{max-height:min(86dvh,720px);overflow-y:auto}
+    .jump-sec-ttl{font-size:.8rem;font-weight:900;color:var(--ac);margin:.85rem 0 .45rem}
+    .jump-aliyot{display:flex;flex-wrap:wrap;gap:.45rem}
+    .jump-aliyot button{flex:1 1 29%;min-height:46px;border:1px solid rgba(212,175,55,.45);background:rgba(212,175,55,.09);color:var(--t);border-radius:13px;font-family:inherit;font-weight:800;font-size:.92rem;cursor:pointer;padding:.5rem .3rem}
+    .jump-aliyot button:hover{background:rgba(212,175,55,.2)}
+    .jump-aliyot button small{display:block;font-size:.66rem;font-weight:600;color:var(--mu);margin-top:.1rem}
+    .jump-selects{display:flex;gap:.55rem;align-items:end}
+    .jump-selects label{flex:1;display:flex;flex-direction:column;gap:.3rem;font-size:.75rem;font-weight:800;color:var(--mu)}
+    .jump-selects select{width:100%;min-height:48px;border-radius:13px;border:1px solid rgba(212,175,55,.5);background:var(--s,#1c1a17);color:var(--t);font-family:inherit;font-size:1rem;font-weight:800;padding:.55rem .7rem}
+    body.lgt .jump-selects select{background:#fffdf4}
+    .jump-go{width:100%;min-height:50px;margin-top:.7rem;border:none;border-radius:14px;background:linear-gradient(135deg,rgba(212,175,55,.95),rgba(212,175,55,.78));color:#161314;font-family:inherit;font-size:1rem;font-weight:900;cursor:pointer}
+    .float-last{position:fixed;bottom:calc(1rem + env(safe-area-inset-bottom));right:1rem;z-index:330;display:flex;align-items:center;gap:.45rem;min-height:50px;padding:.65rem 1rem;border-radius:999px;border:1px solid rgba(212,175,55,.65);background:linear-gradient(135deg,rgba(212,175,55,.97),rgba(184,148,38,.95));color:#161314;font-family:inherit;font-size:.92rem;font-weight:900;cursor:pointer;box-shadow:0 14px 34px rgba(0,0,0,.38);opacity:0;pointer-events:none;transform:translateY(14px);transition:opacity .22s,transform .22s}
+    .float-last.on{opacity:1;pointer-events:auto;transform:none}
+    .float-last svg{width:19px;height:19px;flex-shrink:0;transition:transform .2s}
+    .float-last.up svg{transform:rotate(180deg)}
+    @media(max-width:480px){.float-last{right:.75rem;bottom:calc(.75rem + env(safe-area-inset-bottom));padding:.6rem .85rem}.spb-jump-hint{font-size:.68rem;padding:.28rem .5rem}}
     /* ─── LANDSCAPE / ROTATION ─── */
     @media (orientation:landscape) and (max-height:540px){
       body{min-height:100dvh}
@@ -2499,6 +2524,11 @@
   <div class="hdr" id="mainHdr">
     <span class="hdr-title" onclick="goHome()">שנים מקרא ואחד תרגום</span>
     <button class="ibtn" id="hdrHomeBtn" onclick="goHome()" title="חזרה לראשי" aria-label="חזרה לראשי"><svg class="ibtn-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:20px;height:20px"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg></button>
+    <div class="hdr-read-actions" aria-label="פעולות בפרשה">
+      <button class="ibtn" onclick="printParasha()" title="הדפסה / שמירה כ־PDF" aria-label="הדפסה / שמירה כ־PDF"><svg class="ibtn-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:20px;height:20px"><path d="M6 9V2h12v7"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg></button>
+      <button class="ibtn" onclick="markAll()" title="סימון כל הפרשה" aria-label="סימון כל הפרשה"><svg class="ibtn-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:20px;height:20px"><polyline points="20 6 9 17 4 12"/></svg></button>
+      <button class="ibtn" onclick="resetP()" title="איפוס התקדמות הפרשה" aria-label="איפוס התקדמות הפרשה"><svg class="ibtn-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:20px;height:20px"><path d="M23 4v6h-6"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg></button>
+    </div>
     <div class="hdr-menu-wrap">
       <button class="ibtn" id="hdrMenuBtn" onclick="toggleHdrMenu(event)" title="תפריט" aria-label="תפריט" aria-haspopup="true" aria-expanded="false"><svg class="ibtn-ico" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" style="width:20px;height:20px"><circle cx="12" cy="5" r="1.9"/><circle cx="12" cy="12" r="1.9"/><circle cx="12" cy="19" r="1.9"/></svg></button>
       <div class="hdr-menu" id="hdrMenu" role="menu">
@@ -2686,39 +2716,14 @@
     <div class="rhdr">
       <!-- progress bar + controls -->
       <div class="spb">
-        <div class="spb-main">
-          <div class="spb-left">
-            <button class="spb-nb spb-nb-jump" onclick="goNextUnread()" title="למקום שעוד לא נקרא">
-              <svg class="spb-nb-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-                stroke-linecap="round" stroke-linejoin="round">
-                <path d="M12 5v14M5 12l7 7 7-7" />
-              </svg>
-            </button>
-            <div class="spb-pct" id="spPct">0%</div>
-          </div>
-          <div class="spb-info">
-            <div class="spb-name" id="spName"></div>
-            <div class="spb-sub" id="spSub"></div>
-          </div>
-          <div class="spb-nav">
-            <button class="spb-nb" onclick="printParasha()" title="הדפסה / שמירה כ־PDF" aria-label="הדפסה / שמירה כ־PDF">
-              <svg class="spb-nb-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9V2h12v7"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
-            </button>
-            <button class="spb-nb spb-nb-mark" onclick="markAll()" title="סימון כל הפרשה">
-              <svg class="spb-nb-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-                stroke-linecap="round" stroke-linejoin="round">
-                <polyline points="20 6 9 17 4 12" />
-              </svg>
-            </button>
-            <button class="spb-nb spb-nb-reset" onclick="resetP()" title="איפוס התקדמות הפרשה">
-              <svg class="spb-nb-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-                stroke-linecap="round" stroke-linejoin="round">
-                <path d="M23 4v6h-6" />
-                <path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10" />
-              </svg>
-            </button>
-          </div>
-        </div>
+        <button type="button" class="spb-main spb-info-btn" onclick="openJumpChooser()" title="קפיצה לעליה, להפטרה או לפסוק" aria-label="מידע על הפרשה וקפיצה לעליה, להפטרה או לפסוק">
+          <span class="spb-pct" id="spPct">0%</span>
+          <span class="spb-info">
+            <span class="spb-name" id="spName" style="display:block"></span>
+            <span class="spb-sub" id="spSub" style="display:block"></span>
+          </span>
+          <span class="spb-jump-hint">קפיצה ▾</span>
+        </button>
         <div class="spb-track">
           <div class="spb-fill" id="spFill" style="width:0%"></div>
         </div>
@@ -2730,6 +2735,10 @@
         <div class="spin"></div><span>טוען...</span>
       </div>
     </div>
+    <button type="button" class="float-last" id="floatLast" onclick="goNextUnread()" title="חזרה לפסוק האחרון" aria-label="חזרה לפסוק האחרון">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12l7 7 7-7"/></svg>
+      <span>לפסוק האחרון</span>
+    </button>
   </div>
 
   <!-- settings panel -->
@@ -4243,7 +4252,15 @@
       applyPrintCfg();
       showPage('print', false); // already shown above; don't push history twice
     }
-    function closePrint() { if (history.state && history.state.page === 'print' && !history.state.directPage) history.back(); else { showPage(null, false); try { history.replaceState({ parasha: rI }, '', parashaPath(rI)); } catch (e) { } } }
+    function closePanelOnly() {
+      // X closes the panel only — it must not act as browser Back
+      // (which could return to a previous panel/parasha). The current
+      // history entry is rewritten in place, so no navigation happens.
+      showPage(null, false);
+      const reading = document.getElementById('vRead')?.style.display !== 'none' && rI >= 0;
+      try { history.replaceState(reading ? { parasha: rI } : {}, '', reading ? parashaPath(rI) : '/'); } catch (e) { }
+    }
+    function closePrint() { closePanelOnly(); }
     const PRINT_FONTS = { ezra: "'Ezra SIL'", taameydavid: "'TaameyDavidCLM'", frankruhl: "'Frank Ruhl Libre'", noto: "'Noto Serif Hebrew'", frankreal: "'FBFrankReal'", ashkenazi: "'FBAshkenazi'", hadasa: "'FBHadasaNew'" };
     let _pcfg = null;
     function printCfg() {
@@ -4750,6 +4767,7 @@
       document.getElementById('vRead').style.display = 'none';
       document.getElementById('vHome').style.display = 'block';
       document.body.classList.remove('inRead', 'showHdr');
+      document.getElementById('floatLast')?.classList.remove('on');
       updShareBtn(); updHome(); buildGrid(bFlt);
       // Reset scroll so home top (header + tabs) is fully visible, not
       // left at the reading position with the top cut off.
@@ -5214,7 +5232,7 @@
             const verse = (hObj.verses || [])[verseIdx]; if (!verse) return;
             if (verse.ch !== lastChH) { html += `<span class="cchap">פרק ${hebNum(verse.ch)}</span>`; lastChH = verse.ch; }
             const doneCls = ds.has(vKey) ? ' done' : '';
-            if (!cfg.hd || !ds.has(vKey)) { const [hvClean, hvBrk] = splitBreak(verse.t || ''); html += `<span class="cvnum">${hebNum(verse.v)}</span><span class="cseg vsec s1${doneCls}" data-vi="${haftIdx}:${verseIdx}" data-sfx="h" onclick="hClick(event,'${haftIdx}:${verseIdx}','h')">${cfg.taamim ? hvClean : removeTaamim(hvClean)}</span> ` + breakHtml(hvBrk); }
+            if (!cfg.hd || !ds.has(vKey)) { const [hvClean, hvBrk] = splitBreak(verse.t || ''); html += `<span class="cvnum" id="cvHaftara${haftIdx}-${verseIdx}">${hebNum(verse.v)}</span><span class="cseg vsec s1${doneCls}" data-vi="${haftIdx}:${verseIdx}" data-sfx="h" onclick="hClick(event,'${haftIdx}:${verseIdx}','h')">${cfg.taamim ? hvClean : removeTaamim(hvClean)}</span> ` + breakHtml(hvBrk); }
           });
         } else {
           vs.forEach(vi => {
@@ -5227,7 +5245,7 @@
               if (cfg.hd && d) return '';
               return `<span class="cseg vsec ${cls}${d ? ' done' : ''}" data-vi="${vi}" data-sfx="${sfx}" onclick="hClick(event,${vi},'${sfx}')">${txt}</span> `;
             };
-            html += `<span class="cvnum">${hebNum(m.v)}</span>` + seg('1', 's1', mt) + seg('2', 's2', mt) + (t?.t ? seg('3', 's3', t.t) : '') + breakHtml(brk);
+            html += `<span class="cvnum" id="cv${vi}">${hebNum(m.v)}</span>` + seg('1', 's1', mt) + seg('2', 's2', mt) + (t?.t ? seg('3', 's3', t.t) : '') + breakHtml(brk);
           });
         }
         html += '</div></div></div>';
@@ -5345,6 +5363,7 @@
       document.getElementById('spFill').style.width = pct + '%';
       document.getElementById('spName').textContent = 'פרשת ' + P[i].n;
       const remU = totalRemaining(ds, groups, total);
+      setTimeout(updateFloatLast, 80);
       document.getElementById('spSub').textContent = (curAl ? curAl + ' • ' : '') + curV + '/' + total + ' פסוקים' + (remU > 0 ? ' • נותרו ' + fmtEst(remU) : ' • הושלמה');
       // update home chips & progress
       if (cache[i]) cache[i].tv = total;
@@ -5515,6 +5534,76 @@
     function goNextUnread() {
       const secs = [...document.querySelectorAll('.vsec:not(.done)')];
       if (secs.length) secs[0].scrollIntoView({ behavior: 'smooth', block: 'start' });
+      setTimeout(updateFloatLast, 650);
+    }
+    // Floating "back to last verse" — shown only when the next unread
+    // segment is far from the viewport; arrow points toward it.
+    let _floatTick = false;
+    function updateFloatLast() {
+      const btn = document.getElementById('floatLast'); if (!btn) return;
+      const inRead = document.body.classList.contains('inRead') && document.getElementById('vRead')?.style.display !== 'none';
+      const sec = inRead ? document.querySelector('.vsec:not(.done)') : null;
+      if (!sec) { btn.classList.remove('on'); return; }
+      const r = sec.getBoundingClientRect();
+      const far = r.bottom < 90 || r.top > window.innerHeight - 40;
+      btn.classList.toggle('on', far);
+      btn.classList.toggle('up', r.bottom < 90);
+    }
+    window.addEventListener('scroll', () => {
+      if (_floatTick) return; _floatTick = true;
+      requestAnimationFrame(() => { _floatTick = false; updateFloatLast(); });
+    }, { passive: true });
+    window.addEventListener('resize', updateFloatLast);
+    // ── JUMP CHOOSER (aliyah / haftarah / chapter+verse) ──
+    function openJumpChooser() {
+      if (rI < 0 || !cache[rI]?.mk) return;
+      const groups = cache[rI].groups || [];
+      const ds = done[rI] || new Set();
+      document.getElementById('jumpSheetTtl').textContent = 'קפיצה בפרשת ' + P[rI].n;
+      document.getElementById('jumpAliyot').innerHTML = groups.map((vs, gi) => {
+        const isH = vs.length > 0 && typeof vs[0] === 'string' && vs[0].endsWith('_h');
+        const haftIdx = isH ? parseInt(vs[0].split(':')[0]) || 0 : -1;
+        const lbl = isH ? ('הפטרת ' + (cache[rI]?.haftarot?.[haftIdx]?.name || '')) : (AN[gi] || ('עליה ' + hebNum(gi + 1)));
+        const doneG = isH ? vs.every(v => ds.has(v)) : vs.every(v => ds.has(v + '_1') && ds.has(v + '_2') && ds.has(v + '_3'));
+        return '<button type="button" onclick="jumpToAliya(' + gi + ')">' + lbl + '<small>' + vs.length + ' פסוקים' + (doneG ? ' · הושלמה ✓' : '') + '</small></button>';
+      }).join('');
+      const chapters = [...new Set(cache[rI].mk.map(m => m.ch).filter(c => c != null))];
+      const chSel = document.getElementById('jumpChapter');
+      chSel.innerHTML = chapters.map(c => '<option value="' + c + '">פרק ' + hebNum(c) + '</option>').join('');
+      syncJumpVerses();
+      document.getElementById('jumpSheet')?.classList.add('on');
+    }
+    function closeJumpChooser() { document.getElementById('jumpSheet')?.classList.remove('on'); }
+    document.addEventListener('keydown', e => { if (e.key === 'Escape') closeJumpChooser(); });
+    function syncJumpVerses() {
+      const ch = +document.getElementById('jumpChapter')?.value;
+      const vs = (cache[rI]?.mk || []).filter(m => m.ch === ch);
+      document.getElementById('jumpVerse').innerHTML = vs.map(m => '<option value="' + m.v + '">פסוק ' + hebNum(m.v) + '</option>').join('');
+    }
+    function flashJump(el) {
+      if (!el) return;
+      el.classList.add('jump-flash');
+      setTimeout(() => el.classList.remove('jump-flash'), 1600);
+    }
+    function jumpToAliya(gi) {
+      closeJumpChooser();
+      scrollToAliya(gi);
+      setTimeout(() => { flashJump(document.getElementById('ac' + gi)); updateFloatLast(); }, 450);
+    }
+    function jumpToChapterVerse() {
+      const ch = +document.getElementById('jumpChapter')?.value;
+      const v = +document.getElementById('jumpVerse')?.value;
+      const vi = (cache[rI]?.mk || []).findIndex(m => m.ch === ch && m.v === v);
+      closeJumpChooser();
+      if (vi < 0) return;
+      const groups = cache[rI].groups || [];
+      const gi = groups.findIndex(g => g.includes(vi));
+      if (gi >= 0) { const sec = document.getElementById('as' + gi); if (sec && sec.classList.contains('col')) togCol(gi); }
+      setTimeout(() => {
+        const el = document.getElementById('vc' + vi) || document.getElementById('cv' + vi) || (gi >= 0 ? document.getElementById('as' + gi) : null);
+        if (el) { el.scrollIntoView({ behavior: 'smooth', block: 'start' }); flashJump(el); }
+        setTimeout(updateFloatLast, 650);
+      }, 60);
     }
 
     function refreshCards(ds) {
@@ -5663,7 +5752,7 @@
     window._printFull = false;
     function togglePrintFull() { window._printFull = !window._printFull; document.body.classList.toggle('print-full', window._printFull); const b=document.getElementById('printExpandBtn'); if(b){b.textContent = window._printFull ? '⤡' : '⤢'; const t=window._printFull?'חלונית צד':'חלון גדול'; b.title=t; b.setAttribute('aria-label',t);} showPage('print', false); }
     function openSet(push = true) { initSetSecs(); renderInstallUI(); showPage('settings', push); syncUI(); renderStats(); syncReminderUI(); renderSyncArea(); renderDevices(); refreshOfflineInfo(); if (localStorage.getItem('sm8_sync_signed')) loadFirebase().catch(()=>{}); }
-    function closeSet() { if (history.state && history.state.page === 'settings' && !history.state.directPage) history.back(); else { showPage(null, false); try { history.replaceState(history.state && history.state.parasha != null ? { parasha: history.state.parasha } : {}, '', location.pathname); } catch (e) { } } }
+    function closeSet() { closePanelOnly(); }
     // ── SETTINGS ACCORDION ──
     function setSecState() { try { return JSON.parse(localStorage.getItem('sm8_set_open') || 'null'); } catch (e) { return null; } }
     function applySetSec(sec, open) {
@@ -5782,13 +5871,14 @@
       <p><strong>סווייפ (Swipe)</strong><br>
       ניתן לסמן פסוק על ידי החלקה לימין (סימון) או לשמאל (ביטול סימון). זה עובד הן בטלפון והן במחשב עם עכבר.</p>
       <p><strong>התקדמות</strong><br>
-      בראש המסך תוצג רצועת התקדמות שמראה את אחוז הפסוקים שנקראו מתוך הפרשה. כמו כן מוצג העליה הנוכחית ומספר הפסוקים שנקראו.</p>
+      מתחת לפס העליון תוצג רצועת מידע עם שם הפרשה, אחוז ההתקדמות, העליה הנוכחית ומספר הפסוקים שנקראו. לחיצה על הרצועה פותחת קפיצה לעליה או להפטרה, או לפי פרק ופסוק.</p>
       <p><strong>כפתורים בראש המסך</strong><br>
-      - חץ למטה: קפיצה לפסוק הבא שלא נקרא<br>
+      - מדפסת: הדפסת הפרשה / שמירה כ־PDF<br>
       - סימן וי: סימון כל הפרשה<br>
-      - חץ מעגלי: איפוס התקדמות הפרשה</p>
+      - חץ מעגלי: איפוס התקדמות הפרשה<br>
+      כשגוללים רחוק מהפסוק האחרון שנקרא, מופיע בתחתית המסך כפתור צף ״לפסוק האחרון״ שמחזיר אליו.</p>
       <p><strong>הגדרות</strong><br>
-      בתפריט שלוש הנקודות בראש המסך, בהגדרות, תוכל לשנות את המצב (כהה/בהיר), להסתיר פסוקים שסומנו, לבחור יישור טקסט ועוד. בנייד ההגדרות נפתחות כדף מלא, ובמסך רחב כחלונית צד לצד הקריאה בלי להסתיר אותה, והן מחולקות למדורים — חשבון וסנכרון, תצוגה ואופליין — וכל מדור נפתח ונסגר בלחיצה על הכותרת שלו. כפתור החץ בראש הדף, או כפתור החזרה במכשיר, מחזירים למסך הקודם.<br>
+      בתפריט שלוש הנקודות בראש המסך, בהגדרות, תוכל לשנות את המצב (כהה/בהיר), להסתיר פסוקים שסומנו, לבחור יישור טקסט ועוד. בנייד ההגדרות נפתחות כדף מלא, ובמסך רחב כחלונית צד לצד הקריאה בלי להסתיר אותה, והן מחולקות למדורים — חשבון וסנכרון, תצוגה ואופליין — וכל מדור נפתח ונסגר בלחיצה על הכותרת שלו. כפתור ה־✕ בראש החלונית סוגר אותה בלבד, בלי לחזור אחורה; כפתור החזרה במכשיר מחזיר למסך הקודם.<br>
       - <strong>גודל גופן:</strong> מספר עם כפתורי + ו־− להגדלה והקטנה, ואפשר גם להציג את טקסט הקריאה במודגש.<br>
       - <strong>טעמים ופונט:</strong> קודם בוחרים אם להציג טעמי המקרא, ואז בוחרים פונט קריאה מתוך רשימה עם תצוגה מקדימה. חלק מהפונטים מופיעים רק בלי טעמים; הפונטים עזרא וטעמי דוד עובדים גם עם טעמים, וברירת המחדל היא Noto Serif עם טעמים בגודל 20.<br>
       - <strong>נוסח:</strong> חב"ד, אשכנזי או ספרדי — משפיע על ההפטרה המוצגת.</p>
@@ -6048,7 +6138,7 @@
       showPage('info', push);
       swInfoTab(0);
     }
-    function closeInfo() { if (history.state && history.state.page === 'info' && !history.state.directPage) history.back(); else { showPage(null, false); try { history.replaceState(history.state && history.state.parasha != null ? { parasha: history.state.parasha } : {}, '', location.pathname); } catch (e) { } } }
+    function closeInfo() { closePanelOnly(); }
 
     // ── SYNC (Firebase email-link + Firestore, optional, local-first) ──
     const FB_CONFIG = { apiKey: "AIzaSyBWyxQ2KMpVD_KtnaeBa86I_iBjf2yJroU", authDomain: "shnayim-mikra.firebaseapp.com", projectId: "shnayim-mikra", storageBucket: "shnayim-mikra.firebasestorage.app", messagingSenderId: "89633966778", appId: "1:89633966778:web:1138eec4c3696c90731083" };
@@ -6512,6 +6602,19 @@
       <button type="button" class="share-opt" onclick="shareViaWhatsApp()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg>שיתוף בוואטסאפ</button>
       <button type="button" class="share-opt" onclick="shareViaEmail()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-10 6L2 7"/></svg>שיתוף במייל</button>
       <button type="button" class="share-opt" onclick="shareRegular()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.59 13.51 6.83 3.98M15.41 6.51l-6.82 3.98"/></svg>שיתוף רגיל</button>
+    </div>
+  </div>
+  <div class="share-sheet" id="jumpSheet" role="dialog" aria-modal="true" aria-labelledby="jumpSheetTtl" onclick="if(event.target===this)closeJumpChooser()">
+    <div class="share-box jump-box">
+      <div class="share-box-hdr"><div class="share-box-ttl" id="jumpSheetTtl">קפיצה בפרשה</div><button type="button" class="install-x" onclick="closeJumpChooser()" aria-label="סגירה">✕</button></div>
+      <div class="jump-sec-ttl">עליה או הפטרה</div>
+      <div class="jump-aliyot" id="jumpAliyot"></div>
+      <div class="jump-sec-ttl">לפי פרק ופסוק</div>
+      <div class="jump-selects">
+        <label>פרק<select id="jumpChapter" onchange="syncJumpVerses()"></select></label>
+        <label>פסוק<select id="jumpVerse"></select></label>
+      </div>
+      <button type="button" class="jump-go" onclick="jumpToChapterVerse()">קפוץ לפסוק</button>
     </div>
   </div>
   <div class="share-toast" id="shareToast" role="status" aria-live="polite"></div>
