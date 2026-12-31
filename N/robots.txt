@@ -1,4 +1,0 @@
-User-agent: *
-Allow: /
-
-Sitemap: https://shnayim-mikra.web.app/sitemap.xml
